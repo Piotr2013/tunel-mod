@@ -16,6 +16,9 @@ import pl.drogi.Staff;
 final class StaffRenderer extends MobRenderer<Staff, VillagerModel<Staff>> {
     private static final ResourceLocation BASE = villager("villager");
     private static final ResourceLocation CLERK = skin("kasjer");
+    private static final ResourceLocation DOCTOR = skin("lekarz");
+    private static final ResourceLocation INJURED = skin("poszkodowany");
+    private static final ResourceLocation PATIENT = skin("pacjent");
     private static final ResourceLocation SELLER = skin("sprzedawca");
     private static final ResourceLocation DEALER = skin("sprzedawca_aut");
     private static final ResourceLocation MECHANIC = skin("mechanik");
@@ -64,6 +67,9 @@ final class StaffRenderer extends MobRenderer<Staff, VillagerModel<Staff>> {
                 case GUARD -> GUARD;
                 case THIEF -> THIEF;
                 case JAILED -> JAILED;
+                case DOCTOR -> DOCTOR;
+                case INJURED -> INJURED;
+                case PATIENT -> PATIENT;
                 case SELLER -> SELLER;
                 case DEALER -> DEALER;
                 case MECHANIC -> MECHANIC;

@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "GIG",
+  "IPI",
+  "GIG"
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:green_dye"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  }
+ },
+ "result": {
+  "id": "drogi:szpital",
+  "count": 1
+ }
+}

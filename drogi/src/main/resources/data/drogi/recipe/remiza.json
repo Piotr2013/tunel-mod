@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "RIR",
+  "IBI",
+  "RIR"
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:red_dye"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "B": {
+   "item": "minecraft:bell"
+  }
+ },
+ "result": {
+  "id": "drogi:remiza",
+  "count": 1
+ }
+}

@@ -64,6 +64,9 @@ public class Vehicle extends VehicleEntity {
     /** Lup gracza, ktory zabierze policja. */
     int loot;
     int hits;
+    /** Miejsce postoju sluzb. */
+    @Nullable BlockPos home;
+    private int hitPause;
     /** Auto mieszkanca: jezdzi po okolicy, czasem do mechanika. */
     boolean civil;
     @Nullable BlockPos garage;
@@ -273,14 +276,22 @@ public class Vehicle extends VehicleEntity {
         double d = lastPos == null ? 0 : now.subtract(lastPos).horizontalDistance();
         lastPos = now;
         measured += (Math.min(d, 3) - measured) * 0.15;
-        if (kind != Kind.POLICE && kind != Kind.VAN && !civil || mobDriver() == null) used += Math.min(d, 3); // policja tankuje na koszt panstwa
+        if (!kind.ownColors() && !civil || mobDriver() == null) used += Math.min(d, 3); // policja tankuje na koszt panstwa
         if (used >= 1) {
             setFuel(fuel() - (int) used);
             used -= (int) used;
         }
+        if (hitPause > 0) hitPause--;
+        else if (measured > 0.35 && getControllingPassenger() instanceof Player driver) {
+            for (var w : level().getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, getBoundingBox().inflate(0.25), w -> !w.isPassenger() && !w.isBaby() && w.isAlive())) {
+                Incidents.hit(w, this, driver);
+                hitPause = 40;
+                break;
+            }
+        }
         if (civil && !isCivil()) setTune(tune() | 16);
         if (slow > 0) slow--;
-        if (kind != Kind.POLICE && measured > 0.05 && level().getBlockState(blockPosition()).getBlock() instanceof SecurityBlock b
+        if (!kind.service() && measured > 0.05 && level().getBlockState(blockPosition()).getBlock() instanceof SecurityBlock b
                 && b.kind == SecurityBlock.Kind.SPIKES && level().getBlockState(blockPosition()).getValue(SecurityBlock.ACTIVE)) {
             if (slow == 0) level().playSound(null, this, net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_BLAST, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 0.6F);
             slow = 200; // przebite opony
@@ -347,9 +358,9 @@ public class Vehicle extends VehicleEntity {
     protected Vec3 getPassengerAttachmentPoint(Entity e, EntityDimensions d, float scale) {
         int i = Math.max(0, getPassengers().indexOf(e));
         double side = i % 2 == 0 ? 0.42 : -0.42;
-        double front = kind == Kind.TRUCK ? 1.45 : kind == Kind.VAN ? 0.85 : i < 2 ? 0.15 : -0.75;
-        double up = kind == Kind.TRUCK ? 0.9 : kind == Kind.VAN ? 0.65 : kind == Kind.SUV ? 0.62 : 0.38;
-        if (!(e instanceof Player)) up -= kind == Kind.TRUCK ? 0.4 : kind == Kind.VAN ? 0.5 : 0.63; // villager nie zgina nog, wiec siedzi nizej
+        double front = kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 1.45 : kind == Kind.AMBULANCE && i > 0 ? -0.6 : kind == Kind.VAN || kind == Kind.AMBULANCE ? 0.85 : i < 2 ? 0.15 : -0.75;
+        double up = kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 0.9 : kind == Kind.VAN || kind == Kind.AMBULANCE ? 0.65 : kind == Kind.SUV ? 0.62 : 0.38;
+        if (!(e instanceof Player)) up -= kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 0.4 : kind == Kind.VAN || kind == Kind.AMBULANCE ? 0.5 : 0.63; // villager nie zgina nog, wiec siedzi nizej
         return new Vec3(side, up, front).yRot(-getYRot() * Mth.DEG_TO_RAD);
     }
 
@@ -386,6 +397,7 @@ public class Vehicle extends VehicleEntity {
         if (!getPassengers().isEmpty() || !m.startRiding(this, true)) return false;
         m.setNoAi(true); // kierowca siedzi i nie probuje nigdzie isc
         m.setPersistenceRequired();
+        if (kind.service() && home == null) home = blockPosition();
         return true;
     }
 
@@ -394,14 +406,14 @@ public class Vehicle extends VehicleEntity {
         ItemStack held = p.getItemInHand(hand);
         if (level().isClientSide) return InteractionResult.SUCCESS;
         if (held.getItem() instanceof LicenseItem) return LicenseItem.use(held, this, p);
-        if (held.getItem() instanceof PoliceBadgeItem) return PoliceBadgeItem.use(this, p);
+        if (held.getItem() instanceof PoliceBadgeItem) return PoliceBadgeItem.use(held, this, p);
         if (held.getItem() instanceof ScheduleItem) return ScheduleItem.use(held, this, p);
         if (p.isSecondaryUseActive()) {
             p.openMenu(new SimpleMenuProvider((id, inv, pl) -> kind.slots == 54 ? ChestMenu.sixRows(id, inv, trunk)
                     : ChestMenu.threeRows(id, inv, trunk), getDisplayName()));
             return InteractionResult.CONSUME;
         }
-        if (held.getItem() instanceof DyeItem dye && kind != Kind.POLICE && kind != Kind.VAN) {
+        if (held.getItem() instanceof DyeItem dye && !kind.ownColors()) {
             setColor(dye.getDyeColor().getTextureDiffuseColor());
             held.consume(1, p);
             return InteractionResult.CONSUME;
@@ -435,6 +447,7 @@ public class Vehicle extends VehicleEntity {
         t.putInt("przystanek", stop);
         t.putInt("tuning", tune());
         t.putBoolean("mieszkanca", civil);
+        if (home != null) t.putLong("baza", home.asLong());
         t.putInt("paliwo", fuel());
         t.putInt("gotowka", cash);
         t.putInt("rachunek_przejazdy", tolls);
@@ -446,6 +459,7 @@ public class Vehicle extends VehicleEntity {
     protected void readAdditionalSaveData(CompoundTag t) {
         setTune(t.getInt("tuning"));
         civil = t.getBoolean("mieszkanca");
+        home = t.contains("baza") ? BlockPos.of(t.getLong("baza")) : null;
         if (t.contains("kolor")) setColor(t.getInt("kolor"));
         net.minecraft.core.NonNullList<ItemStack> items = net.minecraft.core.NonNullList.withSize(kind.slots, ItemStack.EMPTY);
         net.minecraft.world.ContainerHelper.loadAllItems(t.getCompound("bagaznik"), items, registryAccess());

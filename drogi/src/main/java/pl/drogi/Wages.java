@@ -20,8 +20,8 @@ final class Wages {
             case PRINTER -> 5;
             case GUARD -> 8;
             case SELLER -> 6;
-            case DEALER, MECHANIC -> 7;
-            case THIEF, JAILED -> 0;
+            case DEALER, MECHANIC, DOCTOR -> 7;
+            case THIEF, JAILED, INJURED, PATIENT -> 0;
         };
     }
 
@@ -81,7 +81,8 @@ final class Wages {
             Magazynier data center: §a4 zł§f co 5 min
             Kierowca: §a4 zł§f za kurs + paliwo i bramki
             Konwojent: §a2 zł§f za kurs, bank płaci sam
-            Policjant: §a0 zł§f, płaci mu państwo
+            Lekarz: §a7 zł§f co 5 min
+            Policjant, strażak, ratownik: §a0 zł§f, płaci państwo
             §7Pieniądze wkładaj do skrzyni do 8 bloków od miejsca pracy albo wskaż inną różdżką wypłat.""";
 
     private Wages() {}

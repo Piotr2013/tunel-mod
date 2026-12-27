@@ -54,8 +54,9 @@ public class LicenseItem extends Item {
             Drogi.say(p, v.mobDriver().getName().getString() + ": " + v.status());
             return InteractionResult.CONSUME;
         }
-        if (v.kind == Kind.POLICE) {
-            Drogi.say(p, "Do radiowozu potrzebny jest policjant. Zatrudnij go odznaką.");
+        if (v.kind.service()) {
+            Drogi.say(p, v.kind == Kind.POLICE ? "Do radiowozu potrzebny jest policjant. Zatrudnij go odznaką." : v.kind == Kind.FIRETRUCK ? "Do wozu potrzebny jest strażak. Zatrudnij go hełmem strażaka."
+                    : "Do karetki potrzebny jest ratownik. Zatrudnij go torbą ratownika.");
             return InteractionResult.CONSUME;
         }
         CompoundTag t = s.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();

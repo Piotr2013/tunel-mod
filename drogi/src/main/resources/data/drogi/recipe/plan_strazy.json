@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "BIB",
+  "PRP",
+  "BIB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:red_dye"
+  },
+  "I": {
+   "item": "minecraft:iron_block"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "R": {
+   "item": "drogi:woz_strazacki"
+  }
+ },
+ "result": {
+  "id": "drogi:plan_strazy",
+  "count": 1
+ }
+}

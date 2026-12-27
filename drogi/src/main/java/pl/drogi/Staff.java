@@ -37,7 +37,8 @@ import net.minecraft.world.phys.AABB;
 public class Staff extends PathfinderMob {
     public enum Role {
         CLERK("Kasjer"), PRINTER("Drukarz"), GUARD("Ochroniarz"), THIEF("Złodziej"), JAILED("Aresztowany"),
-        SELLER("Sprzedawca"), DEALER("Sprzedawca aut"), MECHANIC("Mechanik");
+        SELLER("Sprzedawca"), DEALER("Sprzedawca aut"), MECHANIC("Mechanik"),
+        DOCTOR("Lekarz"), INJURED("Poszkodowany"), PATIENT("Pacjent");
 
         final String label;
 
@@ -50,6 +51,7 @@ public class Staff extends PathfinderMob {
             if (s.is(Drogi.COUNTER.get())) return CLERK;
             if (s.is(Drogi.PRESS.get())) return PRINTER;
             if (s.is(Drogi.VAULT.get())) return GUARD;
+            if (s.is(Drogi.HOSPITAL.get())) return DOCTOR;
             if (s.is(Drogi.SHOP.get())) return SELLER;
             if (s.is(Drogi.DEALER.get())) return DEALER;
             if (s.is(Drogi.GARAGE.get())) return MECHANIC;
@@ -103,7 +105,7 @@ public class Staff extends PathfinderMob {
 
     @Nullable
     private static Staff at(Level level, BlockPos post) {
-        for (Staff s : level.getEntitiesOfClass(Staff.class, new AABB(post).inflate(24))) if (s.isAlive() && s.post.equals(post) && s.role() != Role.THIEF) return s;
+        for (Staff s : level.getEntitiesOfClass(Staff.class, new AABB(post).inflate(24))) if (s.isAlive() && s.post.equals(post) && Wages.of(s.role()) > 0) return s;
         return null;
     }
 
@@ -129,11 +131,12 @@ public class Staff extends PathfinderMob {
     void become(Role role, BlockPos post) {
         entityData.set(ROLE, role.ordinal());
         this.post = post.immutable();
-        setCustomName(Component.literal(role.label + (role == Role.THIEF || role == Role.JAILED ? "" : " " + NAMES[random.nextInt(NAMES.length)])));
+        setCustomName(Component.literal(role.label + (role == Role.THIEF || role == Role.JAILED || role == Role.INJURED || role == Role.PATIENT ? "" : " " + NAMES[random.nextInt(NAMES.length)])));
         boolean gun = role == Role.GUARD || role == Role.THIEF;
         setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, gun ? new net.minecraft.world.item.ItemStack(Drogi.GUN.get()) : net.minecraft.world.item.ItemStack.EMPTY);
         setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0);
         sentence = 0;
+        care = 0;
         wage = 0;
         advance = true;
     }
@@ -170,6 +173,23 @@ public class Staff extends PathfinderMob {
         }
     }
 
+    /** Dane mieszkanca sprzed wypadku. */
+    @Nullable CompoundTag before;
+    private int care;
+
+    /** Poszkodowany lezy i czeka, a pacjent zdrowieje w szpitalu. */
+    @Override
+    public void tick() {
+        super.tick();
+        Role r = role();
+        if (r == Role.INJURED) setPose(isPassenger() ? net.minecraft.world.entity.Pose.STANDING : net.minecraft.world.entity.Pose.SLEEPING);
+        if (level().isClientSide || r != Role.INJURED && r != Role.PATIENT) return;
+        setNoAi(true);
+        care++;
+        if (r == Role.INJURED && care > 12000 && !isPassenger()) Incidents.release(this, null);
+        if (r == Role.PATIENT && care > (works(level(), post) ? 1200 : 3600)) Incidents.release(this, post);
+    }
+
     private static final int SENTENCE = 6000;
     private int sentence;
 
@@ -204,6 +224,7 @@ public class Staff extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource by, float amount) {
+        if (role() == Role.INJURED || role() == Role.PATIENT) return false;
         if (!level().isClientSide && role() == Role.THIEF && amount >= getHealth()) {
             if (by.getEntity() instanceof Player p) {
                 Money.give(p, 50);
@@ -231,7 +252,12 @@ public class Staff extends PathfinderMob {
     protected InteractionResult mobInteract(Player p, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
-        if (role() == Role.THIEF || role() == Role.JAILED) {
+        if (role() == Role.INJURED) {
+            if (p.getMainHandItem().is(Drogi.MEDKIT.get())) ServiceItem.heal(this, p, p.getMainHandItem());
+            else Drogi.say(p, "Poszkodowany: Ała... §fPotrzebna karetka albo apteczka.");
+        } else if (role() == Role.PATIENT) {
+            Drogi.say(p, "Pacjent: Już mi lepiej, dziękuję!");
+        } else if (role() == Role.THIEF || role() == Role.JAILED) {
             Drogi.say(p, role() == Role.THIEF ? "Złodziej: Nic nie widziałeś!" : "Aresztowany: Jeszcze " + (SENTENCE - sentence) / 1200 + " min odsiadki...");
         } else if (p.isSecondaryUseActive() && p.getMainHandItem().isEmpty()) {
             Drogi.say(p, getName().getString() + " odchodzi z pracy.");
@@ -310,6 +336,8 @@ public class Staff extends PathfinderMob {
         super.addAdditionalSaveData(t);
         t.putInt("zawod", entityData.get(ROLE));
         t.putInt("odsiadka", sentence);
+        t.putInt("leczenie", care);
+        if (before != null) t.put("przed_wypadkiem", before);
         t.putInt("od_wyplaty", wage);
         t.putBoolean("wzial_wyplate", !advance);
         t.put("praca", NbtUtils.writeBlockPos(post));
@@ -320,6 +348,8 @@ public class Staff extends PathfinderMob {
         super.readAdditionalSaveData(t);
         entityData.set(ROLE, t.getInt("zawod"));
         sentence = t.getInt("odsiadka");
+        care = t.getInt("leczenie");
+        before = t.contains("przed_wypadkiem") ? t.getCompound("przed_wypadkiem") : null;
         wage = t.getInt("od_wyplaty");
         advance = !t.getBoolean("wzial_wyplate");
         post = NbtUtils.readBlockPos(t, "praca").orElse(BlockPos.ZERO);

@@ -77,6 +77,13 @@ public final class Drogi {
     @SuppressWarnings("rawtypes")
     static final net.neoforged.neoforge.capabilities.BlockCapability<java.util.function.Function, Void> SHOP_CAP =
             net.neoforged.neoforge.capabilities.BlockCapability.createVoid(ResourceLocation.fromNamespaceAndPath(ID, "sklep"), java.util.function.Function.class);
+    public static final DeferredBlock<CityBlock> HOSPITAL = BLOCKS.register("szpital", () -> new CityBlock(stone(), CityBlock.Kind.HOSPITAL));
+    public static final DeferredBlock<CityBlock> FIREHOUSE = BLOCKS.register("remiza", () -> new CityBlock(stone(), CityBlock.Kind.FIREHOUSE));
+    public static final DeferredBlock<HydrantBlock> HYDRANT = BLOCKS.register("hydrant", () -> new HydrantBlock(metal()));
+    public static final DeferredBlock<BlazeBlock> BLAZE = BLOCKS.register("pozar", () -> new BlazeBlock(BlockBehaviour.Properties.of().noCollission().instabreak().noOcclusion()
+            .lightLevel(s -> 14).sound(SoundType.WOOL).noLootTable().replaceable()));
+    public static final DeferredItem<ServiceItem> EXTINGUISHER = ITEMS.register("gasnica", () -> new ServiceItem(new Item.Properties().durability(60), true));
+    public static final DeferredItem<ServiceItem> MEDKIT = ITEMS.register("apteczka", () -> new ServiceItem(new Item.Properties().stacksTo(16), false));
     public static final DeferredItem<GunItem> GUN = ITEMS.register("pistolet", () -> new GunItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> AMMO = ITEMS.register("naboj", () -> new Item(new Item.Properties()));
 
@@ -88,7 +95,11 @@ public final class Drogi {
     public static final DeferredItem<PayWandItem> PAY_WAND = ITEMS.register("rozdzka_wyplat", () -> new PayWandItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<BuildingItem> POLICE_PLAN = ITEMS.register("plan_komisariatu", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.POLICE));
     public static final DeferredItem<BuildingItem> BANK_PLAN = ITEMS.register("plan_banku", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.BANK));
-    public static final DeferredItem<PoliceBadgeItem> BADGE = ITEMS.register("odznaka", () -> new PoliceBadgeItem(new Item.Properties().stacksTo(16)));
+    public static final DeferredItem<BuildingItem> FIRE_PLAN = ITEMS.register("plan_strazy", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.FIRE));
+    public static final DeferredItem<BuildingItem> HOSPITAL_PLAN = ITEMS.register("plan_szpitala", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.HOSPITAL));
+    public static final DeferredItem<PoliceBadgeItem> HELMET = ITEMS.register("helm_strazaka", () -> new PoliceBadgeItem(new Item.Properties().stacksTo(16), Kind.FIRETRUCK));
+    public static final DeferredItem<PoliceBadgeItem> MEDIC_BAG = ITEMS.register("torba_ratownika", () -> new PoliceBadgeItem(new Item.Properties().stacksTo(16), Kind.AMBULANCE));
+    public static final DeferredItem<PoliceBadgeItem> BADGE = ITEMS.register("odznaka", () -> new PoliceBadgeItem(new Item.Properties().stacksTo(16), Kind.POLICE));
     public static final DeferredItem<RollerItem> ROLLER = ITEMS.register("walec", () -> new RollerItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<LicenseItem> LICENSE = ITEMS.register("prawo_jazdy", () -> new LicenseItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<ScheduleItem> SCHEDULE = ITEMS.register("rozklad", () -> new ScheduleItem(new Item.Properties().stacksTo(1)));
@@ -97,6 +108,12 @@ public final class Drogi {
     public static final DeferredItem<VehicleItem> POLICE_ITEM = vehicleItem("radiowoz", Kind.POLICE);
 
     public static final DeferredItem<VehicleItem> VAN_ITEM = vehicleItem("furgonetka", Kind.VAN);
+    public static final DeferredItem<VehicleItem> FIRETRUCK_ITEM = vehicleItem("woz_strazacki", Kind.FIRETRUCK);
+    public static final DeferredItem<VehicleItem> AMBULANCE_ITEM = vehicleItem("karetka", Kind.AMBULANCE);
+    public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> FIRETRUCK = vehicle("woz_strazacki", Kind.FIRETRUCK, 2.4F, 2.9F);
+    public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> AMBULANCE = vehicle("karetka", Kind.AMBULANCE, 2.2F, 2.3F);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EmergencyBlockEntity>> EMERGENCY_BE = BLOCK_ENTITIES.register("sluzby",
+            () -> BlockEntityType.Builder.of(EmergencyBlockEntity::new, HOSPITAL.get(), FIREHOUSE.get()).build(null));
     public static final DeferredItem<VehicleItem> SPORT_ITEM = vehicleItem("auto_sportowe", Kind.SPORT);
     public static final DeferredItem<VehicleItem> SUV_ITEM = vehicleItem("auto_terenowe", Kind.SUV);
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> SPORT = vehicle("auto_sportowe", Kind.SPORT, 2.0F, 1.3F);
@@ -127,7 +144,7 @@ public final class Drogi {
 
     static {
         for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, STOP, FUEL, COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, CITY_BOARD, BOARD,
-                PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
+                HOSPITAL, FIREHOUSE, HYDRANT, PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
         TABS.register("drogi", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.drogi"))
                 .icon(() -> new ItemStack(CAR_ITEM.get()))
                 .displayItems((params, out) -> {
@@ -150,7 +167,10 @@ public final class Drogi {
                 net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, PRESS_BE.get(), (be, side) -> new net.neoforged.neoforge.items.wrapper.InvWrapper(be)));
         modBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> e.registerBlockEntity(SHOP_CAP, SHOP_BE.get(),
                 (be, none) -> (java.util.function.Function<Object, Object>) be::trade));
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> Bank.register(e.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> {
+            Bank.register(e.getDispatcher());
+            Incidents.register(e.getDispatcher());
+        });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> ContractItem.click(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> PayWandItem.click(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> LicenseItem.pick(e));

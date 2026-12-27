@@ -24,7 +24,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** Miejsca pracy w miescie: okienko bankowe, skarbiec i prasa w fabryce pieniedzy. */
 public class CityBlock extends BaseEntityBlock {
-    public enum Kind { COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE }
+    public enum Kind { COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, HOSPITAL, FIREHOUSE }
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     final Kind kind;
@@ -68,6 +68,7 @@ public class CityBlock extends BaseEntityBlock {
             case VAULT -> new VaultBlockEntity(p, s);
             case STATION -> new StationBlockEntity(p, s);
             case SHOP, DEALER, GARAGE -> new ShopBlockEntity(p, s);
+            case HOSPITAL, FIREHOUSE -> new EmergencyBlockEntity(p, s);
             case PRESS -> new PressBlockEntity(p, s);
         };
     }
@@ -78,6 +79,7 @@ public class CityBlock extends BaseEntityBlock {
         return level.isClientSide || kind == Kind.STATION ? null : (l, p, st, be) -> {
             if (be instanceof PressBlockEntity press) press.serverTick();
             else if (be instanceof ShopBlockEntity shop) shop.serverTick();
+            else if (be instanceof EmergencyBlockEntity e) e.serverTick();
             else if (be instanceof VaultBlockEntity vault) vault.serverTick();
         };
     }
@@ -94,6 +96,7 @@ public class CityBlock extends BaseEntityBlock {
                 else Drogi.say(p, "Skarbiec: §6" + v.cash + " zł§f. Wypłaty tylko w okienku." + (Staff.striking(level, pos) ? " §eOchroniarz strajkuje, włóż wypłatę do skrzyni obok." : Staff.works(level, pos) ? "" : " §eBrak ochrony, zatrudnij ją umową o pracę."));
             }
             case SHOP, DEALER, GARAGE -> ((ShopBlockEntity) level.getBlockEntity(pos)).open(p);
+            case HOSPITAL, FIREHOUSE -> ((EmergencyBlockEntity) level.getBlockEntity(pos)).describe(p);
             case PRESS -> p.openMenu((PressBlockEntity) level.getBlockEntity(pos));
         }
         if (kind == Kind.PRESS) ((PressBlockEntity) level.getBlockEntity(pos)).describe(p);

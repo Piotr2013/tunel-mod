@@ -26,7 +26,8 @@ import pl.drogi.Vehicle;
 
 /** Mundury policjantow, kierowcow i konwojentow. To dalej zwykli villagerzy, wiec stroj nakladamy na nich. */
 final class Uniforms {
-    private static final ResourceLocation POLICE = skin("policjant"), DRIVER = skin("kierowca"), COURIER = skin("konwojent");
+    private static final ResourceLocation POLICE = skin("policjant"), DRIVER = skin("kierowca"), COURIER = skin("konwojent"),
+            FIREMAN = skin("strazak"), MEDIC = skin("ratownik");
     private static final Map<Villager, VillagerData> HIDDEN = new IdentityHashMap<>();
 
     private static ResourceLocation skin(String n) {
@@ -37,11 +38,11 @@ final class Uniforms {
     @Nullable
     static ResourceLocation of(LivingEntity e) {
         if (e.getVehicle() instanceof Vehicle v && v.mobDriver() == e) {
-            return v.kind == Kind.POLICE ? POLICE : v.kind == Kind.VAN ? COURIER : v.isCivil() ? null : DRIVER;
+            return v.kind == Kind.POLICE ? POLICE : v.kind == Kind.FIRETRUCK ? FIREMAN : v.kind == Kind.AMBULANCE ? MEDIC : v.kind == Kind.VAN ? COURIER : v.isCivil() ? null : DRIVER;
         }
         if (e.getCustomName() == null) return null;
         String n = e.getCustomName().getString();
-        return n.startsWith("Policjant ") ? POLICE : n.startsWith("Kierowca ") ? DRIVER : null;
+        return n.startsWith("Policjant ") ? POLICE : n.startsWith("Strażak ") ? FIREMAN : n.startsWith("Ratownik ") ? MEDIC : n.startsWith("Kierowca ") ? DRIVER : null;
     }
 
     /** Pod mundurem nie moze wystawac stroj zawodu, np. kapelusz rolnika. */

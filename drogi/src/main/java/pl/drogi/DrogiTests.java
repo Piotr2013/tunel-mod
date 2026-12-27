@@ -553,4 +553,80 @@ public final class DrogiTests {
         h.assertTrue(Payroll.settle(truck, h.absolutePos(stop)) && Money.count(c) == 3 && truck.tolls == 0, "zla wyplata: " + Money.count(c));
         h.succeed();
     }
+
+    @GameTest(template = EMPTY, batch = "straz", timeoutTicks = 3000)
+    public static void strazGasiPozarIWraca(GameTestHelper h) {
+        road(h);
+        var level = h.getLevel();
+        Vehicle truck = vehicle(h, Kind.FIRETRUCK, new BlockPos(3, 2, 4), -90);
+        var m = h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 9));
+        PoliceBadgeItem.hire(m, Kind.FIRETRUCK);
+        h.assertTrue(PoliceBadgeItem.board(m, Kind.FIRETRUCK) == truck && truck.home != null, "strazak nie wsiadl");
+        BlockPos at = h.absolutePos(new BlockPos(15, 2, 21));
+        int n = Incidents.startFire(level, at, 7);
+        h.assertTrue(n == 7 && Incidents.nearestFire(level, truck.blockPosition(), 40) != null, "pozar " + n);
+        boolean[] left = {false};
+        h.succeedWhen(() -> {
+            left[0] |= truck.home.distToCenterSqr(truck.position()) > 25;
+            h.assertTrue(left[0] && Incidents.nearestFire(level, at, 20) == null && truck.home.distToCenterSqr(truck.position()) < 9 && !truck.siren(),
+                    truck.status() + ", ogni " + Incidents.fires(level).size() + ", " + h.relativePos(truck.blockPosition()));
+        });
+    }
+
+    /** Potracony mieszkaniec jedzie karetka do szpitala i wraca do zdrowia z tym samym zawodem. */
+    @GameTest(template = EMPTY, batch = "pogotowie", timeoutTicks = 5000)
+    public static void karetkaRatujePieszego(GameTestHelper h) {
+        road(h);
+        var level = h.getLevel();
+        BlockPos hospital = new BlockPos(2, 2, 9);
+        h.setBlock(hospital, Drogi.HOSPITAL.get());
+        var bed = Blocks.WHITE_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.SOUTH);
+        h.setBlock(new BlockPos(5, 2, 9), bed);
+        h.setBlock(new BlockPos(5, 2, 10), bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+        Vehicle car = vehicle(h, Kind.AMBULANCE, new BlockPos(3, 2, 4), -90);
+        var m = h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 7));
+        PoliceBadgeItem.hire(m, Kind.AMBULANCE);
+        h.assertTrue(PoliceBadgeItem.board(m, Kind.AMBULANCE) == car, "ratownik nie wsiadl");
+        var v = h.spawn(EntityType.VILLAGER, new BlockPos(16, 2, 21));
+        v.setVillagerData(v.getVillagerData().setProfession(net.minecraft.world.entity.npc.VillagerProfession.FARMER).setLevel(3));
+        v.setVillagerXp(80);
+        Vehicle guilty = vehicle(h, Kind.CAR, new BlockPos(20, 2, 14), 0);
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.setPos(guilty.position());
+        p.startRiding(guilty, true);
+        Incidents.hit(v, guilty, p);
+        h.assertTrue(v.isRemoved() && guilty.wanted > 0 && Incidents.nearestCasualty(level, car.blockPosition(), 40) != null, "nie ma poszkodowanego");
+        boolean[] slept = {false};
+        h.succeedWhen(() -> {
+            var area = new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(12, 2, 12))).inflate(14);
+            for (Staff s : level.getEntitiesOfClass(Staff.class, area, s -> s.role() == Staff.Role.PATIENT)) slept[0] |= s.isSleeping();
+            boolean back = !level.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, area, x -> x.getVillagerXp() == 80
+                    && x.getVillagerData().getProfession() == net.minecraft.world.entity.npc.VillagerProfession.FARMER && x.getVillagerData().getLevel() == 3).isEmpty();
+            h.assertTrue(slept[0] && back, car.status() + ", w lozku " + slept[0] + ", wrocil " + back + ", " + h.relativePos(car.blockPosition()));
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "remiza_szpital", timeoutTicks = 400)
+    public static void remizaISzpitalGotowe(GameTestHelper h) {
+        var level = h.getLevel();
+        for (Building b : new Building[] {Building.FIRE, Building.HOSPITAL}) for (Direction dir : Direction.Plane.HORIZONTAL) {
+            BlockPos g = h.absolutePos(new BlockPos(12, 1, 12)).above(50);
+            var plan = b.plan(g, dir);
+            h.assertTrue(Building.canBuild(level, g, plan), "nie da sie zbudowac " + b + " " + dir);
+            b.build(level, g, dir);
+            for (var e : plan.entrySet()) h.assertTrue(level.getBlockState(e.getKey()).is(e.getValue().getBlock()), "zly blok " + b + " " + dir + " " + e.getValue());
+            Vehicle car = level.getEntitiesOfClass(Vehicle.class, new net.minecraft.world.phys.AABB(g).inflate(24, 6, 24), v -> v.kind.service() && v.home != null).getFirst();
+            h.assertTrue(level.noCollision(car, car.getBoundingBox().deflate(0.05)), "woz stoi w scianie " + b + " " + dir);
+            h.assertTrue(RoadPath.find(level, car.blockPosition(), Building.local(g, dir, b == Building.FIRE ? 8 : 10, 0, -3)) != null, "nie wyjedzie " + b + " " + dir);
+            if (b == Building.HOSPITAL) {
+                Staff s = Incidents.casualty(level, Building.local(g, dir, 0, 1, 2), null);
+                Incidents.admit(s, Building.local(g, dir, 0, 1, 5));
+                h.assertTrue(s.isSleeping() && s.role() == Staff.Role.PATIENT, "pacjent bez lozka " + dir);
+                s.discard();
+            }
+            car.discard();
+            plan.keySet().forEach(q -> level.setBlock(q, Blocks.AIR.defaultBlockState(), 2 | 16));
+        }
+        h.succeed();
+    }
 }

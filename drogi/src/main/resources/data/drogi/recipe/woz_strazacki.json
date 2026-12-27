@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "RLR",
+  "BCB"
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:red_dye"
+  },
+  "L": {
+   "item": "minecraft:ladder"
+  },
+  "B": {
+   "item": "minecraft:water_bucket"
+  },
+  "C": {
+   "item": "drogi:ciezarowka"
+  }
+ },
+ "result": {
+  "id": "drogi:woz_strazacki",
+  "count": 1
+ }
+}

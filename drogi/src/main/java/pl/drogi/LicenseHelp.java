@@ -138,4 +138,43 @@ public final class LicenseHelp {
         m.setNoAi(true);
         l.addFreshEntity(m);
     }
+
+    public static void building(ServerLevel l, Building b, BlockPos g) {
+        b.build(l, g, net.minecraft.core.Direction.SOUTH);
+    }
+
+    public static void ward(ServerLevel l, BlockPos g) {
+        staff(l, g.offset(0, 1, 5), g.offset(0, 1, 6));
+        for (int i = 0; i < 4; i++) Incidents.admit(Incidents.casualty(l, g.offset(0, 1, 2), null), g.offset(0, 1, 5));
+    }
+
+    /** Woz strazacki przy pozarze i karetka przy poszkodowanym na glownej drodze. */
+    public static void action(ServerLevel l, int g) {
+        for (int i = 0; i < 2; i++) {
+            Vehicle c = (i == 0 ? Kind.FIRETRUCK : Kind.AMBULANCE).type().create(l);
+            c.moveTo(1, g + 1, i == 0 ? -4 : -34, 0, 0);
+            l.addFreshEntity(c);
+            var m = EntityType.VILLAGER.create(l);
+            m.moveTo(c.position());
+            l.addFreshEntity(m);
+            PoliceBadgeItem.hire(m, c.kind);
+            c.hire(m);
+        }
+        Incidents.startFire(l, new BlockPos(6, g + 1, 4), 30);
+        Incidents.casualty(l, new BlockPos(6, g + 1, -10), null);
+    }
+
+    public static void crew(ServerLevel l, BlockPos at) {
+        int i = 0;
+        for (Kind k : new Kind[] {Kind.FIRETRUCK, Kind.AMBULANCE}) for (int back = 0; back < 2; back++) {
+            var v = EntityType.VILLAGER.create(l);
+            stand(l, v, at, i++, back);
+            PoliceBadgeItem.hire(v, k);
+        }
+        for (int back = 0; back < 2; back++) {
+            Staff s = Drogi.STAFF.get().create(l);
+            stand(l, s, at, i++, back);
+            s.become(Staff.Role.DOCTOR, at);
+        }
+    }
 }

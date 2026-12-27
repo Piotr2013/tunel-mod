@@ -25,6 +25,9 @@
   "drogi:czytnik_kart",
   "drogi:wykrywacz_broni",
   "drogi:szafka_dowodow",
-  "drogi:kolczatka"
+  "drogi:kolczatka",
+  "drogi:szpital",
+  "drogi:remiza",
+  "drogi:hydrant"
  ]
 }

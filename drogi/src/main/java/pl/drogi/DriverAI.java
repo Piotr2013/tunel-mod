@@ -47,7 +47,9 @@ final class DriverAI {
             brake();
             return;
         }
-        if (v.kind == Kind.VAN) courier();
+        if (v.kind == Kind.FIRETRUCK) fireService();
+        else if (v.kind == Kind.AMBULANCE) ambulance();
+        else if (v.kind == Kind.VAN) courier();
         else if (!v.route.isEmpty()) deliver();
         else if (v.civil && v.garage != null) toGarage();
         else if (v.kind == Kind.POLICE || v.civil) patrol();
@@ -177,7 +179,7 @@ final class DriverAI {
 
     /** Za kazdy przejazd przez bramke placi sie raz. */
     private void toll(BlockPos post) {
-        if (post.equals(lastToll) || v.kind == Kind.POLICE || v.kind == Kind.VAN || !(v.level().getBlockEntity(post) instanceof TollBlockEntity be)) return;
+        if (post.equals(lastToll) || v.kind.ownColors() || !(v.level().getBlockEntity(post) instanceof TollBlockEntity be)) return;
         lastToll = post;
         v.tolls += be.price();
         be.add(be.price());
@@ -248,6 +250,136 @@ final class DriverAI {
         if (path == null || dist < 9) steerTo(suspect.position(), dist < 6 ? Math.min(v.maxSpeed(), suspect.measured) : v.maxSpeed());
         else follow(v.maxSpeed());
         return true;
+    }
+
+    // ---- straz i pogotowie ----
+
+    private static final int CALL_RANGE = 160;
+    private static final int HOSE = 16;
+    @Nullable private BlockPos call;
+    @Nullable private Staff casualty;
+
+    /** 1 = na miejscu, 0 = jedzie, -1 = nie ma drogi. */
+    private int drive(BlockPos to, int reach, double speed) {
+        if (path == null || !to.equals(goal)) {
+            goal = to;
+            setPath(RoadPath.find(v.level(), v.blockPosition(), to, reach));
+            if (path == null) return -1;
+        }
+        return follow(speed) ? 1 : 0;
+    }
+
+    private void alarm(boolean on) {
+        v.setSiren(on);
+        if (on) Police.siren(v);
+    }
+
+    private void goHome(String waiting) {
+        alarm(false);
+        if (v.home == null || Math.sqrt(v.home.distToCenterSqr(v.position())) < 2.5) {
+            brake();
+            path = null;
+            status = waiting;
+            return;
+        }
+        status = "Wraca do bazy";
+        if (drive(v.home, 4, v.maxSpeed() * 0.5) != 0) {
+            brake();
+            status = waiting;
+        }
+    }
+
+    private void fireService() {
+        var level = (net.minecraft.server.level.ServerLevel) v.level();
+        if (call != null && !Incidents.burning(level, call)) call = Incidents.nearestFire(level, call, 24);
+        if (call == null && v.tickCount % 20 == 0) {
+            call = Incidents.nearestFire(level, v.blockPosition(), CALL_RANGE);
+            if (call != null) path = null;
+        }
+        if (call == null) {
+            goHome("Czeka na wezwanie");
+            return;
+        }
+        alarm(true);
+        double d = Math.sqrt(call.distToCenterSqr(v.position()));
+        int r = d < HOSE ? 1 : drive(call, 14, v.maxSpeed());
+        if (r == 0) status = "Jedzie do pożaru!";
+        else if (r < 0) {
+            status = "Nie ma drogi do pożaru";
+            call = null;
+            wait = 100;
+            alarm(false);
+        } else {
+            brake();
+            status = "Gasi pożar";
+            if (v.tickCount % 8 == 0 && v.speed < 0.05) {
+                Incidents.line(level, v.position().add(0, 2.9, 0), call.getCenter(), net.minecraft.core.particles.ParticleTypes.SPLASH);
+                Incidents.line(level, v.position().add(0, 2.9, 0), call.getCenter(), net.minecraft.core.particles.ParticleTypes.FALLING_WATER);
+                if (v.tickCount % 24 == 0) {
+                    BlockPos p = call;
+                    Incidents.extinguish(level, p);
+                    call = Incidents.nearestFire(level, p, 24);
+                    if (call == null) Payroll.near(level, p, "§aStraż ugasiła pożar!");
+                }
+            }
+        }
+    }
+
+    private void ambulance() {
+        var level = (net.minecraft.server.level.ServerLevel) v.level();
+        Staff inside = null;
+        for (var e : v.getPassengers()) if (e instanceof Staff s && s.role() == Staff.Role.INJURED) inside = s;
+        if (inside != null) {
+            EmergencyBlockEntity hospital = hospital();
+            alarm(true);
+            status = "Wiezie pacjenta do szpitala";
+            if (hospital == null) {
+                Incidents.release(inside, v.blockPosition());
+                return;
+            }
+            int r = Math.sqrt(hospital.getBlockPos().distToCenterSqr(v.position())) < 12 ? 1 : drive(hospital.getBlockPos(), 14, v.maxSpeed());
+            if (r == 0) return;
+            Incidents.admit(inside, hospital.getBlockPos());
+            path = null;
+            wait = 60;
+            Payroll.near(level, v.blockPosition(), "§aKaretka dowiozła pacjenta do szpitala.");
+            return;
+        }
+        if (casualty != null && (!casualty.isAlive() || casualty.isPassenger() || casualty.role() != Staff.Role.INJURED)) casualty = null;
+        if (casualty == null && v.tickCount % 20 == 0) {
+            casualty = Incidents.nearestCasualty(level, v.blockPosition(), CALL_RANGE);
+            timer = 0;
+            if (casualty != null) path = null;
+        }
+        if (casualty == null) {
+            goHome("Czeka na wezwanie");
+            return;
+        }
+        alarm(true);
+        double d = casualty.distanceTo(v);
+        int r = d < 8 ? 1 : drive(casualty.blockPosition(), 10, v.maxSpeed());
+        if (r == 0) status = "Jedzie do wypadku!";
+        else if (r < 0 || d > 16) {
+            status = "Nie ma drogi do poszkodowanego";
+            casualty = null;
+            wait = 100;
+            alarm(false);
+        } else {
+            brake();
+            status = "Ratownik opatruje poszkodowanego";
+            if (v.tickCount % 10 == 0) level.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, casualty.getX(), casualty.getY() + 0.7, casualty.getZ(), 1, 0.3, 0.2, 0.3, 0);
+            if (++timer < 100) return;
+            path = null;
+            if (hospital() == null) Incidents.release(casualty, null); // bez szpitala pomaga na miejscu
+            else casualty.startRiding(v, true);
+            casualty = null;
+        }
+    }
+
+    @Nullable
+    private EmergencyBlockEntity hospital() {
+        for (EmergencyBlockEntity e : Places.all(v.level(), v.blockPosition(), CALL_RANGE, EmergencyBlockEntity.class)) if (!e.fire()) return e;
+        return null;
     }
 
     // ---- zlodzieje ----

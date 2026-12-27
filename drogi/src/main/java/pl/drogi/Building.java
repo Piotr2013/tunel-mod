@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** Gotowe budynki miejskie. Uklad lokalny: x w bok, y w gore (0 = podloga), z w glab (0 = front). */
 public enum Building {
-    POLICE(BoardStyle.POLICE), BANK(BoardStyle.BANK);
+    POLICE(BoardStyle.POLICE), BANK(BoardStyle.BANK), FIRE(BoardStyle.FIRE), HOSPITAL(BoardStyle.HOSPITAL);
 
     private final BoardStyle style;
 
@@ -78,8 +78,12 @@ public enum Building {
     /** ground = blok ziemi pod drzwiami, dir = w ktora strone budynek sie ciagnie. */
     public Map<BlockPos, BlockState> plan(BlockPos ground, Direction dir) {
         Draft d = new Draft();
-        if (this == POLICE) police(d);
-        else bank(d);
+        switch (this) {
+            case POLICE -> police(d);
+            case BANK -> bank(d);
+            case FIRE -> fire(d);
+            case HOSPITAL -> hospital(d);
+        }
         Rotation r = Rotation.NONE;
         for (Rotation x : Rotation.values()) if (x.rotate(Direction.SOUTH) == dir) r = x;
         Map<BlockPos, BlockState> world = new LinkedHashMap<>();
@@ -265,6 +269,108 @@ public enum Building {
         d.fill(1, 6, 15, 7, 8, 15, Blocks.BOOKSHELF);
     }
 
+    /** Sciany, dach i attyka budynku z garazem po prawej. Zwraca szerokosc wjazdu gotowa na bramy. */
+    private static void shell(Draft d, int x0, int xi, int x1, int z1, int h, Block wall, Block base, Block trim, Block inner, Block floor) {
+        d.fill(x0, 0, 0, x1, 0, z1, floor);
+        d.fill(xi + 1, 0, -3, x1 - 1, 0, z1 - 1, Drogi.ASPHALT.get());
+        d.fill(xi + 1, 1, -3, x1 - 1, h, -1, Blocks.AIR);
+        d.fill(x0, 1, 0, x1, h, z1, Blocks.AIR);
+        for (int x = x0; x <= x1; x++) for (int z = 0; z <= z1; z++) {
+            boolean out = x == x0 || x == x1 || z == 0 || z == z1;
+            for (int y = 1; y <= h; y++) if (out || x == xi) d.set(x, y, z, out ? y == 1 ? base : wall : inner);
+            d.set(x, h + 1, z, out ? trim : inner);
+            if (out) d.set(x, h + 2, z, trim);
+        }
+    }
+
+    private static void gate(Draft d, int from, int to, int h) {
+        for (int x = from; x <= to; x++) for (int y = 1; y <= h; y++) {
+            d.set(x, y, 0, Drogi.GARAGE_DOOR.get().defaultBlockState().setValue(GarageDoorBlock.FACING, Direction.NORTH).setValue(GarageDoorBlock.TOP, y == h));
+        }
+    }
+
+    private static void entrance(Draft d, int boardY) {
+        d.door(0, 0, Blocks.DARK_OAK_DOOR, Direction.SOUTH, DoorHingeSide.LEFT);
+        d.set(0, 1, -1, Blocks.AIR);
+        d.set(0, 2, -1, Blocks.AIR);
+        d.set(0, boardY, -1, Drogi.BOARD.get());
+    }
+
+    /** Remiza 23 na 14: dyzurka, sypialnia i garaz na dwa wozy. */
+    private static void fire(Draft d) {
+        Block inner = Blocks.LIGHT_GRAY_CONCRETE;
+        shell(d, -5, 5, 17, 13, 5, Blocks.BRICKS, Blocks.STONE_BRICKS, Blocks.WHITE_CONCRETE, inner, Blocks.POLISHED_ANDESITE);
+        for (int x = -5; x <= 17; x++) for (int z = 0; z <= 13; z += 13) d.set(x, 7, z, Blocks.RED_CONCRETE);
+        for (int z = 0; z <= 13; z++) for (int x = -5; x <= 17; x += 22) d.set(x, 7, z, Blocks.RED_CONCRETE);
+        for (int[] l : new int[][] {{-2, 4}, {2, 4}, {0, 10}, {8, 4}, {8, 9}, {14, 4}, {14, 9}}) d.set(l[0], 6, l[1], Blocks.SEA_LANTERN);
+        entrance(d, 6);
+        for (int x : new int[] {-3, -2, 2, 3}) for (int y = 2; y <= 3; y++) d.set(x, y, 0, Blocks.LIGHT_BLUE_STAINED_GLASS);
+        gate(d, 6, 10, 4);
+        gate(d, 12, 16, 4);
+        // dyzurka
+        for (int x = -4; x <= -2; x++) d.set(x, 1, 4, Blocks.DARK_OAK_PLANKS);
+        d.set(-3, 1, 4, Drogi.FIREHOUSE.get().defaultBlockState().setValue(CityBlock.FACING, Direction.NORTH));
+        d.set(-4, 2, 4, Blocks.LANTERN);
+        d.fill(2, 1, 5, 3, 1, 6, Blocks.DARK_OAK_PLANKS);
+        d.stair(1, 1, 5, Blocks.DARK_OAK_STAIRS, Direction.WEST);
+        d.stair(1, 1, 6, Blocks.DARK_OAK_STAIRS, Direction.WEST);
+        d.set(4, 1, 1, Blocks.POTTED_FERN);
+        d.set(4, 1, 2, Blocks.FURNACE.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.WEST));
+        // sypialnia
+        for (int x = -4; x <= 4; x++) for (int y = 1; y <= 5; y++) d.set(x, y, 8, inner);
+        d.door(0, 8, Blocks.DARK_OAK_DOOR, Direction.SOUTH, DoorHingeSide.LEFT);
+        for (int x : new int[] {-4, -2, 2, 4}) d.bed(x, 11);
+        d.set(-3, 1, 12, Blocks.BARREL);
+        d.set(3, 1, 12, Blocks.BARREL);
+        // garaz: filar, sprzet, hydrant przed wejsciem
+        d.fill(11, 1, 1, 11, 1, 1, Blocks.BRICKS);
+        d.door(5, 5, Blocks.DARK_OAK_DOOR, Direction.EAST, DoorHingeSide.LEFT);
+        for (int x : new int[] {11, 12, 13}) d.set(x, 1, 12, Blocks.BARREL);
+        d.set(10, 1, 12, Drogi.HYDRANT.get());
+        d.set(-4, 0, -2, Blocks.STONE_BRICKS);
+        d.set(-4, 1, -2, Drogi.HYDRANT.get());
+        // wieza do suszenia wezy
+        for (int x = -5; x <= -2; x++) for (int z = 10; z <= 13; z++) for (int y = 7; y <= 11; y++) {
+            boolean edge = x == -5 || x == -2 || z == 10 || z == 13;
+            if (edge || y == 11) d.set(x, y, z, y == 11 ? Blocks.RED_CONCRETE : y == 9 && x != -5 && x != -2 ? Blocks.LIGHT_BLUE_STAINED_GLASS : Blocks.BRICKS);
+        }
+    }
+
+    /** Szpital 23 na 16: recepcja z lekarzem, sala na 7 lozek i podjazd dla karetki. */
+    private static void hospital(Draft d) {
+        Block white = Blocks.WHITE_CONCRETE, green = Blocks.GREEN_CONCRETE;
+        shell(d, -8, 7, 14, 15, 4, white, green, green, Blocks.LIGHT_GRAY_CONCRETE, Blocks.POLISHED_DIORITE);
+        for (int[] l : new int[][] {{-5, 3}, {0, 3}, {4, 3}, {-5, 10}, {0, 10}, {4, 10}, {11, 4}, {11, 10}}) d.set(l[0], 5, l[1], Blocks.SEA_LANTERN);
+        entrance(d, 5);
+        for (int x : new int[] {-6, -5, -4, -2, 2, 4, 5}) for (int y = 2; y <= 3; y++) d.set(x, y, 0, Blocks.LIGHT_BLUE_STAINED_GLASS);
+        for (int z : new int[] {3, 4, 10, 11}) for (int y = 2; y <= 3; y++) d.set(-8, y, z, Blocks.LIGHT_BLUE_STAINED_GLASS);
+        gate(d, 8, 13, 3);
+        for (int[] c : new int[][] {{-5, 8}, {-5, 9}, {-5, 10}, {-6, 9}, {-4, 9}}) d.set(c[0], c[1], 0, Blocks.LIME_CONCRETE); // zielony krzyz na dachu
+        d.set(-5, 7, 0, white);
+        // recepcja
+        for (int x = -2; x <= 2; x++) d.set(x, 1, 5, Blocks.QUARTZ_BLOCK);
+        d.set(0, 1, 5, Drogi.HOSPITAL.get().defaultBlockState().setValue(CityBlock.FACING, Direction.NORTH));
+        for (int z = 2; z <= 5; z++) d.stair(-7, 1, z, Blocks.QUARTZ_STAIRS, Direction.WEST);
+        d.set(-7, 1, 1, Blocks.POTTED_FERN);
+        d.set(6, 1, 1, Blocks.POTTED_BAMBOO);
+        d.set(6, 1, 5, Blocks.BARREL); // wyplata lekarza
+        // sala
+        for (int x = -7; x <= 6; x++) for (int y = 1; y <= 4; y++) d.set(x, y, 7, y == 1 ? Blocks.LIGHT_GRAY_CONCRETE : y == 4 ? Blocks.LIGHT_GRAY_CONCRETE : Blocks.GLASS);
+        d.door(-4, 7, Blocks.BIRCH_DOOR, Direction.SOUTH, DoorHingeSide.LEFT);
+        d.door(4, 7, Blocks.BIRCH_DOOR, Direction.SOUTH, DoorHingeSide.LEFT);
+        for (int x = -7; x <= 5; x += 2) {
+            BlockState b = Blocks.WHITE_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH);
+            d.set(x, 1, 13, b);
+            d.set(x, 1, 14, b.setValue(BedBlock.PART, BedPart.HEAD));
+            d.set(x + 1, 1, 14, Blocks.QUARTZ_BLOCK);
+        }
+        d.set(-7, 1, 8, Blocks.CAULDRON);
+        d.set(-6, 1, 8, Blocks.BREWING_STAND);
+        d.set(6, 1, 8, Blocks.BARREL);
+        d.door(7, 10, Blocks.BIRCH_DOOR, Direction.EAST, DoorHingeSide.LEFT);
+        d.set(13, 1, 14, Blocks.BARREL);
+    }
+
     /** Zelazne drzwi: od frontu czytnik kart, od srodka przycisk. */
     private static void secureDoor(Draft d, int x, int y, int z) {
         d.door(x, y, z, Blocks.IRON_DOOR, Direction.SOUTH, DoorHingeSide.LEFT);
@@ -302,11 +408,12 @@ public enum Building {
                 for (int i = 0; i < 2; i++) net.neoforged.neoforge.items.ItemHandlerHelper.giveItemToPlayer(by, CardItem.of(d.code)); // dla Ciebie i kolegi
             }
         });
-        boolean police = this == POLICE;
-        Vehicle car = (police ? Drogi.POLICE : Drogi.VAN).get().create(level); // radiowoz przodem do wyjazdu, furgonetka na podjezdzie z tylu
-        BlockPos at = police ? local(ground, dir, 8, 1, 5) : local(ground, dir, -4, 1, 18);
-        car.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, (police ? dir.getOpposite() : dir.getCounterClockWise()).toYRot(), 0);
-        if (!police) car.setColor(0x2B3A4A);
+        Kind kind = this == POLICE ? Kind.POLICE : this == BANK ? Kind.VAN : this == FIRE ? Kind.FIRETRUCK : Kind.AMBULANCE;
+        BlockPos at = this == POLICE ? local(ground, dir, 8, 1, 5) : this == BANK ? local(ground, dir, -4, 1, 18) : this == FIRE ? local(ground, dir, 8, 1, 6) : local(ground, dir, 10, 1, 6);
+        Vehicle car = kind.type().create(level); // przodem do wyjazdu, furgonetka na podjezdzie z tylu
+        car.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, (this == BANK ? dir.getCounterClockWise() : dir.getOpposite()).toYRot(), 0);
+        if (kind == Kind.VAN) car.setColor(0x2B3A4A);
+        if (kind.service()) car.home = at;
         level.addFreshEntity(car);
     }
 

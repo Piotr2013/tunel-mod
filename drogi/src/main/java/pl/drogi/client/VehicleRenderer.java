@@ -29,9 +29,11 @@ final class VehicleRenderer extends EntityRenderer<Vehicle> {
             case VAN -> VehicleModel.VAN;
             case SPORT -> VehicleModel.SPORT;
             case SUV -> VehicleModel.SUV;
+            case FIRETRUCK -> VehicleModel.FIRETRUCK;
+            case AMBULANCE -> VehicleModel.AMBULANCE;
             default -> VehicleModel.CAR;
         });
-        shadowRadius = kind == Kind.TRUCK ? 1.6F : 1.2F;
+        shadowRadius = kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 1.6F : 1.2F;
     }
 
     @Override
@@ -45,23 +47,24 @@ final class VehicleRenderer extends EntityRenderer<Vehicle> {
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
         if (v.getHurtTime() > 0) pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(v.getHurtTime()) * 2));
         VertexConsumer solid = buf.getBuffer(RenderType.entityCutoutNoCull(PAINT));
-        boolean police = kind == Kind.POLICE;
-        draw("body", pose, solid, light, police ? 0xF2F2F2 : v.color());
+        boolean police = kind.service();
+        int body = kind == Kind.FIRETRUCK ? 0xC4161C : kind == Kind.AMBULANCE ? 0xF4F4EE : 0xF2F2F2;
+        draw("body", pose, solid, light, police ? body : v.color());
         draw("dark", pose, solid, light, 0x26262A);
-        draw("cargo", pose, solid, light, kind == Kind.VAN ? 0xE8B830 : kind == Kind.SUV ? 0x3A3A40 : 0xE4E4E0);
+        draw("cargo", pose, solid, light, kind == Kind.VAN ? 0xE8B830 : kind == Kind.SUV ? 0x3A3A40 : kind == Kind.FIRETRUCK ? 0xB4BAC4 : kind == Kind.AMBULANCE ? 0x1E9E5A : 0xE4E4E0);
         if (kind == Kind.SPORT) draw("stripe", pose, solid, light, 0xF4F4F4);
         if (kind == Kind.VAN) draw("stripe", pose, solid, light, 0xE8B830);
         draw("front", pose, solid, LightTexture.FULL_BRIGHT, 0xFFF6C8);
         draw("rear", pose, solid, light, 0xD02020);
         for (int i = 0; i < 6; i++) {
             ModelPart w = root.getChild("wheel" + i);
-            w.xRot = v.wheels / (kind == Kind.TRUCK ? 0.44F : 0.31F);
+            w.xRot = v.wheels / (kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 0.44F : 0.31F);
             draw("wheel" + i, pose, solid, light, 0x1A1A1C);
         }
         if (police) {
-            draw("stripe", pose, solid, light, 0x1E50C8);
+            draw("stripe", pose, solid, light, kind == Kind.POLICE ? 0x1E50C8 : kind == Kind.FIRETRUCK ? 0xF4F4F4 : 0xD8E84A);
             boolean on = v.siren(), left = v.tickCount / 5 % 2 == 0;
-            draw("sirenL", pose, solid, on && left ? LightTexture.FULL_BRIGHT : light, on && left ? 0xFF3030 : 0x701818);
+            draw("sirenL", pose, solid, on && left ? LightTexture.FULL_BRIGHT : light, kind != Kind.POLICE ? on && left ? 0x4080FF : 0x182870 : on && left ? 0xFF3030 : 0x701818);
             draw("sirenR", pose, solid, on && !left ? LightTexture.FULL_BRIGHT : light, on && !left ? 0x4080FF : 0x182870);
         }
         // szyba bez zapisu glebi, zeby nie zaslaniala kierowcy

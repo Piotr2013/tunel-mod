@@ -104,7 +104,17 @@ public final class Fotki {
         if (t == 1850) shot("27-mundury");
         if (t == 1855) server((l, p) -> p.teleportTo(l, -206.5, G + 1.5, -37.5, 0, 8));
         if (t == 1900) shot("28-w-autach");
-        if (t == 1905) mc.stop();
+        if (t == 1905) server((l, p) -> { LicenseHelp.building(l, Building.FIRE, new BlockPos(-300, G, -30)); LicenseHelp.building(l, Building.HOSPITAL, new BlockPos(-300, G, -90)); p.teleportTo(l, -291, G + 7, -52, 8, 12); });
+        if (t == 1990) shot("29-remiza");
+        if (t == 1995) server((l, p) -> p.teleportTo(l, -291, G + 7, -112, 8, 12));
+        if (t == 2070) shot("30-szpital");
+        if (t == 2075) server((l, p) -> { LicenseHelp.ward(l, new BlockPos(-300, G, -90)); p.teleportTo(l, -294.5, G + 2.6, -81.5, 50, 18); });
+        if (t == 2130) shot("31-sala");
+        if (t == 2135) server((l, p) -> { LicenseHelp.action(l, G); p.teleportTo(l, 12.5, G + 4.5, -16, 28, 16); });
+        if (t == 2400) shot("32-akcja");
+        if (t == 2405) server((l, p) -> { LicenseHelp.crew(l, new BlockPos(-340, G + 1, -30)); p.teleportTo(l, -336.6, G + 1.3, -35.0, 0, 6); });
+        if (t == 2470) shot("33-ekipa");
+        if (t == 2480) mc.stop();
     }
 
     private Vehicle car;

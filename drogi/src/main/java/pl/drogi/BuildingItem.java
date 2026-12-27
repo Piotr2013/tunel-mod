@@ -39,9 +39,15 @@ public class BuildingItem extends Item {
         }
         building.build(level, ground, c.getHorizontalDirection(), p);
         level.playSound(null, ground, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.5F, 0.8F);
-        Drogi.say(p, building == Building.POLICE ? "§aKomisariat gotowy! §fRadiowóz stoi w garażu, kliknij odznaką villagera obok. Podjazd połącz z drogą."
-                : "§aBank gotowy! §fZatrudnij kasjerów i ochroniarza umową, a do furgonetki z tyłu daj kierowcę. Asfalt za bankiem połącz z drogą do fabryki.");
-        Drogi.say(p, "Dostajesz 2 karty dostępu. Ochronę włączysz w panelu" + (building == Building.POLICE ? " w biurze." : " na piętrze, za drzwiami na kartę."));
+        Drogi.say(p, switch (building) {
+            case POLICE -> "§aKomisariat gotowy! §fRadiowóz stoi w garażu, kliknij odznaką villagera obok. Podjazd połącz z drogą.";
+            case BANK -> "§aBank gotowy! §fZatrudnij kasjerów i ochroniarza umową, a do furgonetki z tyłu daj kierowcę. Asfalt za bankiem połącz z drogą do fabryki.";
+            case FIRE -> "§aRemiza gotowa! §fWóz stoi w garażu, kliknij hełmem strażaka villagera obok. Podjazd połącz z drogą.";
+            case HOSPITAL -> "§aSzpital gotowy! §fKaretka stoi w garażu, kliknij torbą ratownika villagera obok, a lekarza zatrudnij umową. Podjazd połącz z drogą.";
+        });
+        if (building == Building.POLICE || building == Building.BANK) {
+            Drogi.say(p, "Dostajesz 2 karty dostępu. Ochronę włączysz w panelu" + (building == Building.POLICE ? " w biurze." : " na piętrze, za drzwiami na kartę."));
+        } else Drogi.say(p, "Losowe akcje pojawią się same, średnio co 10 minut, gdy ktoś jest w pobliżu.");
         c.getItemInHand().consume(1, p);
         return InteractionResult.CONSUME;
     }

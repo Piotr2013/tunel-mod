@@ -108,7 +108,7 @@ public class ShopBlockEntity extends BlockEntity implements ClickMenu.Shop {
                 v.setItem(1, ClickMenu.label(new ItemStack(Items.SLIME_BALL), "§fOpony terenowe", "§7Szybciej poza drogą", c.tires() ? "§aZałożone" : "§6" + TIRES + " zł"));
                 v.setItem(2, ClickMenu.label(new ItemStack(Items.CAULDRON), "§fWiększy bak", "§7+50% paliwa", c.bigTank() ? "§aZałożony" : "§6" + TANK + " zł"));
                 v.setItem(3, ClickMenu.label(new ItemStack(Items.LAVA_BUCKET), "§fTankowanie do pełna", "§7W baku: " + c.fuel() * 100 / c.tank() + "%", "§6" + FuelBlock.price(c.tank() - c.fuel()) + " zł"));
-                if (c.kind != Kind.POLICE && c.kind != Kind.VAN) for (int i = 0; i < PAINTS.length; i++) {
+                if (!c.kind.ownColors()) for (int i = 0; i < PAINTS.length; i++) {
                     v.setItem(9 + i, ClickMenu.label(new ItemStack(DyeItem.byColor(PAINTS[i])), "§fLakier: " + colorName(PAINTS[i]), "§6" + PAINT + " zł"));
                 }
             }
@@ -178,7 +178,7 @@ public class ShopBlockEntity extends BlockEntity implements ClickMenu.Shop {
         else if (slot == 1 && !c.tires() && charge(p, TIRES)) c.setTune(c.tune() | 4);
         else if (slot == 2 && !c.bigTank() && charge(p, TANK)) c.setTune(c.tune() | 8);
         else if (slot == 3 && c.tank() - c.fuel() > 0 && charge(p, FuelBlock.price(c.tank() - c.fuel()))) c.setFuel(c.tank());
-        else if (slot >= 9 && slot < 9 + PAINTS.length && c.kind != Kind.POLICE && c.kind != Kind.VAN && charge(p, PAINT)) c.setColor(PAINTS[slot - 9].getTextureDiffuseColor());
+        else if (slot >= 9 && slot < 9 + PAINTS.length && !c.kind.ownColors() && charge(p, PAINT)) c.setColor(PAINTS[slot - 9].getTextureDiffuseColor());
         else return;
         level.playSound(null, worldPosition, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.5F, 1.4F);
     }

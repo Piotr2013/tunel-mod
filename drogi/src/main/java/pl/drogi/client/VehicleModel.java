@@ -16,6 +16,8 @@ final class VehicleModel {
 
     static final ModelLayerLocation SPORT = layer("auto_sportowe");
     static final ModelLayerLocation SUV = layer("auto_terenowe");
+    static final ModelLayerLocation FIRETRUCK = layer("woz_strazacki");
+    static final ModelLayerLocation AMBULANCE = layer("karetka");
     static final ModelLayerLocation VAN = layer("furgonetka");
 
     private static ModelLayerLocation layer(String n) {
@@ -112,6 +114,47 @@ final class VehicleModel {
         part(r, "sirenR");
         part(r, "cargo", box(-13, 36.5F, -23, 1.5F, 1.5F, 32), box(11.5F, 36.5F, -23, 1.5F, 1.5F, 32), box(-13, 36.5F, -18, 26, 1.5F, 1.5F), box(-13, 36.5F, 4, 26, 1.5F, 1.5F), box(-8, 38, -15, 16, 5, 13));
         wheels(r, 14.5F, 7, 17, -17);
+        return LayerDefinition.create(m, 64, 64);
+    }
+
+    /** Woz strazacki: kabina jak w ciezarowce, zabudowa z roletami i drabina na dachu. */
+    static LayerDefinition firetruck() {
+        MeshDefinition m = new MeshDefinition();
+        PartDefinition r = m.getRoot();
+        part(r, "body", box(-18, 10, 14, 36, 13, 24), box(-17, 42, 15, 34, 3, 21), box(-17, 23, 14, 34, 19, 3),
+                box(-17, 23, 34, 2, 19, 2), box(15, 23, 34, 2, 19, 2), box(-19, 12, -53, 38, 30, 64));
+        part(r, "glass", box(-16, 23, 17.3F, 32, 19, 17.5F));
+        part(r, "dark", box(-13, 7, -52, 26, 5, 88), box(-18.5F, 6, 36, 37, 5, 3), box(-18, 6, -54, 36, 4, 2), box(-14, 16, -53.6F, 28, 20, 1));
+        part(r, "front", box(-16, 13, 37.5F, 6, 4, 1), box(10, 13, 37.5F, 6, 4, 1));
+        part(r, "rear", box(-18, 12, -54.5F, 4, 5, 1), box(14, 12, -54.5F, 4, 5, 1));
+        part(r, "stripe", box(-19.3F, 17, -52.8F, 38.6F, 4, 63.6F), box(-18.3F, 17, 11, 36.6F, 4, 27.2F));
+        part(r, "sirenL", box(2, 45, 24, 13, 4, 6));
+        part(r, "sirenR", box(-15, 45, 24, 13, 4, 6));
+        float[][] ladder = new float[17][];
+        ladder[0] = box(-10, 44, -52, 3, 3, 72);
+        ladder[1] = box(7, 44, -52, 3, 3, 72);
+        for (int i = 0; i < 11; i++) ladder[2 + i] = box(-7, 45, -49 + i * 6.5F, 14, 1.5F, 1.5F);
+        for (int i = 0; i < 4; i++) ladder[13 + i] = box(i % 2 == 0 ? -19.5F : 19, 23, i < 2 ? -48 : -18, 0.5F, 15, 26);
+        part(r, "cargo", ladder);
+        wheels(r, 16, 7, 26, -26, -42);
+        return LayerDefinition.create(m, 64, 64);
+    }
+
+    /** Karetka: furgon z zielonym krzyzem i sygnalami. */
+    static LayerDefinition ambulance() {
+        MeshDefinition m = new MeshDefinition();
+        PartDefinition r = m.getRoot();
+        part(r, "body", box(-16, 6, -30, 32, 12, 60), box(-16, 18, -30, 32, 20, 36), box(-15, 34, 6, 30, 2, 18),
+                box(-15, 18, 22, 2, 16, 2), box(13, 18, 22, 2, 16, 2));
+        part(r, "glass", box(-14, 18, 6.5F, 28, 15.5F, 16.5F));
+        part(r, "dark", box(-16.5F, 5, 28, 33, 4, 3), box(-16.5F, 5, -31, 33, 4, 3), box(-14, 22, -30.6F, 28, 11, 1));
+        part(r, "front", box(-14, 12, 29.5F, 6, 3, 1), box(8, 12, 29.5F, 6, 3, 1));
+        part(r, "rear", box(-15, 12, -30.7F, 4, 4, 1), box(11, 12, -30.7F, 4, 4, 1));
+        part(r, "stripe", box(-16.3F, 13, -29.8F, 32.6F, 4, 59));
+        part(r, "sirenL", box(1, 36, 9, 13, 4, 5));
+        part(r, "sirenR", box(-14, 36, 9, 13, 4, 5));
+        part(r, "cargo", box(-16.4F, 21, -14, 0.5F, 13, 5), box(-16.4F, 25, -18, 0.5F, 5, 13), box(15.9F, 21, -14, 0.5F, 13, 5), box(15.9F, 25, -18, 0.5F, 5, 13));
+        wheels(r, 14, 6, 20, -20);
         return LayerDefinition.create(m, 64, 64);
     }
 

@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "GLG",
+  "WFW"
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:green_dye"
+  },
+  "L": {
+   "item": "minecraft:redstone_lamp"
+  },
+  "W": {
+   "item": "minecraft:white_wool"
+  },
+  "F": {
+   "item": "drogi:auto"
+  }
+ },
+ "result": {
+  "id": "drogi:karetka",
+  "count": 1
+ }
+}

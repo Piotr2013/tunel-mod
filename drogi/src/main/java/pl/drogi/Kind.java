@@ -5,7 +5,8 @@ import net.minecraft.world.item.Item;
 
 /** speed w blokach na tick; razy 72 daje km/h. */
 public enum Kind {
-    CAR(27, 4, 1.0, 1000), TRUCK(54, 2, 0.65, 1500), POLICE(27, 4, 1.2, 1000), VAN(27, 2, 0.85, 1000), SPORT(27, 2, 1.4, 1200), SUV(54, 4, 0.95, 1300);
+    CAR(27, 4, 1.0, 1000), TRUCK(54, 2, 0.65, 1500), POLICE(27, 4, 1.2, 1000), VAN(27, 2, 0.85, 1000), SPORT(27, 2, 1.4, 1200), SUV(54, 4, 0.95, 1300),
+    FIRETRUCK(27, 2, 1.0, 1500), AMBULANCE(27, 3, 1.15, 1200);
 
     final int slots;
     final int seats;
@@ -20,6 +21,16 @@ public enum Kind {
         this.tank = tank;
     }
 
+    /** Policja, straz i pogotowie: syrena, stale kolory i paliwo na koszt panstwa. */
+    public boolean service() {
+        return this == POLICE || this == FIRETRUCK || this == AMBULANCE;
+    }
+
+    /** Tych pojazdow nie da sie malowac. */
+    boolean ownColors() {
+        return service() || this == VAN;
+    }
+
     Item item() {
         return switch (this) {
             case CAR -> Drogi.CAR_ITEM.get();
@@ -28,6 +39,8 @@ public enum Kind {
             case VAN -> Drogi.VAN_ITEM.get();
             case SPORT -> Drogi.SPORT_ITEM.get();
             case SUV -> Drogi.SUV_ITEM.get();
+            case FIRETRUCK -> Drogi.FIRETRUCK_ITEM.get();
+            case AMBULANCE -> Drogi.AMBULANCE_ITEM.get();
         };
     }
 
@@ -39,6 +52,8 @@ public enum Kind {
             case VAN -> Drogi.VAN.get();
             case SPORT -> Drogi.SPORT.get();
             case SUV -> Drogi.SUV.get();
+            case FIRETRUCK -> Drogi.FIRETRUCK.get();
+            case AMBULANCE -> Drogi.AMBULANCE.get();
         };
     }
 }
