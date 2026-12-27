@@ -88,7 +88,19 @@ public final class Fotki {
         if (t == 1340) shot("19-cela");
         if (t == 1345) server((l, p) -> { p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Drogi.POLICE_PLAN.get())); p.teleportTo(l, -190.5, G + 1, -40, 0, 26); });
         if (t == 1400) shot("20-podglad");
-        if (t == 1410) mc.stop();
+        if (t == 1410) server((l, p) -> { p.getInventory().clearContent(); LicenseHelp.bank(l, new BlockPos(-150, G, -100), p); p.teleportTo(l, -141, G + 7.5, -121, 22, 12); });
+        if (t == 1500) shot("21-bank");
+        if (t == 1505) server((l, p) -> p.teleportTo(l, -152.5, G + 2.6, -98.2, -20, 14));
+        if (t == 1550) shot("22-hol");
+        if (t == 1555) server((l, p) -> p.teleportTo(l, -147.6, G + 2.2, -87.6, 45, 16));
+        if (t == 1600) shot("23-skarbiec");
+        if (t == 1605) server((l, p) -> p.teleportTo(l, -153.5, G + 6, -86.5, 0, 5));
+        if (t == 1650) shot("24-centrum");
+        if (t == 1655) server((l, p) -> LicenseHelp.use(l, new BlockPos(-154, G + 7, -85), p));
+        if (t == 1720) shot("25-panel");
+        if (t == 1725) { mc.setScreen(null); CameraView.start(new BlockPos(-154, G + 3, -99), "Kamera 2"); }
+        if (t == 1760) shot("26-podglad-kamery");
+        if (t == 1765) mc.stop();
     }
 
     private Vehicle car;

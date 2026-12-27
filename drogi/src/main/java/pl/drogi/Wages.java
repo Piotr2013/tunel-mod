@@ -58,7 +58,7 @@ final class Wages {
         for (BlockPos p : BlockPos.betweenClosed(post.offset(-RANGE, -3, -RANGE), post.offset(RANGE, 3, RANGE))) {
             if (!level.getBlockState(p).hasBlockEntity()) continue;
             BlockEntity be = level.getBlockEntity(p);
-            if (!(be instanceof Container c) || be instanceof PressBlockEntity) continue;
+            if (!(be instanceof Container c) || be instanceof PressBlockEntity || be instanceof DeviceBlockEntity) continue;
             c = box(level, p, c);
             if (take ? Money.take(level, p.immutable(), c, amount) : Money.count(c) >= amount) return true;
         }

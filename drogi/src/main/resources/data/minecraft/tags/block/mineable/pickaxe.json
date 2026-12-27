@@ -17,6 +17,14 @@
   "drogi:salon",
   "drogi:podnosnik",
   "drogi:szyld",
-  "drogi:tablica_kablowo"
+  "drogi:tablica_kablowo",
+  "drogi:panel_ochrony",
+  "drogi:kamera",
+  "drogi:laser",
+  "drogi:syrena",
+  "drogi:czytnik_kart",
+  "drogi:wykrywacz_broni",
+  "drogi:szafka_dowodow",
+  "drogi:kolczatka"
  ]
 }

@@ -274,6 +274,11 @@ public class Vehicle extends VehicleEntity {
             used -= (int) used;
         }
         if (slow > 0) slow--;
+        if (kind != Kind.POLICE && measured > 0.05 && level().getBlockState(blockPosition()).getBlock() instanceof SecurityBlock b
+                && b.kind == SecurityBlock.Kind.SPIKES && level().getBlockState(blockPosition()).getValue(SecurityBlock.ACTIVE)) {
+            if (slow == 0) level().playSound(null, this, net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_BLAST, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 0.6F);
+            slow = 200; // przebite opony
+        }
         if (heist == 0 && mobDriver() instanceof Staff t && t.role() == Staff.Role.THIEF) {
             Robbery.vanish(this); // napad przerwany wylaczeniem serwera
             return;

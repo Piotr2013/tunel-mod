@@ -34,6 +34,11 @@ public class VaultBlockEntity extends BlockEntity {
 
     void serverTick() {
         ticks++;
+        if (alarm > 0 && ticks % 20 == 0) {
+            for (DeviceBlockEntity d : Places.all(level, worldPosition, DeviceBlockEntity.RANGE, DeviceBlockEntity.class)) {
+                if (d.kind() == SecurityBlock.Kind.PANEL && d.alarm == 0 && alarm > 600) d.trigger("Napad na skarbiec!");
+            }
+        }
         if (alarm > 0 && alarm-- % 10 == 0) {
             level.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 3, alarm % 20 == 0 ? 0.7F : 1.1F);
         }

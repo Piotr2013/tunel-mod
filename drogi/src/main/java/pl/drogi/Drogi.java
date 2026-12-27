@@ -59,6 +59,15 @@ public final class Drogi {
     public static final DeferredBlock<CityBlock> GARAGE = BLOCKS.register("podnosnik", () -> new CityBlock(stone(), CityBlock.Kind.GARAGE));
     public static final DeferredBlock<BoardBlock> CITY_BOARD = BLOCKS.register("tablica_kablowo", () -> new BoardBlock(metal().noCollission(), true));
     public static final DeferredBlock<BoardBlock> BOARD = BLOCKS.register("szyld", () -> new BoardBlock(metal().noCollission(), false));
+    public static final DeferredBlock<SecurityBlock> PANEL = BLOCKS.register("panel_ochrony", () -> new SecurityBlock(device(), SecurityBlock.Kind.PANEL));
+    public static final DeferredBlock<SecurityBlock> CAMERA = BLOCKS.register("kamera", () -> new SecurityBlock(device(), SecurityBlock.Kind.CAMERA));
+    public static final DeferredBlock<SecurityBlock> LASER = BLOCKS.register("laser", () -> new SecurityBlock(device(), SecurityBlock.Kind.LASER));
+    public static final DeferredBlock<SecurityBlock> SIREN = BLOCKS.register("syrena", () -> new SecurityBlock(device(), SecurityBlock.Kind.SIREN));
+    public static final DeferredBlock<SecurityBlock> READER = BLOCKS.register("czytnik_kart", () -> new SecurityBlock(device(), SecurityBlock.Kind.READER));
+    public static final DeferredBlock<SecurityBlock> DETECTOR = BLOCKS.register("wykrywacz_broni", () -> new SecurityBlock(device(), SecurityBlock.Kind.DETECTOR));
+    public static final DeferredBlock<SecurityBlock> LOCKER = BLOCKS.register("szafka_dowodow", () -> new SecurityBlock(device(), SecurityBlock.Kind.LOCKER));
+    public static final DeferredBlock<SecurityBlock> SPIKES = BLOCKS.register("kolczatka", () -> new SecurityBlock(device(), SecurityBlock.Kind.SPIKES));
+    public static final DeferredItem<CardItem> CARD = ITEMS.register("karta_dostepu", () -> new CardItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> HOTDOG = ITEMS.register("hotdog", () -> new Item(new Item.Properties()
             .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(8).saturationModifier(0.8F).build())));
     public static final DeferredItem<Item> COFFEE = ITEMS.register("kawa", () -> new Item(new Item.Properties()
@@ -78,6 +87,7 @@ public final class Drogi {
     public static final DeferredItem<LogisticsWandItem> WAND = ITEMS.register("rozdzka", () -> new LogisticsWandItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<PayWandItem> PAY_WAND = ITEMS.register("rozdzka_wyplat", () -> new PayWandItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<BuildingItem> POLICE_PLAN = ITEMS.register("plan_komisariatu", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.POLICE));
+    public static final DeferredItem<BuildingItem> BANK_PLAN = ITEMS.register("plan_banku", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.BANK));
     public static final DeferredItem<PoliceBadgeItem> BADGE = ITEMS.register("odznaka", () -> new PoliceBadgeItem(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<RollerItem> ROLLER = ITEMS.register("walec", () -> new RollerItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<LicenseItem> LICENSE = ITEMS.register("prawo_jazdy", () -> new LicenseItem(new Item.Properties().stacksTo(1)));
@@ -91,6 +101,8 @@ public final class Drogi {
     public static final DeferredItem<VehicleItem> SUV_ITEM = vehicleItem("auto_terenowe", Kind.SUV);
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> SPORT = vehicle("auto_sportowe", Kind.SPORT, 2.0F, 1.3F);
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> SUV = vehicle("auto_terenowe", Kind.SUV, 2.1F, 2.0F);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DeviceBlockEntity>> DEVICE_BE = BLOCK_ENTITIES.register("ochrona",
+            () -> BlockEntityType.Builder.of(DeviceBlockEntity::new, PANEL.get(), CAMERA.get(), LASER.get(), SIREN.get(), READER.get(), DETECTOR.get(), LOCKER.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BoardBlockEntity>> BOARD_BE = BLOCK_ENTITIES.register("szyld",
             () -> BlockEntityType.Builder.of(BoardBlockEntity::new, CITY_BOARD.get(), BOARD.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShopBlockEntity>> SHOP_BE = BLOCK_ENTITIES.register("sklep",
@@ -114,7 +126,8 @@ public final class Drogi {
             () -> BlockEntityType.Builder.of(StopBlockEntity::new, STOP.get()).build(null));
 
     static {
-        for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, STOP, FUEL, COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, CITY_BOARD, BOARD}) ITEMS.registerSimpleBlockItem(b);
+        for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, STOP, FUEL, COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, CITY_BOARD, BOARD,
+                PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
         TABS.register("drogi", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.drogi"))
                 .icon(() -> new ItemStack(CAR_ITEM.get()))
                 .displayItems((params, out) -> {
@@ -131,6 +144,7 @@ public final class Drogi {
         BLOCK_ENTITIES.register(modBus);
         TABS.register(modBus);
         modBus.addListener(BoardPayload::register);
+        modBus.addListener(PanelAction::register);
         modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) -> e.put(STAFF.get(), Staff.attributes().build()));
         modBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> e.registerBlockEntity(
                 net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, PRESS_BE.get(), (be, side) -> new net.neoforged.neoforge.items.wrapper.InvWrapper(be)));
@@ -146,6 +160,10 @@ public final class Drogi {
 
     private static BlockBehaviour.Properties stone() {
         return BlockBehaviour.Properties.of().strength(1.5F, 6.0F).sound(SoundType.STONE);
+    }
+
+    private static BlockBehaviour.Properties device() {
+        return metal().lightLevel(s -> s.getValue(SecurityBlock.ACTIVE) ? 7 : 0);
     }
 
     private static BlockBehaviour.Properties metal() {

@@ -441,7 +441,7 @@ public final class DrogiTests {
             Building.POLICE.build(level, g, dir);
             for (var e : plan.entrySet()) h.assertTrue(level.getBlockState(e.getKey()).is(e.getValue().getBlock()), "zly blok " + dir + " " + e.getValue());
             h.assertTrue(!Building.canBuild(level, g, plan), "zniszczylby inny budynek");
-            BoardBlockEntity b = (BoardBlockEntity) level.getBlockEntity(Building.local(g, dir, 0, 4, -1));
+            BoardBlockEntity b = (BoardBlockEntity) level.getBlockEntity(Building.local(g, dir, 0, 5, -1));
             h.assertTrue(b.text.equals("Komisariat Kablowo"), "szyld");
             Vehicle car = level.getEntitiesOfClass(Vehicle.class, new net.minecraft.world.phys.AABB(Building.local(g, dir, 8, 1, 5)).inflate(2), v -> v.kind == Kind.POLICE).getFirst();
             h.assertTrue(level.noCollision(car, car.getBoundingBox().deflate(0.05)), "radiowoz stoi w scianie " + dir);
@@ -458,6 +458,99 @@ public final class DrogiTests {
             car.discard();
             plan.keySet().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16));
         }
+        h.succeed();
+    }
+
+    /** Karta otwiera drzwi, blokada je trzyma, laser i kamera lapia zlodzieja, a syrena wyje. */
+    @GameTest(template = EMPTY, batch = "ochrona_panel", timeoutTicks = 600)
+    public static void panelLaserKartaISyrena(GameTestHelper h) {
+        road(h);
+        for (int x = 4; x <= 12; x++) for (int y = 2; y <= 4; y++) h.setBlock(new BlockPos(x, y, 14), Blocks.STONE);
+        h.setBlock(new BlockPos(8, 2, 14), Blocks.IRON_DOOR.defaultBlockState());
+        h.setBlock(new BlockPos(8, 3, 14), Blocks.IRON_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        BlockPos panelAt = new BlockPos(5, 3, 13), readerAt = new BlockPos(9, 3, 13), laserAt = new BlockPos(12, 2, 11), sirenAt = new BlockPos(6, 4, 13);
+        h.setBlock(panelAt, Drogi.PANEL.get());
+        h.setBlock(readerAt, Drogi.READER.get());
+        h.setBlock(laserAt, Drogi.LASER.get().defaultBlockState().setValue(SecurityBlock.FACING, Direction.WEST));
+        h.setBlock(sirenAt, Drogi.SIREN.get());
+        DeviceBlockEntity panel = (DeviceBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(panelAt)), reader = (DeviceBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(readerAt));
+        Player boss = h.makeMockPlayer(GameType.SURVIVAL), guest = h.makeMockPlayer(GameType.SURVIVAL);
+        boss.setPos(h.absolutePos(new BlockPos(6, 2, 11)).getBottomCenter());
+        guest.setPos(boss.position());
+        guest.setUUID(java.util.UUID.randomUUID());
+        panel.owner = boss.getUUID();
+        h.assertTrue(!reader.swipe(guest), "wpuszcza bez karty");
+        guest.getInventory().add(CardItem.of(java.util.UUID.randomUUID()));
+        h.assertTrue(!reader.swipe(guest), "wpuszcza z obca karta");
+        guest.getInventory().add(CardItem.of(panel.code));
+        h.assertTrue(reader.swipe(guest) && h.getBlockState(new BlockPos(8, 2, 14)).getValue(net.minecraft.world.level.block.DoorBlock.OPEN), "karta nie otwiera drzwi");
+        panel.locked = true;
+        h.assertTrue(!reader.swipe(guest) && reader.swipe(boss), "blokada nie dziala");
+        panel.locked = false;
+        h.assertTrue(new PanelAction(panel.getBlockPos(), PanelAction.Type.ARM.ordinal()).apply(boss) && panel.armed, "nie da sie uzbroic");
+        Player other = h.makeMockPlayer(GameType.SURVIVAL);
+        other.setUUID(java.util.UUID.randomUUID());
+        other.setPos(boss.position());
+        h.assertTrue(!new PanelAction(panel.getBlockPos(), PanelAction.Type.ARM.ordinal()).apply(other) && panel.armed, "obcy rozbraja alarm");
+        h.assertTrue(panel.state().getList("urzadzenia", 10).size() == 3, "panel widzi " + panel.state());
+        h.runAfterDelay(100, () -> {
+            h.assertTrue(panel.alarm == 0 && !h.getBlockState(new BlockPos(8, 2, 14)).getValue(net.minecraft.world.level.block.DoorBlock.OPEN), "falszywy alarm albo drzwi nie zamkniete");
+            Staff thief = Drogi.STAFF.get().create(h.getLevel());
+            thief.moveTo(h.absolutePos(new BlockPos(7, 2, 11)).getBottomCenter());
+            thief.become(Staff.Role.THIEF, BlockPos.ZERO);
+            thief.setNoAi(true);
+            h.getLevel().addFreshEntity(thief);
+        });
+        boolean[] rang = {false};
+        h.onEachTick(() -> rang[0] |= h.getBlockState(sirenAt).getValue(SecurityBlock.ACTIVE));
+        h.succeedWhen(() -> h.assertTrue(h.getTick() > 100 && panel.alarm > 0 && panel.locked && rang[0] && panel.log.getFirst().contains("Laser"), "alarm " + panel.alarm + " " + panel.log));
+    }
+
+    @GameTest(template = EMPTY, batch = "bank_plan", timeoutTicks = 400)
+    public static void bankGotowyDoUzycia(GameTestHelper h) {
+        var level = h.getLevel();
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            BlockPos g = h.absolutePos(new BlockPos(12, 1, 12)).above(50);
+            var plan = Building.BANK.plan(g, dir);
+            h.assertTrue(Building.canBuild(level, g, plan), "nie da sie zbudowac " + dir);
+            Building.BANK.build(level, g, dir);
+            for (var e : plan.entrySet()) h.assertTrue(level.getBlockState(e.getKey()).is(e.getValue().getBlock()), "zly blok " + dir + " " + e.getValue());
+            BlockPos vaultAt = Building.local(g, dir, 0, 1, 15);
+            for (int x : new int[] {-5, -2, 1}) {
+                VaultBlockEntity v = Bank.vault(level, Building.local(g, dir, x, 1, 8));
+                h.assertTrue(v != null && v.getBlockPos().equals(vaultAt), "okienko nie widzi skarbca");
+            }
+            DeviceBlockEntity panel = (DeviceBlockEntity) level.getBlockEntity(Building.local(g, dir, -4, 7, 15));
+            h.assertTrue(panel.kind() == SecurityBlock.Kind.PANEL && panel.state().getList("urzadzenia", 10).size() == 16, "urzadzen: " + panel.state().getList("urzadzenia", 10).size());
+            Player p = h.makeMockPlayer(GameType.SURVIVAL);
+            panel.owner = p.getUUID();
+            for (int[] r : new int[][] {{3, 2, 7, 4, 1, 8}, {1, 2, 10, 0, 1, 11}, {-2, 7, 8, -3, 6, 9}}) {
+                h.assertTrue(((DeviceBlockEntity) level.getBlockEntity(Building.local(g, dir, r[0], r[1], r[2]))).swipe(p)
+                        && level.getBlockState(Building.local(g, dir, r[3], r[4], r[5])).getValue(net.minecraft.world.level.block.DoorBlock.OPEN), "karta nie otwiera drzwi " + r[3] + " " + dir);
+            }
+            Vehicle van = level.getEntitiesOfClass(Vehicle.class, new net.minecraft.world.phys.AABB(Building.local(g, dir, -4, 1, 18)).inflate(2), v -> v.kind == Kind.VAN).getFirst();
+            h.assertTrue(level.noCollision(van, van.getBoundingBox().deflate(0.05)) && RoadPath.find(level, van.blockPosition(), vaultAt, 10) != null, "furgonetka nie dojedzie do skarbca " + dir);
+            van.discard();
+            plan.keySet().forEach(q -> level.setBlock(q, Blocks.AIR.defaultBlockState(), 2 | 16));
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "wyplata_kierowcy")
+    public static void kierowcaBierzeZeWskazanejSkrzyni(GameTestHelper h) {
+        road(h);
+        BlockPos stop = new BlockPos(8, 2, 8), chest = new BlockPos(20, 2, 20);
+        h.setBlock(stop, Drogi.STOP.get().defaultBlockState().setValue(StopBlock.UNLOAD, true));
+        h.setBlock(chest, Blocks.CHEST);
+        var c = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(chest));
+        Vehicle truck = vehicle(h, Kind.TRUCK, new BlockPos(6, 2, 4), 0);
+        truck.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 12)));
+        truck.tolls = 3;
+        h.assertTrue(!Payroll.settle(truck, h.absolutePos(stop)), "jedzie bez wyplaty");
+        PayWandItem.assign(truck, h.absolutePos(chest), null);
+        h.assertTrue(!Payroll.settle(truck, h.absolutePos(stop)), "jedzie, choc skrzynia pusta");
+        c.setItem(0, zl(3, 1));
+        h.assertTrue(Payroll.settle(truck, h.absolutePos(stop)) && Money.count(c) == 3 && truck.tolls == 0, "zla wyplata: " + Money.count(c));
         h.succeed();
     }
 }

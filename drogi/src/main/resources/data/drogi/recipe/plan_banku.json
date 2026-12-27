@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "BVB",
+  "PFP",
+  "BOB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:iron_block"
+  },
+  "V": {
+   "item": "drogi:skarbiec"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "F": {
+   "item": "drogi:furgonetka"
+  },
+  "O": {
+   "item": "drogi:okienko"
+  }
+ },
+ "result": {
+  "id": "drogi:plan_banku",
+  "count": 1
+ }
+}

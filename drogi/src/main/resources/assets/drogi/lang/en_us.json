@@ -56,9 +56,20 @@
  "entity.drogi.auto_sportowe": "Sports Car",
  "entity.drogi.auto_terenowe": "Off-road Car",
  "item.drogi.rozdzka_wyplat": "Payday Wand",
- "tooltip.drogi.rozdzka_wyplat": "Click a money chest, then workers",
+ "tooltip.drogi.rozdzka_wyplat": "Click a money chest, then workers or drivers' vehicles",
  "block.drogi.szyld": "Building Sign",
  "block.drogi.tablica_kablowo": "Kablowo Town Sign",
  "item.drogi.plan_komisariatu": "Plan: Police Station",
- "tooltip.drogi.plan": "Click flat ground to place the building"
+ "tooltip.drogi.plan": "Click flat ground to place the building",
+ "block.drogi.panel_ochrony": "Security Panel",
+ "block.drogi.kamera": "Camera",
+ "block.drogi.laser": "Alarm Laser",
+ "block.drogi.syrena": "Alarm Siren",
+ "block.drogi.czytnik_kart": "Card Reader",
+ "block.drogi.wykrywacz_broni": "Weapon Detector",
+ "block.drogi.szafka_dowodow": "Evidence Locker",
+ "block.drogi.kolczatka": "Spike Strip",
+ "item.drogi.karta_dostepu": "Access Card",
+ "tooltip.drogi.karta_pusta": "Blank. Click a security panel with it to register",
+ "item.drogi.plan_banku": "Plan: Two-storey Bank"
 }

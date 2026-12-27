@@ -56,9 +56,20 @@
  "entity.drogi.auto_sportowe": "Auto sportowe",
  "entity.drogi.auto_terenowe": "Auto terenowe",
  "item.drogi.rozdzka_wyplat": "Różdżka wypłat",
- "tooltip.drogi.rozdzka_wyplat": "Kliknij skrzynię z pieniędzmi, a potem pracowników",
+ "tooltip.drogi.rozdzka_wyplat": "Kliknij skrzynię z pieniędzmi, a potem pracowników albo auta kierowców",
  "block.drogi.szyld": "Szyld na budynek",
  "block.drogi.tablica_kablowo": "Tablica miasta Kablowo",
  "item.drogi.plan_komisariatu": "Plan: komisariat",
- "tooltip.drogi.plan": "Kliknij równą ziemię, żeby postawić budynek"
+ "tooltip.drogi.plan": "Kliknij równą ziemię, żeby postawić budynek",
+ "block.drogi.panel_ochrony": "Panel ochrony",
+ "block.drogi.kamera": "Kamera",
+ "block.drogi.laser": "Laser alarmowy",
+ "block.drogi.syrena": "Syrena alarmowa",
+ "block.drogi.czytnik_kart": "Czytnik kart",
+ "block.drogi.wykrywacz_broni": "Wykrywacz broni",
+ "block.drogi.szafka_dowodow": "Szafka na dowody",
+ "block.drogi.kolczatka": "Kolczatka policyjna",
+ "item.drogi.karta_dostepu": "Karta dostępu",
+ "tooltip.drogi.karta_pusta": "Pusta. Kliknij nią panel ochrony, żeby ją zarejestrować",
+ "item.drogi.plan_banku": "Plan: bank dwupiętrowy"
 }

@@ -37,9 +37,11 @@ public class BuildingItem extends Item {
             p.displayClientMessage(Component.literal("§cTu się nie zmieści. Ramka musi być zielona, wyrównaj teren."), true);
             return InteractionResult.FAIL;
         }
-        building.build(level, ground, c.getHorizontalDirection());
+        building.build(level, ground, c.getHorizontalDirection(), p);
         level.playSound(null, ground, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.5F, 0.8F);
-        Drogi.say(p, "§aKomisariat gotowy! §fRadiowóz stoi w garażu, kliknij odznaką villagera obok. Podjazd połącz z drogą.");
+        Drogi.say(p, building == Building.POLICE ? "§aKomisariat gotowy! §fRadiowóz stoi w garażu, kliknij odznaką villagera obok. Podjazd połącz z drogą."
+                : "§aBank gotowy! §fZatrudnij kasjerów i ochroniarza umową, a do furgonetki z tyłu daj kierowcę. Asfalt za bankiem połącz z drogą do fabryki.");
+        Drogi.say(p, "Dostajesz 2 karty dostępu. Ochronę włączysz w panelu" + (building == Building.POLICE ? " w biurze." : " na piętrze, za drzwiami na kartę."));
         c.getItemInHand().consume(1, p);
         return InteractionResult.CONSUME;
     }

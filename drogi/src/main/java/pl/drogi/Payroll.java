@@ -26,19 +26,24 @@ final class Payroll {
         int cost = be.cost();
         be.due = cost;
         be.setChanged();
-        Container chest = be.pay == null ? null : HopperBlockEntity.getContainerAt(level, be.pay);
+        BlockPos own = v.getPersistentData().contains(PayWandItem.KEY) ? BlockPos.of(v.getPersistentData().getLong(PayWandItem.KEY)) : null;
+        if (own != null && HopperBlockEntity.getContainerAt(level, own) == null) {
+            v.getPersistentData().remove(PayWandItem.KEY); // ktos zabral te skrzynie
+            own = null;
+        }
+        BlockPos pay = own != null ? own : be.pay; // skrzynia z rozdzki wyplat jest wazniejsza
+        Container chest = pay == null ? null : HopperBlockEntity.getContainerAt(level, pay);
         String who = v.mobDriver() == null ? "Kierowca" : v.mobDriver().getName().getString();
         if (chest == null) {
-            remind(be, "§e" + who + " czeka na wypłatę (" + cost + " zł), ale nie ma skrzyni wypłat. Kliknij różdżką przystanek "
-                    + stop.toShortString() + ", a potem skrzynię.");
+            remind(be, "§e" + who + " czeka na wypłatę (" + cost + " zł), ale nie ma skrzyni wypłat. Różdżką wypłat kliknij skrzynię z pieniędzmi, a potem jego auto.");
             return false;
         }
         int have = Money.count(chest);
         if (have < cost) {
-            remind(be, "§e" + who + " czeka na wypłatę! Dołóż " + (cost - have) + " zł do skrzyni wypłat (" + be.pay.toShortString() + ").");
+            remind(be, "§e" + who + " czeka na wypłatę! Dołóż " + (cost - have) + " zł do skrzyni wypłat (" + pay.toShortString() + ").");
             return false;
         }
-        Money.take(level, be.pay, chest, cost);
+        Money.take(level, pay, chest, cost);
         be.due = 0;
         be.nextReminder = 0;
         v.tolls = 0;

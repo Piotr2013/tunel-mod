@@ -88,4 +88,16 @@ public final class LicenseHelp {
             Robbery.jail(s);
         }
     }
+
+    public static void bank(ServerLevel l, BlockPos g, net.minecraft.world.entity.player.Player p) {
+        Building.BANK.build(l, g, net.minecraft.core.Direction.SOUTH, p);
+        DeviceBlockEntity d = (DeviceBlockEntity) l.getBlockEntity(g.offset(-4, 7, 15));
+        d.action(p, PanelAction.Type.ARM);
+        for (int x : new int[] {-5, -2, 1}) staff(l, g.offset(x, 1, 8), g.offset(x, 1, 9));
+        staff(l, g.offset(0, 1, 15), g.offset(2, 1, 14));
+    }
+
+    public static void use(ServerLevel l, BlockPos at, net.minecraft.world.entity.player.Player p) {
+        ((DeviceBlockEntity) l.getBlockEntity(at)).use(p);
+    }
 }

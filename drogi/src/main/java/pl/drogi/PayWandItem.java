@@ -51,7 +51,13 @@ public class PayWandItem extends Item {
         if (e.getLevel().isClientSide || e.getHand() != InteractionHand.MAIN_HAND) return;
         Player p = e.getEntity();
         Entity who = e.getTarget();
-        if (!paid(who)) {
+        if (who.getVehicle() instanceof Vehicle v && who == v.mobDriver()) who = v; // klik w kierowce znaczy to samo, co w auto
+        if (who instanceof Vehicle v && !driver(v, p)) return;
+        if (who instanceof net.minecraft.world.entity.Mob m && !paid(m) && LicenseItem.canDrive(m)) {
+            Drogi.say(p, "Kierowcę najpierw posadź za kierownicą prawem jazdy, a potem kliknij go tą różdżką.");
+            return;
+        }
+        if (!(who instanceof Vehicle) && !paid(who)) {
             Drogi.say(p, "§eTa osoba nie bierze wypłaty ze skrzyni.");
             return;
         }
@@ -62,19 +68,30 @@ public class PayWandItem extends Item {
         }
         t.putUUID("pracownik", who.getUUID());
         e.getItemStack().set(DataComponents.CUSTOM_DATA, CustomData.of(t));
-        Drogi.say(p, "Wybrano: " + who.getName().getString() + ". Kliknij teraz skrzynię z jego wypłatą.");
+        Drogi.say(p, "Wybrano: " + name(who) + ". Kliknij teraz skrzynię z jego wypłatą.");
+    }
+
+    private static String name(Entity e) {
+        return e instanceof Vehicle v && v.mobDriver() != null ? v.mobDriver().getName().getString() : e.getName().getString();
+    }
+
+    /** Czy kierowcy tego pojazdu placi gracz. */
+    private static boolean driver(Vehicle v, Player p) {
+        String no = v.kind == Kind.VAN ? "Konwojentowi płaci bank, 2 zł za kurs." : v.kind == Kind.POLICE ? "Policji płaci państwo." : v.civil ? "To prywatne auto mieszkańca." : null;
+        if (no != null) Drogi.say(p, no);
+        return no == null;
     }
 
     static boolean assign(Entity who, BlockPos chest, @Nullable Player p) {
-        if (!chest.closerThan(who.blockPosition(), RANGE)) {
+        if (!(who instanceof Vehicle) && !chest.closerThan(who.blockPosition(), RANGE)) {
             if (p != null) Drogi.say(p, "§eZa daleko. Skrzynia może być do " + RANGE + " bloków od pracownika.");
             return false;
         }
         who.getPersistentData().putLong(KEY, chest.asLong());
         if (p != null) {
-            Drogi.say(p, "§a" + who.getName().getString() + " będzie brać wypłatę z tej skrzyni.");
+            Drogi.say(p, "§a" + name(who) + " będzie brać wypłatę z tej skrzyni." + (who instanceof Vehicle ? " §fPo każdym rozładunku: 4 zł + bramki + paliwo." : ""));
             Vec3 a = who.getEyePosition(), d = chest.getCenter().subtract(a);
-            int n = (int) (d.length() * 2) + 1;
+            int n = Math.min(80, (int) (d.length() * 2) + 1);
             for (int i = 0; i <= n; i++) {
                 Vec3 at = a.add(d.scale(i / (double) n));
                 ((ServerLevel) who.level()).sendParticles(ParticleTypes.HAPPY_VILLAGER, at.x, at.y, at.z, 1, 0, 0, 0, 0);
@@ -89,7 +106,7 @@ public class PayWandItem extends Item {
         if (p == null) return InteractionResult.PASS;
         if (!(c.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
         BlockPos pos = c.getClickedPos();
-        if (!(level.getBlockEntity(pos) instanceof Container) || level.getBlockEntity(pos) instanceof PressBlockEntity) {
+        if (!(level.getBlockEntity(pos) instanceof Container) || level.getBlockEntity(pos) instanceof DeviceBlockEntity || level.getBlockEntity(pos) instanceof PressBlockEntity) {
             Drogi.say(p, "Kliknij skrzynię albo beczkę z pieniędzmi.");
             return InteractionResult.SUCCESS;
         }

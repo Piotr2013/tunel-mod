@@ -1,0 +1,36 @@
+{
+ "variants": {
+  "dziala=false,facing=north": {
+   "model": "drogi:block/syrena_wyl",
+   "y": 0
+  },
+  "dziala=false,facing=east": {
+   "model": "drogi:block/syrena_wyl",
+   "y": 90
+  },
+  "dziala=false,facing=south": {
+   "model": "drogi:block/syrena_wyl",
+   "y": 180
+  },
+  "dziala=false,facing=west": {
+   "model": "drogi:block/syrena_wyl",
+   "y": 270
+  },
+  "dziala=true,facing=north": {
+   "model": "drogi:block/syrena_wl",
+   "y": 0
+  },
+  "dziala=true,facing=east": {
+   "model": "drogi:block/syrena_wl",
+   "y": 90
+  },
+  "dziala=true,facing=south": {
+   "model": "drogi:block/syrena_wl",
+   "y": 180
+  },
+  "dziala=true,facing=west": {
+   "model": "drogi:block/syrena_wl",
+   "y": 270
+  }
+ }
+}

@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "PR"
+ ],
+ "key": {
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "R": {
+   "item": "minecraft:gold_nugget"
+  }
+ },
+ "result": {
+  "id": "drogi:karta_dostepu",
+  "count": 1
+ }
+}

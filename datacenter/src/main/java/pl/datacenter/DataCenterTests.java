@@ -185,8 +185,8 @@ public final class DataCenterTests {
         h.onEachTick(() -> {
             if (!t.status.startsWith("Naprawia") || !t.swinging) return;
             seen[0] = true;
-            h.assertTrue(t.blockPosition().equals(h.absolutePos(O.offset(8, 0, 5))), "stoi w zlym miejscu: " + h.relativePos(t.blockPosition()).subtract(O));
+            h.assertTrue(t.blockPosition().equals(h.absolutePos(O.offset(8, 0, 5))), "stoi w zlym miejscu: " + t.blockPosition().subtract(h.absolutePos(O)));
         });
-        h.succeedWhen(() -> h.assertTrue(seen[0] && !top.broken, "nie naprawil, " + t.status + " " + h.relativePos(t.blockPosition()).subtract(O)));
+        h.succeedWhen(() -> h.assertTrue(seen[0] && !top.broken, "nie naprawil, " + t.status + " " + t.blockPosition().subtract(h.absolutePos(O))));
     }
 }

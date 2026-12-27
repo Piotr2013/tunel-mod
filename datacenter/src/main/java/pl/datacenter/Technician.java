@@ -324,7 +324,7 @@ public class Technician extends PathfinderMob {
             };
             if (stand == null || walking % 100 == 0) stand = spot(p);
             Vec3 to = Vec3.atBottomCenterOf(stand);
-            if (to.subtract(position()).horizontalDistance() < 0.8 && Math.abs(to.y - getY()) < 1.1) {
+            if (to.subtract(position()).horizontalDistance() < 0.4 && Math.abs(to.y - getY()) < 1.1) {
                 getNavigation().stop();
                 return true;
             }
