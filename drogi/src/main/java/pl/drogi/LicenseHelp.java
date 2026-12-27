@@ -1,0 +1,20 @@
+package pl.drogi;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Pomoc dla Fotki. Nie trafia do gotowego .jar. */
+public final class LicenseHelp {
+    public static void drive(ServerLevel l, Vehicle v) {
+        var m = EntityType.VILLAGER.create(l);
+        m.moveTo(v.getX(), v.getY(), v.getZ(), 0, 0);
+        l.addFreshEntity(m);
+        v.hire(m);
+    }
+
+    public static void arm(ServerLevel l, BlockPos p, BlockState s) {
+        GatePostBlock.growArm(l, p, s);
+    }
+}

@@ -191,5 +191,5 @@ idea {
 }
 
 tasks.named('jar') {
-    exclude 'pl/drogi/client/Fotki*', 'pl/drogi/DrogiTests*', 'data/drogi/structure/**'
+    exclude 'pl/drogi/client/Fotki*', 'pl/drogi/DrogiTests*', 'pl/drogi/LicenseHelp*', 'data/drogi/structure/**'
 }

@@ -1,0 +1,133 @@
+package pl.drogi.client;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import pl.drogi.*;
+
+/** Tylko do sprawdzania wygladu podczas budowania. Nie trafia do gotowego .jar. */
+public final class Fotki {
+    private static final int G = -61;
+    private boolean creating;
+    private int t;
+
+    public Fotki() {
+        NeoForge.EVENT_BUS.addListener(this::tick);
+    }
+
+    private void tick(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!creating && mc.screen instanceof TitleScreen title) {
+            creating = true;
+            mc.createWorldOpenFlows().createFreshLevel("fotki",
+                    new LevelSettings("fotki", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                    new WorldOptions(1, false, false),
+                    r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), title);
+        }
+        if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) return;
+        t++;
+        if (t == 40) server(this::scene);
+        if (t == 160) shot("1-droga");
+        if (t == 165) server((l, p) -> p.teleportTo(l, 9.5, G + 3.2, -9.5, 65, 14));
+        if (t == 215) shot("2-pojazdy");
+        if (t == 220) server((l, p) -> p.teleportTo(l, 12.5, G + 2.5, 8.5, 0, 8));
+        if (t == 270) shot("3-garaz");
+        if (t == 275) server((l, p) -> { p.teleportTo(l, 30.5, G + 1, -30.5, 0, 0); p.setGameMode(GameType.SURVIVAL); p.getInventory().add(new ItemStack(Items.EMERALD, 9)); });
+        if (t == 300) server((l, p) -> { car = spawn(l, Kind.CAR, 30.5, -28.5, 0); p.startRiding(car, true); });
+        if (t == 320) mc.options.keyUp.setDown(true);
+        if (t == 385) { log("jazda"); shot("4-za-kierownica"); mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); }
+        if (t > 385 && t < 800 && t % 20 == 0) log("poscig");
+        if (t == 440) { shot("5-poscig"); mc.options.keyUp.setDown(false); mc.options.keyDown.setDown(true); }
+        if (t == 458) mc.options.keyDown.setDown(false);
+        if (t == 520) shot("6-mandat");
+        if (t == 700) { shot("7-po-mandacie"); }
+        if (t == 710) mc.stop();
+    }
+
+    private Vehicle car;
+
+    private void log(String what) {
+        var p = Minecraft.getInstance().player;
+        System.out.println("FOTKI " + t + " " + what + " z=" + p.getZ() + " jedzie=" + (p.getVehicle() instanceof Vehicle) + " szmaragdy=" + p.getInventory().countItem(Items.EMERALD));
+    }
+
+    private static Vehicle spawn(ServerLevel l, Kind k, double x, double z, float yaw) {
+        Vehicle v = k.type().create(l);
+        v.moveTo(x, G + 1, z, yaw, 0);
+        l.addFreshEntity(v);
+        return v;
+    }
+
+    private interface Scene { void run(ServerLevel l, ServerPlayer p); }
+
+    private static void server(Scene s) {
+        var server = Minecraft.getInstance().getSingleplayerServer();
+        server.execute(() -> s.run(server.overworld(), server.getPlayerList().getPlayers().get(0)));
+    }
+
+    private static void hold(ServerPlayer p, ItemStack s) {
+        p.setItemInHand(InteractionHand.MAIN_HAND, s);
+    }
+
+    private static void place(ServerLevel l, int x, int y, int z, BlockState s) { l.setBlock(new BlockPos(x, G + y, z), s, 3); }
+
+    private void scene(ServerLevel l, ServerPlayer p) {
+        l.setDayTime(3000);
+        p.getAbilities().flying = true;
+        p.onUpdateAbilities();
+        p.teleportTo(l, 11.5, G + 8, -20.5, 35, 28);
+        for (int z = -40; z <= 40; z++) for (int x = -2; x <= 2; x++) place(l, x, 0, z, (x == 0 ? Drogi.LINE : Drogi.ASPHALT).get().defaultBlockState());
+        for (int z = -40; z <= 160; z++) for (int x = 28; x <= 32; x++) place(l, x, 0, z, (x == 30 ? Drogi.LINE : Drogi.ASPHALT).get().defaultBlockState());
+        gate(l, new BlockPos(3, G + 1, 2), Drogi.BARRIER.get());
+        gate(l, new BlockPos(3, G + 1, 9), Drogi.TOLL.get());
+        place(l, 3, 1, -4, Drogi.SIGN.get().defaultBlockState());
+        place(l, 33, 1, -20, Drogi.SIGN.get().defaultBlockState());
+        place(l, 3, 1, -9, Drogi.STOP.get().defaultBlockState());
+        place(l, 4, 1, -9, Blocks.BARREL.defaultBlockState());
+        for (int x = 9; x <= 16; x++) for (int y = 1; y <= 4; y++) for (int z = 14; z <= 20; z++) {
+            boolean door = z == 14 && x >= 11 && x <= 14 && y <= 3;
+            boolean wall = z == 14 || z == 20 || x == 9 || x == 16 || y == 4;
+            if (door) place(l, x, y, z, Drogi.GARAGE_DOOR.get().defaultBlockState().setValue(GarageDoorBlock.TOP, y == 3));
+            else if (wall) place(l, x, y, z, Blocks.BRICKS.defaultBlockState());
+        }
+        spawn(l, Kind.CAR, 1.2, -13, 0).setColor(0x2F9E44);
+        Vehicle truck = spawn(l, Kind.TRUCK, -1.2, -6, 180);
+        truck.setColor(0x2F6FB5);
+        LicenseHelp.drive(l, truck);
+        spawn(l, Kind.POLICE, 1.2, -8, 20);
+        spawn(l, Kind.CAR, 7.5, 10.5, 60).setColor(0xF2C230);
+        LicenseHelp.drive(l, spawn(l, Kind.POLICE, 31.5, 4, 0));
+    }
+
+    private static void gate(ServerLevel l, BlockPos at, GatePostBlock b) {
+        BlockState s = b.defaultBlockState().setValue(GatePostBlock.FACING, Direction.WEST);
+        l.setBlock(at, s, 3);
+        LicenseHelp.arm(l, at, s);
+    }
+
+    private static void shot(String name) {
+        Minecraft mc = Minecraft.getInstance();
+        Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), c -> { });
+    }
+}
+
