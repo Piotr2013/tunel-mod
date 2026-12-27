@@ -44,6 +44,8 @@ public class Technician extends PathfinderMob {
 
     BlockPos work = BlockPos.ZERO;
     String status = "Pije kawę";
+    /** Ile tickow minelo od wyplaty. */
+    int wage;
     ItemStack coal = ItemStack.EMPTY;
 
     public Technician(EntityType<? extends Technician> type, Level level) {
@@ -64,6 +66,20 @@ public class Technician extends PathfinderMob {
         goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.5));
         goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(10, new RandomLookAroundGoal(this));
+    }
+
+    boolean strike() {
+        return wage > Wages.DAY;
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (++wage < Wages.DAY || wage % 200 != 0) return;
+        if (Wages.pay(level(), work, Wages.TECHNICIAN)) wage = 0;
+        else if ((wage - Wages.DAY) % 6000 == 0) {
+            Wages.remind(level(), work, "§e" + getName().getString() + " strajkuje! §fWłóż " + Wages.TECHNICIAN + " zł do terminala albo skrzyni do 8 bloków od niego.");
+        }
     }
 
     @Nullable
@@ -93,7 +109,8 @@ public class Technician extends PathfinderMob {
             DataCenter.say(p, getName().getString() + " znów jest zwykłym villagerem.");
             convertTo(EntityType.VILLAGER, false);
         } else {
-            DataCenter.say(p, getName().getString() + " (technik): " + status);
+            DataCenter.say(p, getName().getString() + " (technik): " + (strike() ? "§eStrajk! §fCzekam na " + Wages.TECHNICIAN + " zł w terminalu albo skrzyni obok."
+                    : status + ". Wypłata: " + Wages.TECHNICIAN + " zł za " + Math.max(1, (Wages.DAY - wage) / 1200) + " min."));
         }
         return InteractionResult.SUCCESS;
     }
@@ -132,7 +149,7 @@ public class Technician extends PathfinderMob {
 
         @Override
         public boolean canUse() {
-            if (tickCount < nextScan) return false;
+            if (strike() || tickCount < nextScan) return false;
             nextScan = tickCount + 40;
             BlockPos broken = null, old = null, gen = null, box = null;
             long now = level().getGameTime();
@@ -266,6 +283,7 @@ public class Technician extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag t) {
         super.addAdditionalSaveData(t);
+        t.putInt("od_wyplaty", wage);
         t.put("praca", NbtUtils.writeBlockPos(work));
         if (!coal.isEmpty()) t.put("wegiel", coal.save(registryAccess()));
     }
@@ -273,6 +291,7 @@ public class Technician extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(CompoundTag t) {
         super.readAdditionalSaveData(t);
+        wage = t.getInt("od_wyplaty");
         work = NbtUtils.readBlockPos(t, "praca").orElse(blockPosition());
         coal = ItemStack.parseOptional(registryAccess(), t.getCompound("wegiel"));
     }

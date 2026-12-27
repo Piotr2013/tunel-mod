@@ -218,7 +218,7 @@ public final class DrogiTests {
         van.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 9)));
         VaultBlockEntity v = (VaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(vault));
         h.succeedWhen(() -> {
-            h.assertTrue(v.cash == 100, "skarbiec " + v.cash + ", fabryka " + f.printed + ", furgonetka " + van.cash + ", " + van.status());
+            h.assertTrue(v.cash == 100 - Wages.COURIER, "skarbiec " + v.cash + ", fabryka " + f.printed + ", furgonetka " + van.cash + ", " + van.status());
             h.assertTrue(((TollBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(post))).bank() == 0 && van.tolls == 0, "furgonetka zaplacila");
         });
     }
@@ -285,6 +285,25 @@ public final class DrogiTests {
             car.crime = "napad";
             Robbery.punish(car, p);
             h.assertTrue(Money.count(p.getInventory()) == 0 && v.cash == 300, "policja nie zabrala lupu");
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "pensje", timeoutTicks = 1000)
+    public static void pracownicyBioraPensje(GameTestHelper h) {
+        road(h);
+        BlockPos desk = h.absolutePos(new BlockPos(8, 2, 12));
+        h.setBlock(new BlockPos(8, 2, 12), Drogi.COUNTER.get());
+        h.setBlock(new BlockPos(10, 2, 12), Blocks.CHEST);
+        var chest = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(new BlockPos(10, 2, 12)));
+        Staff s = Staff.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 13)), desk);
+        s.wage = Wages.DAY - 1;
+        h.runAfterDelay(250, () -> {
+            h.assertTrue(s.strike() && !Staff.works(h.getLevel(), desk), "pracuje bez wyplaty");
+            chest.setItem(0, zl(3, 1));
+        });
+        h.runAfterDelay(600, () -> {
+            h.assertTrue(Money.count(chest) == 4 && !s.strike() && Staff.works(h.getLevel(), desk), "w skrzyni " + Money.count(chest));
+            h.succeed();
         });
     }
 }

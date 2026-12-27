@@ -49,7 +49,7 @@ public class PressBlockEntity extends BaseContainerBlockEntity {
 
     void describe(Player p) {
         Drogi.say(p, "Fabryka pieniędzy: gotowe §6" + printed + " zł§f, czeka na furgonetkę."
-                + (!Staff.works(level, worldPosition) ? " §eBrakuje drukarza, zatrudnij go umową o pracę." : countItem(Items.PAPER) == 0 ? " §eDołóż papieru." : " §aDrukuje."));
+                + (Staff.striking(level, worldPosition) ? " §eDrukarz strajkuje, włóż wypłatę do skrzyni obok." : !Staff.works(level, worldPosition) ? " §eBrakuje drukarza, zatrudnij go umową o pracę." : countItem(Items.PAPER) == 0 ? " §eDołóż papieru." : " §aDrukuje."));
     }
 
     @Override

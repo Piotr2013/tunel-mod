@@ -28,7 +28,7 @@ public class ContractItem extends Item {
             Staff s = Staff.hire(v, post);
             if (s == null) return;
             e.getItemStack().consume(1, e.getEntity());
-            Drogi.say(e.getEntity(), "§aZatrudniono: " + s.getName().getString() + ".");
+            Drogi.say(e.getEntity(), "§aZatrudniono: " + s.getName().getString() + ". §fWypłata: " + Wages.of(s.role()) + " zł na dzień (20 min) ze skrzyni obok. Cennik: /cennik");
         }
     }
 

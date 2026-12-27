@@ -131,7 +131,7 @@ final class DriverAI {
         status = loaded ? "Wiezie " + v.cash + " zł do banku" : "Jedzie po pieniądze do fabryki";
         if (!follow(v.kind.speed * 0.7)) return;
         if (loaded && v.level().getBlockEntity(goal) instanceof VaultBlockEntity vault) {
-            vault.add(v.cash);
+            vault.add(Math.max(0, v.cash - Wages.COURIER)); // konwojent bierze swoje
             v.cash = 0;
             path = null;
             wait = 100;

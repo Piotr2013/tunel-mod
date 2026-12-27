@@ -89,7 +89,7 @@ public class CityBlock extends BaseEntityBlock {
             case VAULT -> {
                 VaultBlockEntity v = (VaultBlockEntity) level.getBlockEntity(pos);
                 if (Robbery.armed(p)) v.startRobbery(p);
-                else Drogi.say(p, "Skarbiec: §6" + v.cash + " zł§f. Wypłaty tylko w okienku." + (Staff.works(level, pos) ? "" : " §eBrak ochrony, zatrudnij ją umową o pracę."));
+                else Drogi.say(p, "Skarbiec: §6" + v.cash + " zł§f. Wypłaty tylko w okienku." + (Staff.striking(level, pos) ? " §eOchroniarz strajkuje, włóż wypłatę do skrzyni obok." : Staff.works(level, pos) ? "" : " §eBrak ochrony, zatrudnij ją umową o pracę."));
             }
             case PRESS -> p.openMenu((PressBlockEntity) level.getBlockEntity(pos));
         }

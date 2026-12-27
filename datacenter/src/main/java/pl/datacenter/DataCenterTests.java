@@ -80,4 +80,20 @@ public final class DataCenterTests {
         a.discard();
         h.succeed();
     }
+
+    @GameTest(template = EMPTY, batch = "pensje", timeoutTicks = 1000)
+    public static void technikBierzePensje(GameTestHelper h) {
+        setup(h, true, 0);
+        TerminalBlockEntity t = be(h, 8, 2);
+        Technician a = TestHelp.technician(h.getLevel(), h.absolutePos(O.offset(5, 0, 2)));
+        a.wage = Wages.DAY - 1;
+        h.runAfterDelay(250, () -> {
+            h.assertTrue(a.strike(), "pracuje bez wyplaty");
+            t.setItem(0, new ItemStack(Items.EMERALD, 9));
+        });
+        h.runAfterDelay(600, () -> {
+            h.assertTrue(!a.strike() && Wages.count(t) == 4, "w terminalu " + Wages.count(t));
+            h.succeed();
+        });
+    }
 }

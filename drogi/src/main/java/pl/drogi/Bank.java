@@ -29,7 +29,9 @@ final class Bank {
 
     static void open(Level level, BlockPos counter, Player p) {
         VaultBlockEntity v = vault(level, counter);
-        if (!Staff.works(level, counter)) {
+        if (Staff.striking(level, counter)) {
+            Drogi.say(p, "§eKasjer strajkuje! §fWłóż " + Wages.of(Staff.Role.CLERK) + " zł do skrzyni obok okienka.");
+        } else if (!Staff.works(level, counter)) {
             Drogi.say(p, "§eOkienko nieczynne, nie ma kasjera. Kliknij villagera obok umową o pracę.");
         } else if (v == null) {
             Drogi.say(p, "§eBank nie ma skarbca. Postaw go do " + VAULT_RANGE + " bloków od okienka.");
@@ -90,6 +92,10 @@ final class Bank {
     }
 
     static void register(CommandDispatcher<CommandSourceStack> d) {
+        d.register(Commands.literal("cennik").executes(c -> {
+            c.getSource().sendSuccess(() -> Component.literal(Wages.LIST), false);
+            return 1;
+        }));
         d.register(Commands.literal("bank")
                 .then(Commands.literal("wplac").executes(c -> run(c, Bank::deposit)))
                 .then(Commands.literal("wymien").executes(c -> run(c, Bank::exchange)))
