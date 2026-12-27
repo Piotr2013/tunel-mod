@@ -71,6 +71,7 @@ public final class Wioska {
                     out.accept(HIDDEN_CHEST_ITEM);
                     out.accept(Items.IRON_AXE);
                     out.accept(Items.IRON_HOE);
+                    out.accept(Items.IRON_PICKAXE);
                     out.accept(Items.VILLAGER_SPAWN_EGG);
                 }).build());
     }

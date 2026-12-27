@@ -27,8 +27,12 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Caly dzien pracownika: spanie, jedzenie, odnoszenie rzeczy i praca. */
 final class WorkerGoal extends Goal {
-    private enum Task { SLEEP, CHEST, CHOP, FARM }
+    private enum Task { SLEEP, CHEST, CHOP, FARM, MINE, SELL, UPGRADE }
 
+    static final int MINE_SIZE = 16;
+    static final int MINE_DEPTH = 10;
+    /** Drwal i rolnik zostawiaja sobie co trzecia rzecz na sprzedaz. */
+    private static final int SHARE = 3;
     private static final int TREE_RANGE = 16;
     private static final int FARM_RANGE = 9;
     private static final int MAX_LOGS = 200;
@@ -39,6 +43,11 @@ final class WorkerGoal extends Goal {
     private int nextScan;
     private int chestPause;
     private int foodPause;
+    private int shopPause;
+    private int housePause;
+    @Nullable private BlockPos shop;
+    @Nullable private BlockPos rim;
+    private int layer = Integer.MAX_VALUE;
     private int delay;
     private boolean atDoor;
     private BlockPos target = BlockPos.ZERO;
@@ -66,17 +75,38 @@ final class WorkerGoal extends Goal {
         if (w.chest != null && w.tickCount >= chestPause && (usedSlots() >= 6 || w.isHungry() && w.tickCount >= foodPause)) {
             return begin(Task.CHEST);
         }
+        if (w.tickCount >= shopPause && !w.own.isEmpty() && w.own.countItem(w.own.getItem(0).getItem()) >= 6) {
+            shopPause = w.tickCount + 600;
+            shop = Market.find(level(), w.blockPosition());
+            if (shop != null) return begin(Task.SELL);
+        }
+        if (w.wallet >= HouseUpgrade.COST[0] * 100 && w.bed != null && w.entrance != null && w.tickCount >= housePause) {
+            housePause = w.tickCount + 1200;
+            HouseUpgrade u = HouseUpgrade.find(level(), w.entrance);
+            if (u != null && !u.max() && w.wallet >= HouseUpgrade.COST[u.level()] * 100) return begin(Task.UPGRADE);
+        }
         if (usedSlots() >= w.bag.getContainerSize() - 3) {
             w.status = w.chest == null ? "Torba pełna, a nie ma skrzyni" : "Skrzynia jest pełna";
             return false;
         }
         if (w.tickCount < nextScan) return false;
         nextScan = w.tickCount + 60;
-        if (w.job() == Worker.Job.LUMBERJACK ? findTree() : findCrop()) {
-            return begin(w.job() == Worker.Job.LUMBERJACK ? Task.CHOP : Task.FARM);
-        }
+        boolean found = switch (w.job()) {
+            case LUMBERJACK -> findTree();
+            case FARMER -> findCrop();
+            case MINER -> findRock();
+        };
+        if (found) return begin(switch (w.job()) {
+            case LUMBERJACK -> Task.CHOP;
+            case FARMER -> Task.FARM;
+            case MINER -> Task.MINE;
+        });
         if (w.chest != null && hasGoods() && w.tickCount >= chestPause) return begin(Task.CHEST);
-        w.status = w.job() == Worker.Job.LUMBERJACK ? "Czeka, aż urosną drzewa" : "Czeka, aż urosną plony";
+        w.status = switch (w.job()) {
+            case LUMBERJACK -> "Czeka, aż urosną drzewa";
+            case FARMER -> "Czeka, aż urosną plony";
+            case MINER -> w.cornerB == null ? "Czeka, aż wyznaczysz teren" : "Nie ma tu już nic do wykopania";
+        };
         return false;
     }
 
@@ -111,6 +141,9 @@ final class WorkerGoal extends Goal {
             case CHEST -> visitChest();
             case CHOP -> chop();
             case FARM -> farm();
+            case MINE -> mine();
+            case SELL -> sell();
+            case UPGRADE -> upgrade();
         };
         if (done) task = null;
     }
@@ -160,6 +193,7 @@ final class WorkerGoal extends Goal {
         }
         w.swing(InteractionHand.MAIN_HAND);
         int seeds = w.job() == Worker.Job.FARMER ? SEEDS_TO_KEEP : 0;
+        boolean sells = w.job() != Worker.Job.MINER && Market.find(level(), w.chest) != null;
         boolean full = false;
         for (int i = 0; i < w.bag.getContainerSize(); i++) {
             ItemStack stack = w.bag.getItem(i);
@@ -168,6 +202,10 @@ final class WorkerGoal extends Goal {
             seeds -= keep;
             ItemStack give = stack.split(stack.getCount() - keep);
             if (give.isEmpty()) continue;
+            if (sells && !isSeed(give) || sells && give.is(net.minecraft.tags.ItemTags.VILLAGER_PLANTABLE_SEEDS) && Worker.FOOD.contains(give.getItem())) {
+                ItemStack rest = w.own.addItem(give.split(give.getCount() / SHARE));
+                give.grow(rest.getCount());
+            }
             ItemStack left = HopperBlockEntity.addItem(null, c, give, null);
             if (!left.isEmpty()) {
                 full = true;
@@ -227,6 +265,120 @@ final class WorkerGoal extends Goal {
 
     private void lookAt(BlockPos p) {
         w.getLookControl().setLookAt(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5);
+    }
+
+    // ---- gornik ----
+
+    /** Kopie warstwami od gory. Omija wode, lawe, skrzynie i to, czego kilof nie ruszy. */
+    private boolean findRock() {
+        if (w.cornerA == null || w.cornerB == null) return false;
+        BlockPos a = w.cornerA, b = w.cornerB;
+        int top = Math.max(a.getY(), b.getY()), bottom = Math.min(a.getY(), b.getY());
+        if (layer > top) layer = top;
+        for (; layer >= bottom; layer--) {
+            BlockPos best = null;
+            for (BlockPos p : BlockPos.betweenClosed(Math.min(a.getX(), b.getX()), layer, Math.min(a.getZ(), b.getZ()),
+                    Math.max(a.getX(), b.getX()), layer, Math.max(a.getZ(), b.getZ()))) {
+                if (canDig(p) && (best == null || p.distToCenterSqr(w.position()) < best.distToCenterSqr(w.position()))) best = p.immutable();
+            }
+            if (best == null) continue;
+            target = best;
+            rim = rim(best, top, bottom);
+            return true;
+        }
+        layer = Integer.MAX_VALUE;
+        nextScan = w.tickCount + 400;
+        return false;
+    }
+
+    private boolean canDig(BlockPos p) {
+        if (!level().isLoaded(p)) return false;
+        BlockState s = level().getBlockState(p);
+        if (s.isAir() || !s.getFluidState().isEmpty() || s.hasBlockEntity() || s.getDestroySpeed(level(), p) < 0) return false;
+        if (!w.allowed.isEmpty() && !w.allowed.contains(Worker.key(s.getBlock()))) return false;
+        if (s.requiresCorrectToolForDrops() && !w.getMainHandItem().isCorrectToolForDrops(s)) return false;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+            if (d != net.minecraft.core.Direction.DOWN && !level().getFluidState(p.relative(d)).isEmpty()) return false;
+        }
+        return true;
+    }
+
+    /** Stoi na brzegu wykopu, dzieki temu nigdy do niego nie wpada. */
+    private BlockPos rim(BlockPos t, int top, int bottom) {
+        BlockPos a = w.cornerA, b = w.cornerB, best = null;
+        int x0 = Math.min(a.getX(), b.getX()) - 1, x1 = Math.max(a.getX(), b.getX()) + 1;
+        int z0 = Math.min(a.getZ(), b.getZ()) - 1, z1 = Math.max(a.getZ(), b.getZ()) + 1;
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
+            if (x != x0 && x != x1 && z != z0 && z != z1) continue;
+            for (int y = top + 4; y >= Math.max(bottom, top - 6); y--) {
+                BlockPos p = new BlockPos(x, y, z);
+                if (!w.canStand(p)) continue;
+                if (best == null || p.atY(0).distSqr(t.atY(0)) < best.atY(0).distSqr(t.atY(0))) best = p;
+                break;
+            }
+        }
+        return best != null ? best : t.above();
+    }
+
+    private boolean mine() {
+        if (w.isNight() || w.job() != Worker.Job.MINER) return true;
+        w.status = "Kopie na głębokości " + target.getY();
+        if (delay == 0 && !w.goTo(rim, 1.8)) return false;
+        lookAt(target);
+        BlockState s = level().getBlockState(target);
+        if (!canDig(target)) {
+            nextScan = 0;
+            return true;
+        }
+        int time = Math.clamp((int) (s.getDestroySpeed(level(), target) * 30 / w.getMainHandItem().getDestroySpeed(s)), 6, 200);
+        if (++delay % 5 == 1) w.swing(InteractionHand.MAIN_HAND);
+        if (delay < pace(time)) return false;
+        keep(Block.getDrops(s, level(), target, null, w, w.getMainHandItem()));
+        level().levelEvent(2001, target, Block.getId(s));
+        level().setBlock(target, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        nextScan = 0;
+        return true;
+    }
+
+    // ---- zarobki ----
+
+    private boolean sell() {
+        w.status = "Niesie towar do sklepu";
+        if (shop == null || w.isNight()) return true;
+        if (!w.goTo(shop, 3.2)) return false;
+        w.swing(InteractionHand.MAIN_HAND);
+        for (int i = 0; i < w.own.getContainerSize(); i++) {
+            ItemStack s = w.own.getItem(i);
+            if (!s.isEmpty()) w.wallet += Market.money(level(), shop, s);
+        }
+        if (w.wallet >= 300 && level().getGameTime() - w.lastMeal > 8000) {
+            int price = Market.money(level(), shop, w.wallet);
+            if (price > 0) {
+                w.wallet -= price;
+                w.eat();
+            }
+        }
+        return true;
+    }
+
+    private boolean upgrade() {
+        w.status = "Ulepsza swój dom";
+        if (w.entrance == null || w.isNight()) return true;
+        if (delay == 0 && !w.goTo(w.entrance, 2.0)) return false;
+        if (++delay % 10 == 1) {
+            w.swing(InteractionHand.MAIN_HAND);
+            level().playSound(null, w.blockPosition(), net.minecraft.sounds.SoundEvents.WOOD_PLACE, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 0.9F);
+        }
+        if (delay < 100) return false;
+        HouseUpgrade u = HouseUpgrade.find(level(), w.entrance);
+        if (u == null || u.max() || w.wallet < HouseUpgrade.COST[u.level()] * 100) return true;
+        u.apply(level());
+        w.wallet -= HouseUpgrade.COST[u.level()] * 100;
+        level().sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, w.getX(), w.getY() + 1.5, w.getZ(), 20, 1.5, 1, 1.5, 0);
+        for (var p : level().players()) {
+            if (p.blockPosition().closerThan(w.entrance, 64)) WandItem.say(p, "§a" + w.getName().getString() + " kupił do domu " + HouseUpgrade.WHAT[u.level()] + "!");
+        }
+        return true;
     }
 
     // ---- drwal ----

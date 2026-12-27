@@ -17,6 +17,7 @@ final class WorkerRenderer extends MobRenderer<Worker, VillagerModel<Worker>> {
     private static final ResourceLocation BASE = villager("villager");
     private static final ResourceLocation PLAINS = villager("type/plains");
     private static final ResourceLocation LUMBERJACK = villager("profession/fletcher");
+    private static final ResourceLocation MINER = villager("profession/mason");
     private static final ResourceLocation FARMER = villager("profession/farmer");
 
     WorkerRenderer(EntityRendererProvider.Context c) {
@@ -49,7 +50,11 @@ final class WorkerRenderer extends MobRenderer<Worker, VillagerModel<Worker>> {
                            float partial, float age, float yaw, float pitch) {
             if (w.isInvisible()) return;
             renderColoredCutoutModel(getParentModel(), PLAINS, pose, buf, light, w, -1);
-            renderColoredCutoutModel(getParentModel(), w.job() == Worker.Job.FARMER ? FARMER : LUMBERJACK, pose, buf, light, w, -1);
+            renderColoredCutoutModel(getParentModel(), switch (w.job()) {
+                case LUMBERJACK -> LUMBERJACK;
+                case FARMER -> FARMER;
+                case MINER -> MINER;
+            }, pose, buf, light, w, -1);
         }
     }
 }

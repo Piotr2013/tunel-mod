@@ -33,7 +33,8 @@ public class WandItem extends Item {
         CompoundTag tag = new CompoundTag();
         tag.putUUID(KEY, w.getUUID());
         wand.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-        say(player, "Wybrano: " + w.getName().getString() + ". Kliknij łóżko, skrzynię albo miejsce pracy.");
+        if (w.job() == Worker.Job.MINER) say(player, "Wybrano: " + w.getName().getString() + ". Kliknij skrzynię, łóżko albo dwa rogi terenu. Kucnij i kliknij blok, żeby dodać go do listy.");
+        else say(player, "Wybrano: " + w.getName().getString() + ". Kliknij łóżko, skrzynię albo miejsce pracy.");
     }
 
     @Nullable
@@ -55,7 +56,9 @@ public class WandItem extends Item {
         BlockPos pos = c.getClickedPos();
         BlockState s = level.getBlockState(pos);
         Worker w = selected(stack, level);
-        if (s.getBlock() instanceof BedBlock) {
+        if (w != null && w.job() == Worker.Job.MINER && player.isSecondaryUseActive()) {
+            w.toggle(s.getBlock(), player);
+        } else if (s.getBlock() instanceof BedBlock) {
             House house = House.scan(level, House.bedHead(pos, s));
             house.report(level).forEach(line -> say(player, line));
             if (w == null) say(player, "Żeby ktoś tu zamieszkał, kliknij najpierw pracownika.");
@@ -69,10 +72,12 @@ public class WandItem extends Item {
                 }
             }
         } else if (w == null) {
-            say(player, "Kliknij najpierw pracownika. Żeby go zatrudnić, daj villagerowi siekierę albo motykę.");
+            say(player, "Kliknij najpierw pracownika. Żeby go zatrudnić, daj villagerowi siekierę, motykę albo kilof.");
         } else if (level.getBlockEntity(pos) instanceof Container) {
             w.setChest(pos);
             say(player, "§a" + w.getName().getString() + " będzie tu odnosić rzeczy i brać jedzenie.");
+        } else if (w.job() == Worker.Job.MINER) {
+            w.corner(pos, player);
         } else {
             w.setWork(pos);
             say(player, "§a" + w.getName().getString() + " będzie pracować w okolicy tego miejsca.");

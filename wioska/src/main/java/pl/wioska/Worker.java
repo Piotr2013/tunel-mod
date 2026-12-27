@@ -46,7 +46,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 /** Villager zatrudniony przez gracza. Narzedzie w rece decyduje o zawodzie. */
 public class Worker extends PathfinderMob {
     public enum Job {
-        LUMBERJACK("drwal"), FARMER("rolnik");
+        LUMBERJACK("drwal"), FARMER("rolnik"), MINER("górnik");
 
         final String label;
 
@@ -69,6 +69,13 @@ public class Worker extends PathfinderMob {
     @Nullable BlockPos entrance;
     @Nullable BlockPos chest;
     @Nullable BlockPos work;
+    /** Teren gornika: dwa rogi i lista dozwolonych blokow (pusta = wszystko). */
+    @Nullable BlockPos cornerA;
+    @Nullable BlockPos cornerB;
+    final java.util.TreeSet<String> allowed = new java.util.TreeSet<>();
+    /** Wlasny towar na sprzedaz i zarobek w groszach. */
+    final SimpleContainer own = new SimpleContainer(9);
+    int wallet;
     long lastMeal = -1;
     String status = "Rozgląda się";
 
@@ -108,6 +115,7 @@ public class Worker extends PathfinderMob {
     static Job jobFor(ItemStack tool) {
         if (tool.is(ItemTags.AXES)) return Job.LUMBERJACK;
         if (tool.is(ItemTags.HOES)) return Job.FARMER;
+        if (tool.is(ItemTags.PICKAXES)) return Job.MINER;
         return null;
     }
 
@@ -119,7 +127,8 @@ public class Worker extends PathfinderMob {
         if (w == null) return;
         tool.consume(1, e.getEntity());
         WandItem.say(e.getEntity(), w.getName().getString() + " to teraz " + w.job().label
-                + ". Różdżką ustaw mu łóżko, skrzynię i miejsce pracy.");
+                + (w.job() == Job.MINER ? ". Różdżką ustaw mu skrzynię i kliknij dwa rogi terenu, na którym może kopać."
+                : ". Różdżką ustaw mu łóżko, skrzynię i miejsce pracy."));
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS);
     }
@@ -161,6 +170,8 @@ public class Worker extends PathfinderMob {
             stack.consume(1, player);
             eat();
             WandItem.say(player, getName().getString() + " dziękuje za jedzenie.");
+        } else if (job() == Job.MINER && stack.getItem() instanceof net.minecraft.world.item.BlockItem b) {
+            toggle(b.getBlock(), player);
         } else if (jobFor(stack) != null) {
             ItemStack old = getMainHandItem().copy();
             giveTool(stack.copyWithCount(1));
@@ -172,6 +183,8 @@ public class Worker extends PathfinderMob {
             WandItem.say(player, getName().getString() + " znów jest zwykłym villagerem.");
         } else {
             WandItem.say(player, getName().getString() + " (" + job().label + "): " + status + (isHungry() ? ", głodny" : ""));
+            if (job() == Job.MINER) WandItem.say(player, "§7" + digInfo());
+            else WandItem.say(player, "§7Oszczędności: " + wallet / 100 + " zł. " + houseInfo());
             if (bed == null) WandItem.say(player, "§7Nie ma łóżka.");
             if (chest == null) WandItem.say(player, "§7Nie ma skrzyni, więc nie ma gdzie odnosić rzeczy.");
         }
@@ -188,6 +201,63 @@ public class Worker extends PathfinderMob {
 
     private void dropBag() {
         bag.removeAllItems().forEach(this::spawnAtLocation);
+        own.removeAllItems().forEach(this::spawnAtLocation);
+        for (int zl = wallet / 100; zl > 0; zl -= 64) spawnAtLocation(Market.coins(zl));
+        wallet = 0;
+    }
+
+    // ---- gornik i zarobki ----
+
+    static String key(net.minecraft.world.level.block.Block b) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).toString().replace(":deepslate_", ":");
+    }
+
+    void toggle(net.minecraft.world.level.block.Block b, Player p) {
+        String name = b.getName().getString(), k = key(b);
+        if (!allowed.remove(k)) {
+            allowed.add(k);
+            WandItem.say(p, "§a" + getName().getString() + " może kopać: " + name + ".");
+        } else WandItem.say(p, "§e" + getName().getString() + " nie kopie już: " + name + ".");
+        if (allowed.isEmpty()) WandItem.say(p, "§7Lista jest pusta, więc kopie wszystko.");
+    }
+
+    void corner(BlockPos p, Player player) {
+        if (cornerA == null || cornerB != null) {
+            cornerA = p.immutable();
+            cornerB = null;
+            WandItem.say(player, "§aPierwszy róg ustawiony. §fKliknij drugi, najwyżej " + WorkerGoal.MINE_SIZE + " bloków dalej.");
+            return;
+        }
+        if (Math.abs(p.getX() - cornerA.getX()) >= WorkerGoal.MINE_SIZE || Math.abs(p.getZ() - cornerA.getZ()) >= WorkerGoal.MINE_SIZE) {
+            WandItem.say(player, "§eZa daleko. Teren może mieć najwyżej " + WorkerGoal.MINE_SIZE + " na " + WorkerGoal.MINE_SIZE + " bloków.");
+            return;
+        }
+        // dwa rogi na podobnej wysokosci: kopie w dol
+        cornerB = Math.abs(p.getY() - cornerA.getY()) < 3 ? p.atY(Math.max(level().getMinBuildHeight(), Math.min(p.getY(), cornerA.getY()) - WorkerGoal.MINE_DEPTH + 1)) : p.immutable();
+        WandItem.say(player, "§aTeren gotowy! §f" + digInfo());
+        if (level() instanceof ServerLevel l) {
+            var box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(cornerA, cornerB);
+            for (int x = box.minX(); x <= box.maxX() + 1; x++) for (int z = box.minZ(); z <= box.maxZ() + 1; z++) {
+                if (x == box.minX() || x == box.maxX() + 1 || z == box.minZ() || z == box.maxZ() + 1) {
+                    l.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, x, box.maxY() + 1.3, z, 1, 0, 0, 0, 0);
+                }
+            }
+        }
+    }
+
+    private String digInfo() {
+        if (cornerA == null || cornerB == null) return "Nie ma terenu. Wybierz go różdżką i kliknij dwa rogi.";
+        return "Teren " + (Math.abs(cornerA.getX() - cornerB.getX()) + 1) + " na " + (Math.abs(cornerA.getZ() - cornerB.getZ()) + 1)
+                + ", głębokość " + (Math.abs(cornerA.getY() - cornerB.getY()) + 1) + ". Kopie: "
+                + (allowed.isEmpty() ? "wszystko" : String.join(", ", allowed.stream().map(k -> net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                        .get(net.minecraft.resources.ResourceLocation.parse(k)).getName().getString()).toList())) + ".";
+    }
+
+    private String houseInfo() {
+        if (entrance == null || bed == null) return "Zbiera na dom.";
+        HouseUpgrade u = HouseUpgrade.find(level(), entrance);
+        if (u == null) return "Dom Custom ulepszasz Ty.";
+        return u.max() ? "Dom ma najwyższy poziom!" : "Zbiera na " + HouseUpgrade.WHAT[u.level()] + " (" + HouseUpgrade.COST[u.level()] + " zł).";
     }
 
     // ---- dom, skrzynia, praca ----
@@ -269,7 +339,7 @@ public class Worker extends PathfinderMob {
         if (best != null) teleportTo(best.getX() + 0.5, best.getY(), best.getZ() + 0.5);
     }
 
-    private boolean canStand(BlockPos p) {
+    boolean canStand(BlockPos p) {
         BlockState floor = level().getBlockState(p.below());
         return floor.isFaceSturdy(level(), p.below(), net.minecraft.core.Direction.UP)
                 && level().getBlockState(p).getCollisionShape(level(), p).isEmpty()
@@ -315,6 +385,11 @@ public class Worker extends PathfinderMob {
         put(tag, "wejscie", entrance);
         put(tag, "skrzynia", chest);
         put(tag, "praca", work);
+        put(tag, "rog_a", cornerA);
+        put(tag, "rog_b", cornerB);
+        tag.putString("kopie", String.join(";", allowed));
+        tag.put("na_sprzedaz", own.createTag(registryAccess()));
+        tag.putInt("grosze", wallet);
     }
 
     @Override
@@ -327,6 +402,12 @@ public class Worker extends PathfinderMob {
         entrance = NbtUtils.readBlockPos(tag, "wejscie").orElse(null);
         chest = NbtUtils.readBlockPos(tag, "skrzynia").orElse(null);
         work = NbtUtils.readBlockPos(tag, "praca").orElse(null);
+        cornerA = NbtUtils.readBlockPos(tag, "rog_a").orElse(null);
+        cornerB = NbtUtils.readBlockPos(tag, "rog_b").orElse(null);
+        allowed.clear();
+        for (String k : tag.getString("kopie").split(";")) if (!k.isEmpty()) allowed.add(k);
+        own.fromTag(tag.getList("na_sprzedaz", Tag.TAG_COMPOUND), registryAccess());
+        wallet = tag.getInt("grosze");
     }
 
     private static void put(CompoundTag tag, String key, @Nullable BlockPos p) {

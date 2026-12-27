@@ -174,4 +174,63 @@ public final class WioskaTests {
         h.assertTrue(!w.isHungry(), "glodny po jedzeniu");
         h.succeed();
     }
+
+    /** Kopie tylko na swoim terenie, tylko dozwolone bloki i nie rusza niczego obok wody. */
+    @GameTest(template = EMPTY, batch = "gornik", timeoutTicks = 3000)
+    public static void gornikKopieTylkoTamGdzieMoze(GameTestHelper h) {
+        floor(h);
+        h.setDayTime(1000);
+        for (int x = 4; x <= 9; x++) for (int y = 2; y <= 4; y++) for (int z = 4; z <= 9; z++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+        h.setBlock(new BlockPos(6, 3, 6), Blocks.IRON_ORE);
+        h.setBlock(new BlockPos(7, 2, 6), Blocks.DEEPSLATE_IRON_ORE);
+        h.setBlock(new BlockPos(9, 3, 9), Blocks.IRON_ORE); // poza terenem
+        BlockPos chest = new BlockPos(16, 2, 16);
+        h.setBlock(chest, Blocks.CHEST);
+        Worker w = worker(h, new BlockPos(12, 2, 12), Items.IRON_PICKAXE);
+        w.setChest(h.absolutePos(chest));
+        w.cornerA = h.absolutePos(new BlockPos(5, 4, 5));
+        w.cornerB = h.absolutePos(new BlockPos(8, 2, 8));
+        w.allowed.add(Worker.key(Blocks.IRON_ORE));
+        boolean[] ores = {false};
+        h.succeedWhen(() -> {
+            if (!ores[0]) {
+                h.assertTrue(count(h, chest, Items.RAW_IRON) == 2, "rudy: " + count(h, chest, Items.RAW_IRON) + ", " + w.status);
+                h.assertBlockPresent(Blocks.STONE, new BlockPos(5, 4, 5));
+                ores[0] = true;
+                w.allowed.clear();
+            }
+            h.assertTrue(count(h, chest, Items.COBBLESTONE) == 4 * 4 * 3 - 2, "bruku: " + count(h, chest, Items.COBBLESTONE) + ", " + w.status);
+            h.assertBlockPresent(Blocks.STONE, new BlockPos(4, 4, 4));
+            h.assertBlockPresent(Blocks.IRON_ORE, new BlockPos(9, 3, 9));
+            h.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(6, 1, 6));
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "ulepszenia", timeoutTicks = 4000)
+    public static void mieszkaniecUlepszaDom(GameTestHelper h) {
+        floor(h);
+        for (HouseBuilder.Size size : HouseBuilder.Size.values()) for (Direction dir : Direction.Plane.HORIZONTAL) {
+            BlockPos g = h.absolutePos(new BlockPos(12, 1, 12)).above(40);
+            Map<BlockPos, BlockState> plan = HouseBuilder.plan(size, g, dir);
+            HouseBuilder.build(h.getLevel(), plan);
+            for (int l = 0; l <= 3; l++) {
+                HouseUpgrade u = HouseUpgrade.find(h.getLevel(), g.above().relative(dir, -1));
+                h.assertTrue(u != null && u.level() == l && u.plan().equals(plan), "zly poziom " + size + " " + dir + " " + l + ": " + (u == null ? null : u.level()));
+                if (l < 3) u.apply(h.getLevel());
+            }
+            plan.keySet().forEach(p -> h.getLevel().setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
+        }
+        h.setDayTime(1000);
+        Map<BlockPos, BlockState> plan = HouseBuilder.plan(HouseBuilder.Size.SMALL, h.absolutePos(new BlockPos(12, 1, 10)), Direction.SOUTH);
+        HouseBuilder.build(h.getLevel(), plan);
+        BlockPos bed = plan.entrySet().stream().filter(e -> e.getValue().getBlock() instanceof BedBlock)
+                .map(e -> House.bedHead(e.getKey(), e.getValue())).findFirst().orElseThrow();
+        Worker w = worker(h, new BlockPos(3, 2, 5), Items.IRON_AXE);
+        w.moveIn(House.scan(h.getLevel(), bed));
+        w.wallet = 5000;
+        h.succeedWhen(() -> {
+            HouseUpgrade u = HouseUpgrade.find(h.getLevel(), w.entrance);
+            h.assertTrue(u != null && u.level() == 2 && w.wallet == 500, "poziom " + (u == null ? null : u.level()) + ", " + w.wallet + " gr, " + w.status);
+        });
+    }
 }
