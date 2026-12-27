@@ -45,6 +45,13 @@ public final class WioskaClient {
         });
         NeoForge.EVENT_BUS.addListener(this::tick);
         NeoForge.EVENT_BUS.addListener(this::render);
+        if (Boolean.getBoolean("wioska.fotki")) { // tylko przy budowaniu na GitHubie
+            try {
+                Class.forName("pl.wioska.client.Fotki").getConstructor().newInstance();
+            } catch (ReflectiveOperationException ex) {
+                throw new IllegalStateException(ex);
+            }
+        }
     }
 
     private static boolean showsMarkers(ItemStack s) {

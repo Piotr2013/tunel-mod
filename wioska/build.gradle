@@ -54,6 +54,7 @@ neoForge {
     runs {
         client {
             client()
+            if (System.getenv('WIOSKA_FOTKI') != null) systemProperty 'wioska.fotki', 'true'
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
@@ -187,4 +188,8 @@ idea {
         downloadSources = true
         downloadJavadoc = true
     }
+}
+
+tasks.named('jar') {
+    exclude 'pl/wioska/client/Fotki*', 'pl/wioska/TestTools*', 'pl/wioska/WioskaTests*', 'data/wioska/structure/**'
 }
