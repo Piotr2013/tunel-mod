@@ -305,9 +305,11 @@ final class WorkerGoal extends Goal {
 
     /** Stoi na brzegu wykopu, dzieki temu nigdy do niego nie wpada. */
     private BlockPos rim(BlockPos t, int top, int bottom) {
-        BlockPos a = w.cornerA, b = w.cornerB, best = null;
+        BlockPos a = w.cornerA, b = w.cornerB, best = null, now = w.blockPosition();
         int x0 = Math.min(a.getX(), b.getX()) - 1, x1 = Math.max(a.getX(), b.getX()) + 1;
         int z0 = Math.min(a.getZ(), b.getZ()) - 1, z1 = Math.max(a.getZ(), b.getZ()) + 1;
+        boolean outside = now.getX() <= x0 || now.getX() >= x1 || now.getZ() <= z0 || now.getZ() >= z1;
+        if (outside && now.getY() >= t.getY() && now.atY(0).closerThan(t.atY(0), 7)) return now; // stad tez siega
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
             if (x != x0 && x != x1 && z != z0 && z != z1) continue;
             for (int y = top + 4; y >= Math.max(bottom, top - 6); y--) {
@@ -337,7 +339,8 @@ final class WorkerGoal extends Goal {
         level().levelEvent(2001, target, Block.getId(s));
         level().setBlock(target, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         nextScan = 0;
-        return true;
+        delay = 0;
+        return usedSlots() >= 6 || !findRock(); // od razu nastepny blok
     }
 
     // ---- zarobki ----
