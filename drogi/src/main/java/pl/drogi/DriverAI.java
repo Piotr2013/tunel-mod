@@ -497,7 +497,10 @@ final class DriverAI {
 
     /** Jedzie po trasie, zwraca true na koncu. */
     private boolean follow(double max) {
-        while (at < path.size() && flat(path.get(at)) < 2.2) at++;
+        for (int i = Math.min(at + 6, path.size() - 1); i >= at; i--) if (flat(path.get(i)) < 2.2) { // sciety zakret tez zalicza punkty
+            at = i + 1;
+            break;
+        }
         if (at >= path.size()) {
             v.speed = Math.min(v.speed, 0.1);
             return true;
@@ -506,7 +509,7 @@ final class DriverAI {
         Vec3 to = Vec3.atBottomCenterOf(path.get(next));
         if (next < path.size() - 1) to = keepRight(to, path.get(Math.max(0, next - 1)), path.get(next));
         double left = path.size() - at;
-        double target = Math.min(max, 0.12 + left * 0.05);
+        double target = Math.min(max, 0.12 + Math.min(left, straight()) * 0.05);
         if (obstacle()) {
             blocked++;
             brake();
@@ -523,6 +526,18 @@ final class DriverAI {
             still = 0;
         }
         return false;
+    }
+
+    /** Ile punktow prosto przed autem: przed zakretem trzeba zwolnic. */
+    private int straight() {
+        if (at + 1 >= path.size()) return 1;
+        BlockPos d = path.get(at + 1).subtract(path.get(at));
+        int n = 1;
+        for (int i = at + 1; i + 1 < path.size() && n < 24; i++, n++) {
+            BlockPos e = path.get(i + 1).subtract(path.get(i));
+            if (e.getX() * d.getX() + e.getZ() * d.getZ() <= 0) return n + 2;
+        }
+        return 24;
     }
 
     private double flat(BlockPos p) {
@@ -567,7 +582,7 @@ final class DriverAI {
                 }
             }
         }
-        if (stop || blocked > 200) return stop;
+        if (stop || blocked > (v.siren() ? 40 : 200)) return stop;
         double reach = v.kind == Kind.TRUCK ? 3.4 : 2.8;
         AABB front = AABB.ofSize(v.position().add(f.x * reach, 0.9, f.z * reach), 1.8, 1.4, 1.8);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, front)) if (e.getVehicle() == null) return true;
