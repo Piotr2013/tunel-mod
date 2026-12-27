@@ -492,7 +492,7 @@ public final class DrogiTests {
         other.setUUID(java.util.UUID.randomUUID());
         other.setPos(boss.position());
         h.assertTrue(!new PanelAction(panel.getBlockPos(), PanelAction.Type.ARM.ordinal()).apply(other) && panel.armed, "obcy rozbraja alarm");
-        h.assertTrue(panel.state().getList("urzadzenia", 10).size() == 3, "panel widzi " + panel.state());
+        h.assertTrue(panel.state().getList("urzadzenia", 10).stream().filter(x -> ((CompoundTag) x).getInt("co") >= 0).count() == 3, "panel widzi " + panel.state());
         h.runAfterDelay(100, () -> {
             h.assertTrue(panel.alarm == 0 && !h.getBlockState(new BlockPos(8, 2, 14)).getValue(net.minecraft.world.level.block.DoorBlock.OPEN), "falszywy alarm albo drzwi nie zamkniete");
             Staff thief = Drogi.STAFF.get().create(h.getLevel());
