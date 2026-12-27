@@ -1,0 +1,10 @@
+{
+ "values": [
+  "datacenter:generator_weglowy",
+  "datacenter:serwer",
+  "datacenter:terminal_ai",
+  "datacenter:pompa",
+  "datacenter:kabel",
+  "datacenter:rura"
+ ]
+}

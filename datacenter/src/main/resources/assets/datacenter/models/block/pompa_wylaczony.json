@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/orientable",
+ "textures": {
+  "front": "datacenter:block/pompa_przod",
+  "side": "datacenter:block/pompa_bok",
+  "top": "datacenter:block/pompa_bok"
+ }
+}

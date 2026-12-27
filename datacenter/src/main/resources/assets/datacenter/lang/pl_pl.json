@@ -1,0 +1,13 @@
+{
+ "itemGroup.datacenter": "AI Data Center",
+ "block.datacenter.generator_weglowy": "Generator na węgiel",
+ "block.datacenter.serwer": "Serwer AI",
+ "block.datacenter.terminal_ai": "Terminal AI",
+ "block.datacenter.pompa": "Pompa wody",
+ "block.datacenter.kabel": "Kabel",
+ "block.datacenter.rura": "Rura chłodząca",
+ "item.datacenter.identyfikator": "Identyfikator technika",
+ "item.datacenter.klucz_serwisowy": "Klucz serwisowy",
+ "entity.datacenter.technik": "Technik",
+ "tooltip.datacenter.identyfikator": "Kliknij villagera, żeby został technikiem"
+}

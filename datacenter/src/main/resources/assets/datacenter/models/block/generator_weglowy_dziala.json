@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/orientable",
+ "textures": {
+  "front": "datacenter:block/generator_przod_dziala",
+  "side": "datacenter:block/generator_bok",
+  "top": "datacenter:block/generator_bok"
+ }
+}

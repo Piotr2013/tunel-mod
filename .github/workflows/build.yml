@@ -29,11 +29,17 @@ jobs:
       - name: Testy Drog na prawdziwym serwerze
         working-directory: drogi
         run: sh ./gradlew runGameTestServer --stacktrace
+      - name: Build Data Center
+        working-directory: datacenter
+        run: sh ./gradlew build --stacktrace
+      - name: Testy Data Center na prawdziwym serwerze
+        working-directory: datacenter
+        run: sh ./gradlew runGameTestServer --stacktrace
       - name: Zrzuty ekranu z gry
         if: contains(github.event.head_commit.message, '[foto]')
-        working-directory: drogi
+        working-directory: datacenter
         env:
-          DROGI_FOTKI: '1'
+          DC_FOTKI: '1'
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 > /dev/null
@@ -49,10 +55,11 @@ jobs:
             build/libs/*.jar
             wioska/build/libs/*.jar
             drogi/build/libs/*.jar
+            datacenter/build/libs/*.jar
           if-no-files-found: error
       - name: Zapisz gotowy .jar na galezi gotowe
         run: |
-          mkdir /tmp/gotowe && cp build/libs/tunel-*.jar wioska/build/libs/wioska-*.jar drogi/build/libs/drogi-*.jar /tmp/gotowe/
+          mkdir /tmp/gotowe && cp build/libs/tunel-*.jar wioska/build/libs/wioska-*.jar drogi/build/libs/drogi-*.jar datacenter/build/libs/datacenter-*.jar /tmp/gotowe/
           cd /tmp/gotowe
           git init -q -b gotowe
           git config user.name "github-actions[bot]"
