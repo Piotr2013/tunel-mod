@@ -87,6 +87,7 @@ public class Technician extends PathfinderMob {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         goalSelector.addGoal(2, new Duty());
+        goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 0.6));
         goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.5));
         goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(10, new RandomLookAroundGoal(this));
@@ -99,6 +100,7 @@ public class Technician extends PathfinderMob {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (tickCount % 100 == 1) restrictTo(work, 10); // na przerwie nie odchodzi daleko
         if (++wage < Wages.DAY || wage % 200 != 0) return;
         if (Wages.pay(level(), work, pay())) wage = 0;
         else if ((wage - Wages.DAY) % 6000 == 0) {
