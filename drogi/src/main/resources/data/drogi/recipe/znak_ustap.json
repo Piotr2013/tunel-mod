@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "RPR",
+  " Y ",
+  " I "
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:red_dye"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "Y": {
+   "item": "minecraft:yellow_dye"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  }
+ },
+ "result": {
+  "id": "drogi:znak_ustap",
+  "count": 2
+ }
+}

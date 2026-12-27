@@ -154,6 +154,10 @@ public class Vehicle extends VehicleEntity {
         entityData.set(FUEL, Mth.clamp(n, 0, tank()));
     }
 
+    boolean waiting() {
+        return ai.waiting();
+    }
+
     String status() {
         return ai.status;
     }
@@ -280,6 +284,10 @@ public class Vehicle extends VehicleEntity {
         if (used >= 1) {
             setFuel(fuel() - (int) used);
             used -= (int) used;
+        }
+        if (tickCount % 2 == 0 && wanted <= 0 && !kind.service() && getControllingPassenger() instanceof Player) {
+            String crime = Signs.offence(this);
+            if (crime != null && !level().getEntitiesOfClass(Vehicle.class, getBoundingBox().inflate(64, 24, 64), o -> o.kind == Kind.POLICE && o.mobDriver() != null).isEmpty()) Police.report(this, crime);
         }
         if (hitPause > 0) hitPause--;
         else if (measured > 0.35 && getControllingPassenger() instanceof Player driver) {

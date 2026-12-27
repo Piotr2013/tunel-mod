@@ -2,6 +2,7 @@
  "values": [
   "drogi:asfalt",
   "drogi:asfalt_linia",
-  "minecraft:smooth_stone"
+  "minecraft:smooth_stone",
+  "drogi:pasy"
  ]
 }

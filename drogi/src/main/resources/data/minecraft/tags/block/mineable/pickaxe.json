@@ -28,6 +28,12 @@
   "drogi:kolczatka",
   "drogi:szpital",
   "drogi:remiza",
-  "drogi:hydrant"
+  "drogi:hydrant",
+  "drogi:znak_stop",
+  "drogi:znak_ustap",
+  "drogi:znak_zakaz",
+  "drogi:znak_przejscie",
+  "drogi:sygnalizator",
+  "drogi:pasy"
  ]
 }

@@ -1,0 +1,28 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "drogi:asfalt"
+  },
+  {
+   "item": "drogi:asfalt"
+  },
+  {
+   "item": "drogi:asfalt"
+  },
+  {
+   "item": "drogi:asfalt"
+  },
+  {
+   "item": "minecraft:white_dye"
+  },
+  {
+   "item": "minecraft:white_dye"
+  }
+ ],
+ "result": {
+  "id": "drogi:pasy",
+  "count": 4
+ }
+}

@@ -186,7 +186,7 @@ public class Worker extends PathfinderMob {
         } else {
             WandItem.say(player, getName().getString() + " (" + job().label + "): " + status + (isHungry() ? ", głodny" : ""));
             if (job() == Job.MINER) WandItem.say(player, "§7" + digInfo());
-            else WandItem.say(player, "§7Oszczędności: " + wallet / 100 + " zł. " + houseInfo());
+            WandItem.say(player, "§7Oszczędności: " + wallet / 100 + " zł. " + houseInfo());
             if (bed == null) WandItem.say(player, "§7Nie ma łóżka.");
             if (chest == null) WandItem.say(player, "§7Nie ma skrzyni, więc nie ma gdzie odnosić rzeczy.");
         }
@@ -209,6 +209,37 @@ public class Worker extends PathfinderMob {
     }
 
     // ---- gornik i zarobki ----
+
+    /** Pieniadze ze skrzyni skupu (mod Drogi) i sprzedaz towaru, gdy przyjechal autem pod sklep. */
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide || tickCount % 20 != 0) return;
+        CompoundTag d = getPersistentData();
+        if (d.contains("drogi_konto")) {
+            wallet += d.getInt("drogi_konto");
+            d.remove("drogi_konto");
+            if (isHungry() && wallet >= 300) {
+                wallet -= 300;
+                eat();
+            }
+        }
+        if (isPassenger() && d.contains(Garage.TRIP)) {
+            status = "Jedzie autem";
+            BlockPos shop = own.isEmpty() ? null : Market.find(level(), blockPosition());
+            if (shop != null && shop.closerThan(blockPosition(), 14)) sellOwn(shop);
+        }
+    }
+
+    void sellOwn(BlockPos shop) {
+        for (int i = 0; i < own.getContainerSize(); i++) {
+            ItemStack s = own.getItem(i);
+            if (!s.isEmpty()) wallet += Market.money(level(), shop, s);
+        }
+    }
+
+    /** Kiedy nastepna przejazdzka autem z garazu. */
+    int nextDrive = 400;
 
     static String key(net.minecraft.world.level.block.Block b) {
         return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).toString().replace(":deepslate_", ":");

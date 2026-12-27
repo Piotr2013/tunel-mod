@@ -1,0 +1,11 @@
+{
+ "variants": {
+  "axis=z": {
+   "model": "drogi:block/pasy"
+  },
+  "axis=x": {
+   "model": "drogi:block/pasy",
+   "y": 90
+  }
+ }
+}

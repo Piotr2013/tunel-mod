@@ -35,11 +35,18 @@ final class RoadPath {
     /** Zwraca punkty na wysokosci kol albo null, gdy drogi nie ma. */
     @Nullable
     static List<BlockPos> find(Level level, BlockPos from, BlockPos to) {
-        return find(level, from, to, 5);
+        return find(level, from, to, 5, true);
     }
 
     @Nullable
     static List<BlockPos> find(Level level, BlockPos from, BlockPos to, int reach) {
+        return find(level, from, to, reach, true);
+    }
+
+    /** rules = czy omija zakazy wjazdu. */
+    @Nullable
+    static List<BlockPos> find(Level level, BlockPos from, BlockPos to, int reach, boolean rules) {
+        Map<BlockPos, net.minecraft.core.Direction> bans = rules ? Signs.bans(level, from) : Map.of();
         BlockPos start = nearest(level, from, 6), end = nearest(level, to, reach);
         if (start == null || end == null) return null;
         Map<Long, Double> cost = new HashMap<>();
@@ -59,6 +66,10 @@ final class RoadPath {
                 for (int dy = 1; dy >= -1; dy--) {
                     BlockPos q = p.offset(dx, dy, dz);
                     if (!isRoad(level, q)) continue;
+                    if (!bans.isEmpty()) {
+                        var no = bans.get(q);
+                        if (no != null && dx * no.getStepX() + dz * no.getStepZ() > 0) break;
+                    }
                     double c = base + Math.sqrt(dx * dx + dz * dz) + edge(level, q);
                     if (c < cost.getOrDefault(q.asLong(), Double.MAX_VALUE)) {
                         cost.put(q.asLong(), c);
@@ -70,6 +81,29 @@ final class RoadPath {
             }
         }
         return null;
+    }
+
+    /** Losowy daleki punkt, do ktorego da sie dojechac. */
+    @Nullable
+    static BlockPos far(Level level, BlockPos from, net.minecraft.util.RandomSource r) {
+        BlockPos start = nearest(level, from, 6);
+        if (start == null) return null;
+        java.util.Set<BlockPos> seen = new java.util.LinkedHashSet<>();
+        java.util.ArrayDeque<BlockPos> queue = new java.util.ArrayDeque<>();
+        seen.add(start);
+        queue.add(start);
+        while (!queue.isEmpty() && seen.size() < 4000) {
+            BlockPos p = queue.poll();
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) for (int dy = 1; dy >= -1; dy--) {
+                BlockPos q = p.relative(d).above(dy);
+                if (!isRoad(level, q)) continue;
+                if (seen.add(q)) queue.add(q);
+                break;
+            }
+        }
+        List<BlockPos> all = new ArrayList<>(seen);
+        BlockPos p = all.get(all.size() / 2 + r.nextInt((all.size() + 1) / 2)); // dalsza polowa
+        return p.closerThan(start, 8) ? null : p;
     }
 
     private static double edge(Level level, BlockPos p) {

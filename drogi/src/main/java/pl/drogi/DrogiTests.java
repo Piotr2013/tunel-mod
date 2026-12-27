@@ -629,4 +629,127 @@ public final class DrogiTests {
         }
         h.succeed();
     }
+
+    /** Auto, ktore jezdzi w kolko po drodze miedzy dwoma przystankami. */
+    private static Vehicle shuttle(GameTestHelper h) {
+        road(h);
+        BlockPos a = new BlockPos(2, 2, 7), b = new BlockPos(17, 2, 21);
+        h.setBlock(a, Drogi.STOP.get());
+        h.setBlock(b, Drogi.STOP.get());
+        Vehicle v = vehicle(h, Kind.CAR, new BlockPos(3, 2, 4), -90);
+        v.route.add(h.absolutePos(b));
+        v.route.add(h.absolutePos(a));
+        h.assertTrue(v.hire(h.spawn(EntityType.VILLAGER, new BlockPos(4, 2, 9))), "kierowca nie wsiadl");
+        return v;
+    }
+
+    private static net.minecraft.world.level.block.state.BlockState west(net.minecraft.world.level.block.Block b) {
+        return b.defaultBlockState().setValue(RoadSignBlock.FACING, Direction.WEST);
+    }
+
+    @GameTest(template = EMPTY, batch = "swiatla", timeoutTicks = 6000)
+    public static void kierowcySluchajaSwiatel(GameTestHelper h) {
+        Vehicle v = shuttle(h);
+        BlockPos at = new BlockPos(12, 2, 7);
+        h.setBlock(at, west(Drogi.LIGHT.get()));
+        double line = h.absolutePos(at).getX() + 0.5;
+        double[] last = {v.getX()};
+        int[] n = new int[2];
+        h.onEachTick(() -> {
+            int now = TrafficLightBlock.phase(h.getLevel().getGameTime(), Direction.Axis.X);
+            if (last[0] < line && v.getX() >= line) {
+                h.assertTrue(now != TrafficLightBlock.RED || n[0] < 0, "przejechal na czerwonym");
+                n[0]++;
+            }
+            if (now == TrafficLightBlock.RED && v.waiting() && v.speed < 0.02) n[1]++;
+            last[0] = v.getX();
+        });
+        h.succeedWhen(() -> h.assertTrue(n[0] >= 4 && n[1] > 40 && h.getBlockState(at).getValue(TrafficLightBlock.PHASE) == TrafficLightBlock.GREEN,
+                "przejazdow " + n[0] + ", czekal " + n[1] + ", " + v.status() + " " + v.position()));
+    }
+
+    @GameTest(template = EMPTY, batch = "znaki", timeoutTicks = 3000)
+    public static void kierowcySluchajaZnakow(GameTestHelper h) {
+        Vehicle v = shuttle(h);
+        BlockPos stop = new BlockPos(9, 2, 7), cross = new BlockPos(22, 2, 12);
+        h.setBlock(stop, west(Drogi.SIGN_STOP.get()));
+        h.setBlock(new BlockPos(17, 2, 13), Drogi.SIGN_CROSSING.get().defaultBlockState()); // na poludnie jedzie sie przodem do polnocnej strony znaku
+        for (int x = 18; x <= 22; x++) h.setBlock(new BlockPos(x, 1, 13), Drogi.ZEBRA.get());
+        var walker = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(20, 2, 13));
+        double line = h.absolutePos(stop).getX() + 0.5, zebra = h.absolutePos(cross).getZ() + 0.5;
+        boolean[] seen = new boolean[2];
+        int[] wait = {0};
+        h.onEachTick(() -> {
+            if (v.getX() < line && v.getX() > line - 5 && v.speed < 0.01 && v.waiting()) seen[0] = true;
+            h.assertTrue(v.getX() < line || seen[0], "nie zatrzymal sie na STOP");
+            if (walker.isAlive()) {
+                h.assertTrue(v.getZ() < zebra, "nie przepuscil pieszego");
+                if (v.speed < 0.01 && v.getZ() > zebra - 7 && ++wait[0] > 60) walker.discard();
+            }
+        });
+        h.succeedWhen(() -> h.assertTrue(!walker.isAlive() && v.getZ() > zebra + 3, v.status() + " " + h.relativePos(v.blockPosition())));
+    }
+
+    @GameTest(template = EMPTY, batch = "zakaz")
+    public static void zakazWjazduZmieniaTrase(GameTestHelper h) {
+        road(h);
+        BlockPos west = h.absolutePos(new BlockPos(3, 2, 4)), south = h.absolutePos(new BlockPos(20, 2, 20));
+        h.assertTrue(RoadPath.find(h.getLevel(), west, south) != null, "nie ma trasy bez znaku");
+        h.setBlock(new BlockPos(12, 2, 7), west(Drogi.SIGN_NO_ENTRY.get()));
+        h.assertTrue(RoadPath.find(h.getLevel(), west, south) == null, "wjezdza pod zakaz");
+        h.assertTrue(RoadPath.find(h.getLevel(), south, west) != null, "zakaz dziala w zla strone");
+        h.assertTrue(RoadPath.find(h.getLevel(), west, south, 5, false) != null, "sluzby nie przejada");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "skup", timeoutTicks = 400)
+    public static void skrzyniaSprzedajeSama(GameTestHelper h) {
+        BlockPos chest = new BlockPos(5, 2, 5);
+        h.setBlock(chest, Blocks.CHEST);
+        var who = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(8, 2, 8));
+        Container c = (Container) h.getLevel().getBlockEntity(h.absolutePos(chest));
+        c.setItem(0, new ItemStack(Items.WHEAT, 40));
+        c.setItem(3, new ItemStack(Items.DIAMOND_SWORD));
+        SaleData.get(h.getLevel()).mark(h.absolutePos(chest), who.getUUID());
+        BlockPos lada = new BlockPos(14, 2, 5);
+        int[] first = {0};
+        h.succeedWhen(() -> {
+            int g = who.getPersistentData().getInt(SaleData.ACCOUNT);
+            if (first[0] == 0) {
+                h.assertTrue(g == 40 * 25 * 80 / 100, "hurtownia zaplacila " + g);
+                h.assertTrue(c.getItem(0).isEmpty() && c.countItem(Items.DIAMOND_SWORD) == 1, "zla zawartosc skrzyni");
+                first[0] = g;
+                h.setBlock(lada, Drogi.SHOP.get());
+                Staff s = Drogi.STAFF.get().create(h.getLevel());
+                BlockPos post = h.absolutePos(lada);
+                s.moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 1.5);
+                s.become(Staff.Role.SELLER, post);
+                h.getLevel().addFreshEntity(s);
+                c.setItem(1, new ItemStack(Items.COAL, 10));
+            }
+            ShopBlockEntity shop = (ShopBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(lada));
+            h.assertTrue(g == first[0] + 500 && shop.stock.getOrDefault(Items.COAL, 0) == 10, "sklep zaplacil " + (g - first[0]) + ", na polce " + shop.stock);
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "garaz_domowy", timeoutTicks = 3000)
+    public static void mieszkaniecWyjezdzaZGarazuIWraca(GameTestHelper h) {
+        road(h);
+        BlockPos marker = h.absolutePos(new BlockPos(6, 2, 10)); // wyjazd na polnoc, czyli na droge
+        for (int x = 4; x <= 8; x += 4) for (int z = 10; z <= 14; z++) for (int y = 2; y <= 4; y++) h.setBlock(new BlockPos(x, y, z), Blocks.BRICKS);
+        for (int x = 4; x <= 8; x++) for (int y = 2; y <= 4; y++) h.setBlock(new BlockPos(x, y, 14), Blocks.BRICKS);
+        Vehicle v = vehicle(h, Kind.CAR, new BlockPos(6, 2, 12), 180);
+        var m = h.spawn(EntityType.VILLAGER, new BlockPos(10, 2, 9));
+        CompoundTag t = new CompoundTag();
+        t.putLong("garaz", marker.asLong());
+        t.putInt("kier", Direction.NORTH.get2DDataValue());
+        m.getPersistentData().put(HouseTrip.KEY, t);
+        h.assertTrue(v.hire(m), "nie wsiadl");
+        double[] far = {0};
+        h.succeedWhen(() -> {
+            far[0] = Math.max(far[0], Math.sqrt(marker.distToCenterSqr(v.position())));
+            h.assertTrue(far[0] > 10 && !m.isPassenger() && !m.isNoAi() && !m.getPersistentData().contains(HouseTrip.KEY), v.status() + " " + h.relativePos(v.blockPosition()) + " najdalej " + far[0]);
+            h.assertTrue(HouseTrip.park(t).closerThan(v.blockPosition(), 1.5), "zle zaparkowal " + h.relativePos(v.blockPosition()));
+        });
+    }
 }

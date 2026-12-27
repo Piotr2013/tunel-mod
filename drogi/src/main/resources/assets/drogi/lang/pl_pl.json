@@ -89,5 +89,18 @@
  "tooltip.drogi.gasnica": "Celuj w ogień i klikaj. Hydrant ją napełnia",
  "tooltip.drogi.apteczka": "Użyj przy poszkodowanym",
  "tooltip.drogi.helm_strazaka": "Kliknij villagera, żeby został strażakiem",
- "tooltip.drogi.torba_ratownika": "Kliknij villagera, żeby został ratownikiem"
+ "tooltip.drogi.torba_ratownika": "Kliknij villagera, żeby został ratownikiem",
+ "block.drogi.sygnalizator": "Sygnalizator świetlny",
+ "block.drogi.znak_stop": "Znak STOP",
+ "block.drogi.znak_ustap": "Znak: ustąp pierwszeństwa",
+ "block.drogi.znak_zakaz": "Znak: zakaz wjazdu",
+ "block.drogi.znak_przejscie": "Znak: przejście dla pieszych",
+ "block.drogi.pasy": "Asfalt z pasami",
+ "item.drogi.rozdzka_skupu": "Różdżka skupu",
+ "tooltip.drogi.sygnalizator": "Postaw przodem do nadjeżdżających aut. Światła zgrywają się same, redstone włącza migające żółte",
+ "tooltip.drogi.znak_stop": "Kierowcy zatrzymują się i ruszają, gdy droga jest wolna",
+ "tooltip.drogi.znak_ustap": "Kierowcy zwalniają i przepuszczają auta z boku",
+ "tooltip.drogi.znak_zakaz": "Kierowcy omijają tę drogę od strony znaku",
+ "tooltip.drogi.znak_przejscie": "Kierowcy zwalniają i przepuszczają pieszych",
+ "tooltip.drogi.rozdzka_skupu": "Kliknij mieszkańca, a potem skrzynię. Kucnij i kliknij skrzynię, żeby wyłączyć"
 }

@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "RI",
+  "YI",
+  "GI"
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:redstone_lamp"
+  },
+  "Y": {
+   "item": "minecraft:glowstone_dust"
+  },
+  "G": {
+   "item": "minecraft:green_dye"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  }
+ },
+ "result": {
+  "id": "drogi:sygnalizator",
+  "count": 2
+ }
+}

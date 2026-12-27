@@ -255,4 +255,29 @@ public final class WioskaTests {
         int want = all;
         h.succeedWhen(() -> h.assertTrue(count(h, chest, Items.COBBLESTONE) == want, "bruku " + count(h, chest, Items.COBBLESTONE) + " z " + want + ", kawalek " + w.tile + ", " + w.status));
     }
+
+    /** Razem z modem Drogi: pieniadze z konta, zakup auta, przejazdzka i powrot do garazu. */
+    @GameTest(template = EMPTY, batch = "auto", timeoutTicks = 5000)
+    public static void mieszkaniecKupujeAutoIJezdzi(GameTestHelper h) {
+        floor(h);
+        h.setDayTime(1000);
+        Block road = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("drogi:asfalt"));
+        h.assertTrue(road != Blocks.AIR, "nie ma moda Drogi");
+        for (int x = 1; x <= 22; x++) for (int z = 3; z <= 7; z++) h.setBlock(new BlockPos(x, 1, z), road);
+        Map<BlockPos, BlockState> plan = HouseBuilder.plan(HouseBuilder.Size.LARGE, h.absolutePos(new BlockPos(8, 1, 12)), Direction.SOUTH);
+        HouseBuilder.build(h.getLevel(), plan);
+        BlockPos bed = plan.entrySet().stream().filter(e -> e.getValue().getBlock() instanceof BedBlock)
+                .map(e -> House.bedHead(e.getKey(), e.getValue())).findFirst().orElseThrow();
+        Worker w = worker(h, new BlockPos(3, 2, 10), Items.IRON_AXE);
+        w.moveIn(House.scan(h.getLevel(), bed));
+        w.nextDrive = 0;
+        w.getPersistentData().putInt("drogi_konto", 7000);
+        boolean[] drove = {false};
+        h.succeedWhen(() -> {
+            drove[0] |= w.isPassenger();
+            Garage g = Garage.of(h.getLevel(), bed);
+            h.assertTrue(drove[0] && !w.isPassenger() && w.wallet == 1000 && g != null && g.car(h.getLevel()) != null,
+                    "jechal " + drove[0] + ", siedzi " + w.isPassenger() + ", ma " + w.wallet + ", " + w.status + " " + h.relativePos(w.blockPosition()));
+        });
+    }
 }

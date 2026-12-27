@@ -89,5 +89,18 @@
  "tooltip.drogi.gasnica": "Aim at the fire and click. Refill at a hydrant",
  "tooltip.drogi.apteczka": "Use next to an injured person",
  "tooltip.drogi.helm_strazaka": "Click a villager to hire a firefighter",
- "tooltip.drogi.torba_ratownika": "Click a villager to hire a paramedic"
+ "tooltip.drogi.torba_ratownika": "Click a villager to hire a paramedic",
+ "block.drogi.sygnalizator": "Traffic Light",
+ "block.drogi.znak_stop": "STOP Sign",
+ "block.drogi.znak_ustap": "Yield Sign",
+ "block.drogi.znak_zakaz": "No Entry Sign",
+ "block.drogi.znak_przejscie": "Pedestrian Crossing Sign",
+ "block.drogi.pasy": "Zebra Asphalt",
+ "item.drogi.rozdzka_skupu": "Sale Wand",
+ "tooltip.drogi.sygnalizator": "Face it towards incoming cars. Lights sync by themselves, redstone turns on blinking yellow",
+ "tooltip.drogi.znak_stop": "Drivers stop and go when the road is clear",
+ "tooltip.drogi.znak_ustap": "Drivers slow down and let crossing cars pass",
+ "tooltip.drogi.znak_zakaz": "Drivers avoid this road from the sign's side",
+ "tooltip.drogi.znak_przejscie": "Drivers slow down and let pedestrians pass",
+ "tooltip.drogi.rozdzka_skupu": "Click a villager, then a chest. Sneak-click a chest to turn it off"
 }

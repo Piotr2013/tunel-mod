@@ -44,6 +44,15 @@ public final class Drogi {
     public static final DeferredBlock<GateArmBlock> ARM = BLOCKS.register("ramie", () -> new GateArmBlock(metal().noLootTable()));
     public static final DeferredBlock<GarageDoorBlock> GARAGE_DOOR = BLOCKS.register("brama_garazowa", () -> new GarageDoorBlock(metal()));
     public static final DeferredBlock<LimitSignBlock> SIGN = BLOCKS.register("znak_predkosci", () -> new LimitSignBlock(metal()));
+    public static final DeferredBlock<TrafficLightBlock> LIGHT = BLOCKS.register("sygnalizator", () -> new TrafficLightBlock(metal().randomTicks().lightLevel(s -> 5)));
+    public static final DeferredBlock<RoadSignBlock> SIGN_STOP = BLOCKS.register("znak_stop", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.STOP));
+    public static final DeferredBlock<RoadSignBlock> SIGN_YIELD = BLOCKS.register("znak_ustap", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.YIELD));
+    public static final DeferredBlock<RoadSignBlock> SIGN_NO_ENTRY = BLOCKS.register("znak_zakaz", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.NO_ENTRY));
+    public static final DeferredBlock<RoadSignBlock> SIGN_CROSSING = BLOCKS.register("znak_przejscie", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.CROSSING));
+    public static final DeferredBlock<LineBlock> ZEBRA = BLOCKS.register("pasy", () -> new LineBlock(stone()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NoEntryBlockEntity>> NO_ENTRY_BE = BLOCK_ENTITIES.register("znak_zakaz",
+            () -> BlockEntityType.Builder.of(NoEntryBlockEntity::new, SIGN_NO_ENTRY.get()).build(null));
+    public static final DeferredItem<SaleWandItem> SALE_WAND = ITEMS.register("rozdzka_skupu", () -> new SaleWandItem(new Item.Properties().stacksTo(1)));
     public static final DeferredBlock<StopBlock> STOP = BLOCKS.register("przystanek", () -> new StopBlock(metal()));
 
     public static final DeferredBlock<FuelBlock> FUEL = BLOCKS.register("dystrybutor", () -> new FuelBlock(metal()));
@@ -143,7 +152,7 @@ public final class Drogi {
             () -> BlockEntityType.Builder.of(StopBlockEntity::new, STOP.get()).build(null));
 
     static {
-        for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, STOP, FUEL, COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, CITY_BOARD, BOARD,
+        for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, LIGHT, SIGN_STOP, SIGN_YIELD, SIGN_NO_ENTRY, SIGN_CROSSING, ZEBRA, STOP, FUEL, COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, CITY_BOARD, BOARD,
                 HOSPITAL, FIREHOUSE, HYDRANT, PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
         TABS.register("drogi", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.drogi"))
                 .icon(() -> new ItemStack(CAR_ITEM.get()))
@@ -173,6 +182,10 @@ public final class Drogi {
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> ContractItem.click(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> PayWandItem.click(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> SaleWandItem.click(e));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
+            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel l && l.getGameTime() % 20 == 0) SaleData.get(l).tick(l);
+        });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> LicenseItem.pick(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> PoliceBadgeItem.click(e));
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> Payroll.opened(e));

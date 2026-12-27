@@ -26,6 +26,9 @@ final class DriverAI {
     @Nullable private Vehicle suspect;
     private int caught;
     private int pass;
+    final Signs signs;
+    /** Stoi za kims, kto czeka przed swiatlami albo znakiem. */
+    private boolean queue;
     @Nullable private BlockPos station;
     @Nullable private BlockPos lastToll;
     private int noStation;
@@ -34,6 +37,7 @@ final class DriverAI {
 
     DriverAI(Vehicle v) {
         this.v = v;
+        this.signs = new Signs(v);
     }
 
     void tick() {
@@ -48,13 +52,53 @@ final class DriverAI {
             brake();
             return;
         }
-        if (v.kind == Kind.FIRETRUCK) fireService();
+        if (HouseTrip.active(v)) HouseTrip.tick(v, this);
+        else if (v.kind == Kind.FIRETRUCK) fireService();
         else if (v.kind == Kind.AMBULANCE) ambulance();
         else if (v.kind == Kind.VAN) courier();
         else if (!v.route.isEmpty()) deliver();
         else if (v.civil && v.garage != null) toGarage();
         else if (v.kind == Kind.POLICE || v.civil) patrol();
         else brake();
+    }
+
+    /** Powolny dojazd prosto do punktu poza droga. */
+    boolean roll(Vec3 to, double max) {
+        double left = to.subtract(v.position()).horizontalDistance();
+        if (left < 0.7) {
+            path = null;
+            return true;
+        }
+        if (pass > 0) pass--;
+        if (obstacle()) {
+            if (++blocked > 100) pass = 60;
+            brake();
+            return false;
+        }
+        blocked = 0;
+        steerTo(to, Math.min(max, 0.05 + left * 0.06));
+        return false;
+    }
+
+    boolean plan(BlockPos from, BlockPos to, int reach) {
+        goal = to;
+        setPath(RoadPath.find(v.level(), from, to, reach));
+        return path != null;
+    }
+
+    /** Jedzie dalej, a po wczytaniu swiata szuka trasy od nowa. Bez trasy tez zwraca true. */
+    boolean resume(@Nullable BlockPos to, int reach) {
+        if (path == null || to != null && !to.equals(goal)) {
+            if (to == null || !plan(v.blockPosition(), to, reach)) return true;
+        }
+        if (!follow(v.maxSpeed() * 0.6)) return false;
+        path = null;
+        return true;
+    }
+
+    void rest(int ticks) {
+        wait = ticks;
+        path = null;
     }
 
     private void brake() {
@@ -264,7 +308,7 @@ final class DriverAI {
     private int drive(BlockPos to, int reach, double speed) {
         if (path == null || !to.equals(goal)) {
             goal = to;
-            setPath(RoadPath.find(v.level(), v.blockPosition(), to, reach));
+            setPath(RoadPath.find(v.level(), v.blockPosition(), to, reach, !v.siren()));
             if (path == null) return -1;
         }
         return follow(speed) ? 1 : 0;
@@ -513,12 +557,20 @@ final class DriverAI {
         double target = Math.min(max, 0.12 + Math.min(left, straight()) * 0.05);
         if (pass > 0) pass--;
         if (obstacle()) {
-            if (++blocked > (v.siren() ? 40 : 200)) pass = 50; // omija stojace auto lewa strona
+            if (queue) blocked = 0;
+            else if (++blocked > (v.siren() ? 40 : 200)) pass = 50; // omija stojace auto lewa strona
             brake();
             still = 0;
             return false;
         }
         blocked = 0;
+        target = signs.obey(target);
+        if (signs.holding && target <= 0) {
+            status = signs.why;
+            brake();
+            still = 0;
+            return false;
+        }
         steerTo(to, target);
         still = v.position().distanceToSqr(lastPos) < 0.0009 ? still + 1 : 0;
         lastPos = v.position();
@@ -540,6 +592,10 @@ final class DriverAI {
             if (e.getX() * d.getX() + e.getZ() * d.getZ() <= 0) return n + 2;
         }
         return 24;
+    }
+
+    boolean waiting() {
+        return signs.holding || queue;
     }
 
     private double flat(BlockPos p) {
@@ -568,6 +624,7 @@ final class DriverAI {
         Level level = v.level();
         Vec3 f = v.forward();
         boolean stop = false;
+        queue = false;
         for (int i = 1; i <= 6; i++) {
             for (int w = -1; w <= 1; w++) {
                 BlockPos p = BlockPos.containing(v.getX() + f.x * i - f.z * w, v.getY() + 0.5, v.getZ() + f.z * i + f.x * w);
@@ -589,7 +646,10 @@ final class DriverAI {
         AABB front = AABB.ofSize(v.position().add(f.x * reach, 0.9, f.z * reach), 1.8, 1.4, 1.8);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, front)) if (e.getVehicle() == null) return true;
         for (Vehicle o : level.getEntitiesOfClass(Vehicle.class, front, o -> o != v)) {
-            if (o.forward().dot(f) > 0.3) return true; // tylko auta jadace w te sama strone
+            if (o.forward().dot(f) > 0.3) { // tylko auta jadace w te sama strone
+                queue = o.mobDriver() != null && o.waiting();
+                return true;
+            }
         }
         return false;
     }

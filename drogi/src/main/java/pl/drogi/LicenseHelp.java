@@ -177,4 +177,36 @@ public final class LicenseHelp {
             s.become(Staff.Role.DOCTOR, at);
         }
     }
+
+    /** Skrzyzowanie ze swiatlami, pasami i autami oraz rzad znakow obok. */
+    public static void crossroads(ServerLevel l, BlockPos c) {
+        for (int a = -24; a <= 24; a++) for (int b = -3; b <= 3; b++) {
+            boolean zebra = Math.abs(a) == 5 || Math.abs(a) == 6;
+            boolean line = b == 0 && Math.abs(a) > 6;
+            l.setBlock(c.offset(a, 0, b), zebra ? Drogi.ZEBRA.get().defaultBlockState().setValue(LineBlock.AXIS, net.minecraft.core.Direction.Axis.X)
+                    : line ? Drogi.LINE.get().defaultBlockState().setValue(LineBlock.AXIS, net.minecraft.core.Direction.Axis.X) : Drogi.ASPHALT.get().defaultBlockState(), 2);
+        }
+        for (int a = -24; a <= 24; a++) for (int b = -3; b <= 3; b++) if (Math.abs(a) > 3) {
+            boolean zebra = Math.abs(a) == 5 || Math.abs(a) == 6;
+            l.setBlock(c.offset(b, 0, a), (zebra ? Drogi.ZEBRA.get() : b == 0 && Math.abs(a) > 6 ? Drogi.LINE.get() : Drogi.ASPHALT.get()).defaultBlockState(), 2);
+        }
+        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) { // d = kierunek jazdy, slup po prawej przed pasami
+            BlockPos p = c.above().relative(d, -7).relative(d.getClockWise(), 4);
+            l.setBlock(p, Drogi.LIGHT.get().defaultBlockState().setValue(TrafficLightBlock.FACING, d.getOpposite()), 3);
+            for (int i = 0; i < 2; i++) {
+                Vehicle v = (i == 0 ? Kind.CAR : Kind.SUV).type().create(l);
+                BlockPos at = c.above().relative(d, -12 - i * 6).relative(d.getClockWise(), 1);
+                v.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, d.toYRot(), 0);
+                v.setColor(0x3060A0 + d.get2DDataValue() * 0x301020 + i * 0x402000);
+                v.civil = true;
+                l.addFreshEntity(v);
+                var m = EntityType.VILLAGER.create(l);
+                m.moveTo(v.position());
+                l.addFreshEntity(m);
+                v.hire(m);
+            }
+        }
+        int i = 0;
+        for (var b : java.util.List.of(Drogi.SIGN_STOP, Drogi.SIGN_YIELD, Drogi.SIGN_NO_ENTRY, Drogi.SIGN_CROSSING, Drogi.LIGHT)) l.setBlock(c.offset(39 + 2 * i++, 1, -2), b.get().defaultBlockState(), 3);
+    }
 }

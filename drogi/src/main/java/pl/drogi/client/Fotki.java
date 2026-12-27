@@ -114,7 +114,13 @@ public final class Fotki {
         if (t == 2400) shot("32-akcja");
         if (t == 2405) server((l, p) -> { LicenseHelp.crew(l, new BlockPos(-340, G + 1, -30)); p.teleportTo(l, -336.6, G + 1.3, -35.0, 0, 6); });
         if (t == 2470) shot("33-ekipa");
-        if (t == 2480) mc.stop();
+        if (t == 2480) server((l, p) -> { LicenseHelp.crossroads(l, new BlockPos(-420, G, -30)); p.teleportTo(l, -434, G + 9, -47, -40, 24); });
+        if (t == 2700) shot("34-skrzyzowanie");
+        if (t == 2705) server((l, p) -> p.teleportTo(l, -418.5, G + 1.4, -43.5, 20, -4));
+        if (t == 2790) shot("35-swiatla");
+        if (t == 2795) server((l, p) -> p.teleportTo(l, -376.5, G + 1.6, -36.5, 0, 0));
+        if (t == 2860) shot("36-znaki");
+        if (t == 2870) mc.stop();
     }
 
     private Vehicle car;

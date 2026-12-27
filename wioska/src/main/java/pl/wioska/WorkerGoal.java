@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Caly dzien pracownika: spanie, jedzenie, odnoszenie rzeczy i praca. */
 final class WorkerGoal extends Goal {
-    private enum Task { SLEEP, CHEST, CHOP, FARM, MINE, SELL, UPGRADE }
+    private enum Task { SLEEP, CHEST, CHOP, FARM, MINE, SELL, UPGRADE, DRIVE }
 
     private static final int TILE = 16;
     private static final int SCAN_LAYERS = 48;
@@ -47,6 +47,7 @@ final class WorkerGoal extends Goal {
     private int shopPause;
     private int housePause;
     @Nullable private BlockPos shop;
+    @Nullable private Garage garage;
     @Nullable private BlockPos rim;
     private int layer = Integer.MAX_VALUE;
     private boolean searching;
@@ -67,6 +68,8 @@ final class WorkerGoal extends Goal {
 
     @Override
     public boolean canUse() {
+        if (w.isPassenger()) return false;
+        if (w.getPersistentData().contains(Garage.TRIP)) w.getPersistentData().remove(Garage.TRIP); // auto zniknelo po drodze
         if (w.isSleeping()) return begin(Task.SLEEP);
         if (w.isNight()) {
             if (w.chest != null && !w.bag.isEmpty() && hasGoods() && w.tickCount >= chestPause) return begin(Task.CHEST);
@@ -86,6 +89,11 @@ final class WorkerGoal extends Goal {
             housePause = w.tickCount + 1200;
             HouseUpgrade u = HouseUpgrade.find(level(), w.entrance);
             if (u != null && !u.max() && w.wallet >= HouseUpgrade.COST[u.level()] * 100) return begin(Task.UPGRADE);
+        }
+        if (w.tickCount >= w.nextDrive && w.bed != null) {
+            w.nextDrive = w.tickCount + 1200;
+            garage = Garage.of(level(), w.bed);
+            if (garage != null && (garage.car(level()) != null || w.wallet >= Garage.PRICE)) return begin(Task.DRIVE);
         }
         if (usedSlots() >= w.bag.getContainerSize() - 3) {
             w.status = w.chest == null ? "Torba pełna, a nie ma skrzyni" : "Skrzynia jest pełna";
@@ -151,6 +159,7 @@ final class WorkerGoal extends Goal {
             case MINE -> mine();
             case SELL -> sell();
             case UPGRADE -> upgrade();
+            case DRIVE -> drive();
         };
         if (done) task = null;
     }
@@ -379,10 +388,7 @@ final class WorkerGoal extends Goal {
         if (shop == null || w.isNight()) return true;
         if (!w.goTo(shop, 3.2)) return false;
         w.swing(InteractionHand.MAIN_HAND);
-        for (int i = 0; i < w.own.getContainerSize(); i++) {
-            ItemStack s = w.own.getItem(i);
-            if (!s.isEmpty()) w.wallet += Market.money(level(), shop, s);
-        }
+        w.sellOwn(shop);
         if (w.wallet >= 300 && level().getGameTime() - w.lastMeal > 8000) {
             int price = Market.money(level(), shop, w.wallet);
             if (price > 0) {
@@ -390,6 +396,25 @@ final class WorkerGoal extends Goal {
                 w.eat();
             }
         }
+        return true;
+    }
+
+    /** Idzie do garazu, w razie potrzeby kupuje auto i rusza. */
+    private boolean drive() {
+        if (garage == null || w.isNight() || !level().getBlockState(garage.marker()).is(Wioska.GARAGE.get())) return true;
+        w.status = "Idzie do garażu";
+        if (!w.goTo(garage.marker(), 2.2, 400)) return false;
+        net.minecraft.world.entity.Entity car = garage.car(level());
+        if (car == null) {
+            if (w.wallet < Garage.PRICE) return true;
+            car = garage.buy(level());
+            if (car == null) return true;
+            w.wallet -= Garage.PRICE;
+            for (var p : level().players()) {
+                if (p.blockPosition().closerThan(garage.marker(), 64)) WandItem.say(p, "§a" + w.getName().getString() + " kupił sobie auto!");
+            }
+        }
+        if (garage.drive(w, car, w.own.isEmpty() ? null : Market.find(level(), w.blockPosition()))) w.nextDrive = w.tickCount + 4800 + w.getRandom().nextInt(2400);
         return true;
     }
 
