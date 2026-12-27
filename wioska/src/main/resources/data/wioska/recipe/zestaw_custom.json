@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "wioska:znacznik_wejscia"
+    },
+    {
+      "item": "wioska:znacznik_garazu"
+    },
+    {
+      "item": "wioska:ukryta_skrzynka"
+    },
+    {
+      "tag": "minecraft:beds"
+    },
+    {
+      "item": "minecraft:paper"
+    }
+  ],
+  "result": {
+    "id": "wioska:zestaw_custom",
+    "count": 1
+  }
+}

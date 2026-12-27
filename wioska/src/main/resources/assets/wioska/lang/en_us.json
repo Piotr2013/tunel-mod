@@ -1,0 +1,15 @@
+{
+  "itemGroup.wioska": "Village",
+  "block.wioska.znacznik_wejscia": "Entrance Marker",
+  "block.wioska.znacznik_garazu": "Garage Marker",
+  "block.wioska.ukryta_skrzynka": "Hidden Chest",
+  "item.wioska.rozdzka": "Builder's Wand",
+  "item.wioska.zestaw_custom": "Custom House Kit",
+  "item.wioska.plan_maly": "Plan: Small House",
+  "item.wioska.plan_sredni": "Plan: Medium House",
+  "item.wioska.plan_duzy": "Plan: Large House with Garage",
+  "entity.wioska.pracownik": "Worker",
+  "tooltip.wioska.plan": "Click the ground to build",
+  "tooltip.wioska.zestaw": "Click to unpack",
+  "tooltip.wioska.rozdzka": "Click a worker, then a bed, chest or workplace"
+}

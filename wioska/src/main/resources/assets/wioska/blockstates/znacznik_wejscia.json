@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "wioska:block/znacznik_wejscia"
+    }
+  }
+}

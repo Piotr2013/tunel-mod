@@ -1,0 +1,15 @@
+{
+  "itemGroup.wioska": "Wioska",
+  "block.wioska.znacznik_wejscia": "Znacznik wejścia",
+  "block.wioska.znacznik_garazu": "Znacznik garażu",
+  "block.wioska.ukryta_skrzynka": "Ukryta skrzynka",
+  "item.wioska.rozdzka": "Różdżka budowniczego",
+  "item.wioska.zestaw_custom": "Zestaw: dom Custom",
+  "item.wioska.plan_maly": "Plan: mały dom",
+  "item.wioska.plan_sredni": "Plan: średni dom",
+  "item.wioska.plan_duzy": "Plan: duży dom z garażem",
+  "entity.wioska.pracownik": "Pracownik",
+  "tooltip.wioska.plan": "Kliknij ziemię, żeby postawić dom",
+  "tooltip.wioska.zestaw": "Kliknij, żeby rozpakować",
+  "tooltip.wioska.rozdzka": "Kliknij pracownika, a potem łóżko, skrzynię albo miejsce pracy"
+}

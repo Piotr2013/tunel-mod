@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "wioska:plan_maly"
+    },
+    {
+      "item": "wioska:plan_maly"
+    },
+    {
+      "item": "minecraft:glass"
+    }
+  ],
+  "result": {
+    "id": "wioska:plan_sredni",
+    "count": 1
+  }
+}

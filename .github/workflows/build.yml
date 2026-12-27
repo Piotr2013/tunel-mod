@@ -17,14 +17,22 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build
         run: sh ./gradlew build --stacktrace
+      - name: Build Wioska
+        working-directory: wioska
+        run: sh ./gradlew build --stacktrace
+      - name: Testy Wioski na prawdziwym serwerze
+        working-directory: wioska
+        run: sh ./gradlew runGameTestServer --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: tunel-mod
-          path: build/libs/*.jar
+          name: gotowe-mody
+          path: |
+            build/libs/*.jar
+            wioska/build/libs/*.jar
           if-no-files-found: error
       - name: Zapisz gotowy .jar na galezi gotowe
         run: |
-          mkdir /tmp/gotowe && cp build/libs/tunel-*.jar /tmp/gotowe/
+          mkdir /tmp/gotowe && cp build/libs/tunel-*.jar wioska/build/libs/wioska-*.jar /tmp/gotowe/
           cd /tmp/gotowe
           git init -q -b gotowe
           git config user.name "github-actions[bot]"
