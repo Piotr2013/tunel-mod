@@ -105,6 +105,7 @@ final class WorkerGoal extends Goal {
 
     @Override
     public void tick() {
+        if (task == null) return; // cel konczy sie dopiero przy nastepnym sprawdzeniu
         boolean done = switch (task) {
             case SLEEP -> sleep();
             case CHEST -> visitChest();
