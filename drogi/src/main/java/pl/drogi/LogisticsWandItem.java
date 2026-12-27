@@ -58,7 +58,7 @@ public class LogisticsWandItem extends Item {
             if (pos.equals(stop.goods)) stop.goods = null;
             t.putBoolean("towar", true);
             s.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
-            Drogi.say(p, "§aSkrzynia wypłat ustawiona. §fWkładaj tu szmaragdy. Teraz kliknij skrzynię na §eTOWAR§f.");
+            Drogi.say(p, "§aSkrzynia wypłat ustawiona. §fWkładaj tu pieniądze. Teraz kliknij skrzynię na §eTOWAR§f.");
         } else if (pos.equals(stop.pay)) {
             Drogi.say(p, "§cTo jest już skrzynia wypłat. Kliknij inną.");
         } else {

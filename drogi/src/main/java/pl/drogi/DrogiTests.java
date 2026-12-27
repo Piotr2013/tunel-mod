@@ -75,7 +75,7 @@ public final class DrogiTests {
         h.assertTrue(!GatePostBlock.pay(h.getLevel(), abs, be, p), "wpuscilo bez pieniedzy");
         p.getInventory().add(zl(0, 3));
         h.assertTrue(GatePostBlock.pay(h.getLevel(), abs, be, p), "nie przyjelo zaplaty");
-        Money.count(h.assertTrue(p.getInventory()) == 2 && be.bank() == 1, "zla kwota");
+        h.assertTrue(Money.count(p.getInventory()) == 2 && be.bank() == 1, "zla kwota");
         h.assertTrue(h.getBlockState(new BlockPos(10, 2, 4)).getValue(GateArmBlock.OPEN), "ramie sie nie podnioslo");
         h.setBlock(post, Blocks.AIR);
         h.assertBlockNotPresent(Drogi.ARM.get(), new BlockPos(10, 2, 6));
@@ -95,7 +95,7 @@ public final class DrogiTests {
         var cop = h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 9));
         PoliceBadgeItem.hire(cop);
         h.assertTrue(PoliceBadgeItem.board(cop) == police, "policjant nie wsiadl");
-        h.succeedWhen(() -> Money.count(h.assertTrue(p.getInventory()) == 3 && car.wanted == 0,
+        h.succeedWhen(() -> h.assertTrue(Money.count(p.getInventory()) == 3 && car.wanted == 0,
                 "szmaragdow " + Money.count(p.getInventory()) + ", radiowoz na " + h.relativePos(police.blockPosition())));
     }
 
@@ -159,13 +159,13 @@ public final class DrogiTests {
             if (!waited[0] && be.due > 0) {
                 waited[0] = true;
                 h.assertTrue(be.tolls == 1 && be.fuel == 3 && be.due == 8, "zly rachunek: " + be.tolls + " + " + be.fuel + " = " + be.due);
-                Money.count(h.assertTrue(money) == 5, "zabral za wczesnie");
+                h.assertTrue(Money.count(money) == 5, "zabral za wczesnie");
                 money.setItem(5, zl(3, 1));
             }
         });
         h.succeedWhen(() -> {
             h.assertTrue(waited[0] && be.due == 0 && !v.unpaid, "czekal " + waited[0] + ", rachunek " + be.due + ", " + v.status() + ", paliwo " + v.fuel());
-            Money.count(h.assertTrue(money) == 7, "w kasie " + Money.count(money));
+            h.assertTrue(Money.count(money) == 7, "w kasie " + Money.count(money));
             h.assertTrue(((Container) h.getLevel().getBlockEntity(h.absolutePos(goods))).countItem(Items.COAL) == 20, "towar nie w tej skrzyni");
             h.assertTrue(((TollBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(post))).bank() == 1, "bramka nie dostala pieniedzy");
         });
