@@ -36,7 +36,7 @@ import net.minecraft.world.phys.AABB;
 /** Pracownik miejski. Zawod zalezy od miejsca, przy ktorym go zatrudniono. */
 public class Staff extends PathfinderMob {
     public enum Role {
-        CLERK("Kasjer"), PRINTER("Drukarz");
+        CLERK("Kasjer"), PRINTER("Drukarz"), GUARD("Ochroniarz"), THIEF("Złodziej"), JAILED("Aresztowany");
 
         final String label;
 
@@ -48,6 +48,7 @@ public class Staff extends PathfinderMob {
         static Role of(BlockState s) {
             if (s.is(Drogi.COUNTER.get())) return CLERK;
             if (s.is(Drogi.PRESS.get())) return PRINTER;
+            if (s.is(Drogi.VAULT.get())) return GUARD;
             return null;
         }
     }
@@ -98,7 +99,7 @@ public class Staff extends PathfinderMob {
 
     @Nullable
     private static Staff at(Level level, BlockPos post) {
-        for (Staff s : level.getEntitiesOfClass(Staff.class, new AABB(post).inflate(24))) if (s.isAlive() && s.post.equals(post)) return s;
+        for (Staff s : level.getEntitiesOfClass(Staff.class, new AABB(post).inflate(24))) if (s.isAlive() && s.post.equals(post) && s.role() != Role.THIEF) return s;
         return null;
     }
 
@@ -117,17 +118,82 @@ public class Staff extends PathfinderMob {
         v.releasePoi(MemoryModuleType.MEETING_POINT);
         Staff s = v.convertTo(Drogi.STAFF.get(), false);
         if (s == null) return null;
-        s.entityData.set(ROLE, role.ordinal());
-        s.post = post.immutable();
-        s.setCustomName(Component.literal(role.label + " " + NAMES[s.random.nextInt(NAMES.length)]));
+        s.become(role, post);
         return s;
+    }
+
+    void become(Role role, BlockPos post) {
+        entityData.set(ROLE, role.ordinal());
+        this.post = post.immutable();
+        setCustomName(Component.literal(role.label + (role == Role.THIEF || role == Role.JAILED ? "" : " " + NAMES[random.nextInt(NAMES.length)])));
+        boolean gun = role == Role.GUARD || role == Role.THIEF;
+        setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, gun ? new net.minecraft.world.item.ItemStack(Drogi.GUN.get()) : net.minecraft.world.item.ItemStack.EMPTY);
+        setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0);
+        sentence = 0;
+    }
+
+    private static final int SENTENCE = 6000;
+    private int sentence;
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (tickCount % 100 == 0) heal(1);
+        if (role() == Role.JAILED && ++sentence > SENTENCE) {
+            setCustomName(null);
+            convertTo(EntityType.VILLAGER, false); // po odsiadce wraca do uczciwego zycia
+        } else if (role() == Role.THIEF && !isPassenger() && tickCount > 6000) {
+            discard();
+        } else if (tickCount % 20 == 0 && (role() == Role.GUARD || role() == Role.THIEF)) {
+            shoot();
+        }
+    }
+
+    private void shoot() {
+        Role enemy = role() == Role.GUARD ? Role.THIEF : Role.GUARD;
+        for (Staff s : level().getEntitiesOfClass(Staff.class, getBoundingBox().inflate(14), x -> x.role() == enemy && !x.isPassenger())) {
+            if (!hasLineOfSight(s)) continue;
+            getLookControl().setLookAt(s);
+            GunItem.npc(this, s, enemy == Role.THIEF ? 3 : Math.min(2, s.getHealth() - 1)); // ochroniarz nigdy nie ginie
+            return;
+        }
+        if (role() == Role.GUARD && level().getBlockEntity(post) instanceof VaultBlockEntity v && v.robber != null && hasLineOfSight(v.robber)) {
+            GunItem.npc(this, v.robber, 3);
+        }
+    }
+
+    @Override
+    public boolean hurt(DamageSource by, float amount) {
+        if (!level().isClientSide && role() == Role.THIEF && amount >= getHealth()) {
+            if (by.getEntity() instanceof Player p) {
+                Money.give(p, 50);
+                Drogi.say(p, "§aZłapany! §fDostajesz 50 zł nagrody.");
+            }
+            Robbery.jail(this);
+            return true;
+        }
+        return super.hurt(by, amount);
+    }
+
+    static void placeAt(net.minecraft.world.entity.LivingEntity e, BlockPos post) {
+        Level level = e.level();
+        for (BlockPos q : BlockPos.betweenClosed(post.offset(-2, -1, -2), post.offset(2, 1, 2))) {
+            if (level.getBlockState(q.below()).isFaceSturdy(level, q.below(), Direction.UP) && level.getBlockState(q).getCollisionShape(level, q).isEmpty()
+                    && level.getBlockState(q.above()).getCollisionShape(level, q.above()).isEmpty()) {
+                e.teleportTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5);
+                return;
+            }
+        }
+        e.teleportTo(post.getX() + 0.5, post.getY() + 1, post.getZ() + 0.5);
     }
 
     @Override
     protected InteractionResult mobInteract(Player p, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
-        if (p.isSecondaryUseActive() && p.getMainHandItem().isEmpty()) {
+        if (role() == Role.THIEF || role() == Role.JAILED) {
+            Drogi.say(p, role() == Role.THIEF ? "Złodziej: Nic nie widziałeś!" : "Aresztowany: Jeszcze " + (SENTENCE - sentence) / 1200 + " min odsiadki...");
+        } else if (p.isSecondaryUseActive() && p.getMainHandItem().isEmpty()) {
             Drogi.say(p, getName().getString() + " odchodzi z pracy.");
             setCustomName(null);
             spawnAtLocation(Drogi.CONTRACT.get());
@@ -154,7 +220,9 @@ public class Staff extends PathfinderMob {
         @Override
         public boolean canUse() {
             ticks = 0;
-            return Role.of(level().getBlockState(post)) != null && dist() > 9;
+            if (role() == Role.THIEF) return level().getBlockState(post).is(Drogi.VAULT.get()) && dist() > 9;
+            if (role() == Role.JAILED) return level().getBlockState(post).is(Drogi.STATION.get()) && dist() > 9;
+            return Role.of(level().getBlockState(post)) == role() && dist() > 9;
         }
 
         @Override
@@ -166,14 +234,7 @@ public class Staff extends PathfinderMob {
         public void tick() {
             if (getNavigation().isDone()) getNavigation().moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, 0.6);
             if (++ticks < 300) return;
-            for (BlockPos q : BlockPos.betweenClosed(post.offset(-2, -1, -2), post.offset(2, 1, 2))) {
-                if (level().getBlockState(q.below()).isFaceSturdy(level(), q.below(), Direction.UP)
-                        && level().getBlockState(q).getCollisionShape(level(), q).isEmpty()
-                        && level().getBlockState(q.above()).getCollisionShape(level(), q.above()).isEmpty()) {
-                    teleportTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5);
-                    break;
-                }
-            }
+            placeAt(Staff.this, post);
             ticks = 0;
         }
     }
@@ -202,6 +263,7 @@ public class Staff extends PathfinderMob {
     public void addAdditionalSaveData(CompoundTag t) {
         super.addAdditionalSaveData(t);
         t.putInt("zawod", entityData.get(ROLE));
+        t.putInt("odsiadka", sentence);
         t.put("praca", NbtUtils.writeBlockPos(post));
     }
 
@@ -209,6 +271,7 @@ public class Staff extends PathfinderMob {
     public void readAdditionalSaveData(CompoundTag t) {
         super.readAdditionalSaveData(t);
         entityData.set(ROLE, t.getInt("zawod"));
+        sentence = t.getInt("odsiadka");
         post = NbtUtils.readBlockPos(t, "praca").orElse(BlockPos.ZERO);
     }
 }

@@ -41,5 +41,9 @@
  "block.drogi.okienko": "Okienko bankowe",
  "block.drogi.skarbiec": "Skarbiec",
  "block.drogi.prasa": "Prasa do banknotów",
- "tooltip.drogi.umowa": "Kliknij villagera obok okienka albo prasy"
+ "tooltip.drogi.umowa": "Kliknij villagera obok okienka, skarbca albo prasy",
+ "block.drogi.komisariat": "Komisariat",
+ "item.drogi.pistolet": "Pistolet",
+ "item.drogi.naboj": "Nabój",
+ "tooltip.drogi.pistolet": "Prawy przycisk: strzał. Potrzebne naboje."
 }

@@ -36,6 +36,10 @@ final class DriverAI {
 
     void tick() {
         if (lastToll != null && !lastToll.closerThan(v.blockPosition(), 14)) lastToll = null;
+        if (v.heist != 0) {
+            heist();
+            return;
+        }
         if (v.kind == Kind.POLICE && chase()) return;
         if (wait > 0) {
             wait--;
@@ -196,8 +200,13 @@ final class DriverAI {
         status = "Ściga: " + suspect.crime;
         Police.siren(v);
         double dist = Math.sqrt(suspect.distanceToSqr(v));
-        if (dist < 7 && suspect.measured < 0.06) {
-            brake();
+        if (suspect.heist != 0 && dist < 24 && v.tickCount % 30 == 0 && v.mobDriver() != null) {
+            GunItem.effect((net.minecraft.server.level.ServerLevel) v.level(), v.mobDriver(), suspect.position().add(0, 0.4, 0));
+            suspect.slow = 50; // strzal w opony
+        }
+        if (dist < 7 && (suspect.measured < 0.06 || suspect.heist != 0)) {
+            if (suspect.measured < 0.06) brake();
+            else steerTo(suspect.position(), suspect.measured);
             if (++caught > 30) Police.fine(suspect);
             return true;
         }
@@ -206,6 +215,117 @@ final class DriverAI {
         if (path == null || dist < 9) steerTo(suspect.position(), dist < 6 ? Math.min(v.kind.speed, suspect.measured) : v.kind.speed);
         else follow(v.kind.speed);
         return true;
+    }
+
+    // ---- zlodzieje ----
+
+    private int timer;
+
+    private void heist() {
+        timer++;
+        VaultBlockEntity bank = v.level().getBlockEntity(v.vault) instanceof VaultBlockEntity b ? b : null;
+        if (bank == null || timer > 6000) {
+            Robbery.vanish(v);
+            return;
+        }
+        switch (v.heist) {
+            case 1 -> {
+                if (v.prey != null && (v.prey.isRemoved() || v.prey.cash == 0)) {
+                    v.prey = null;
+                    path = null;
+                }
+                if (v.prey != null) {
+                    raidVan();
+                    return;
+                }
+                if (path == null) setPath(RoadPath.find(v.level(), v.blockPosition(), v.vault, 10));
+                if (path == null) Robbery.vanish(v);
+                else if (follow(v.kind.speed * 0.8)) {
+                    v.accomplice = v.getPassengers().size() > 1 && v.getPassengers().get(1) instanceof Staff s ? s : null;
+                    if (v.accomplice != null) v.accomplice.stopRiding();
+                    bank.alarm = 1200;
+                    Robbery.alarm(v.level(), v.vault, "Napad na bank! Złodzieje przyjechali czarnym autem.");
+                    Robbery.wanted(v, "napad na bank");
+                    step(2);
+                }
+            }
+            case 2 -> {
+                brake();
+                boolean gone = v.accomplice == null || !v.accomplice.isAlive() || v.accomplice.role() != Staff.Role.THIEF;
+                if (gone || timer > 700) flee();
+                else if (v.accomplice.distanceToSqr(v.vault.getCenter()) < 12) {
+                    if (++caught < 100) return;
+                    v.cash = Math.min(Robbery.MAX_LOOT, bank.cash);
+                    bank.add(-v.cash);
+                    step(3);
+                }
+            }
+            case 3 -> {
+                brake();
+                Staff s = v.accomplice;
+                if (s == null || !s.isAlive() || s.role() != Staff.Role.THIEF) {
+                    bank.add(v.cash); // zlapany z workiem w reku
+                    v.cash = 0;
+                    flee();
+                } else {
+                    s.getNavigation().moveTo(v, 0.8);
+                    if (s.distanceToSqr(v) > 9 && timer < 200) return;
+                    s.startRiding(v, true);
+                    s.setNoAi(true);
+                    v.accomplice = null;
+                    flee();
+                }
+            }
+            default -> {
+                if (v.wanted < 2 || timer > 1800) {
+                    Robbery.alarm(v.level(), v.vault, "Złodzieje uciekli" + (v.cash > 0 ? " z " + v.cash + " zł" : " z niczym") + "!");
+                    Robbery.vanish(v);
+                    return;
+                }
+                if (path == null) for (int i = 0; i < 4 && path == null; i++) {
+                    BlockPos p = v.blockPosition().offset(v.getRandom().nextInt(121) - 60, 0, v.getRandom().nextInt(121) - 60);
+                    BlockPos road = v.level().isLoaded(p) ? RoadPath.nearest(v.level(), p, 4) : null;
+                    if (road != null && road.distSqr(v.blockPosition()) > 100) setPath(RoadPath.find(v.level(), v.blockPosition(), road));
+                }
+                if (path == null) brake();
+                else if (follow(v.kind.speed)) path = null;
+            }
+        }
+    }
+
+    private void step(int n) {
+        v.heist = n;
+        timer = 0;
+        caught = 0;
+        path = null;
+    }
+
+    private void flee() {
+        step(4);
+        Robbery.wanted(v, "napad");
+    }
+
+    /** Zajezdzaja droge furgonetce i zabieraja gotowke. Przy fabryce czekaja, az odjedzie. */
+    private void raidVan() {
+        double d = Math.sqrt(v.distanceToSqr(v.prey));
+        if (timer % 20 == 1 || path == null) setPath(RoadPath.find(v.level(), v.blockPosition(), v.prey.blockPosition()));
+        if (timer > 1200) v.prey = null;
+        else if (d < 7) {
+            brake();
+            if (Places.nearest(v.level(), v.prey.blockPosition(), 16, PressBlockEntity.class) != null) return;
+            if (caught++ == 0) {
+                Robbery.alarm(v.level(), v.blockPosition(), "Złodzieje napadli na furgonetkę bankową!");
+                Robbery.wanted(v, "napad na furgonetkę");
+            }
+            v.prey.slow = 40;
+            if (caught % 20 == 0 && v.mobDriver() != null) GunItem.effect((net.minecraft.server.level.ServerLevel) v.level(), v.mobDriver(), v.prey.position().add(0, 0.5, 0));
+            if (caught < 100) return;
+            v.cash = v.prey.cash;
+            v.prey.cash = 0;
+            v.prey = null;
+            flee();
+        } else if (path != null) follow(v.kind.speed);
+        else brake();
     }
 
     // ---- prowadzenie ----

@@ -41,5 +41,9 @@
  "block.drogi.okienko": "Bank Counter",
  "block.drogi.skarbiec": "Vault",
  "block.drogi.prasa": "Money Press",
- "tooltip.drogi.umowa": "Click a villager near a counter or press"
+ "tooltip.drogi.umowa": "Click a villager near a counter, vault or press",
+ "block.drogi.komisariat": "Police Station",
+ "item.drogi.pistolet": "Pistol",
+ "item.drogi.naboj": "Bullet",
+ "tooltip.drogi.pistolet": "Right click to shoot. Needs bullets."
 }

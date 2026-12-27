@@ -23,7 +23,7 @@ public class ContractItem extends Item {
         if (e.getLevel().isClientSide) return;
         BlockPos post = Staff.vacancy(v.level(), v.blockPosition());
         if (v.getVillagerXp() > 0) Drogi.say(e.getEntity(), "Ten villager już handluje. Weź takiego, z którym nikt nie handlował.");
-        else if (post == null) Drogi.say(e.getEntity(), "§eW promieniu " + Staff.RANGE + " bloków nie ma wolnego miejsca pracy (okienko bankowe albo prasa).");
+        else if (post == null) Drogi.say(e.getEntity(), "§eW promieniu " + Staff.RANGE + " bloków nie ma wolnego miejsca pracy (okienko bankowe, skarbiec albo prasa).");
         else {
             Staff s = Staff.hire(v, post);
             if (s == null) return;

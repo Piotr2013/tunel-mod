@@ -53,6 +53,10 @@ public final class Drogi {
             () -> new CityBlock(BlockBehaviour.Properties.of().strength(50F, 1200F).sound(SoundType.NETHERITE_BLOCK), CityBlock.Kind.VAULT));
     public static final DeferredBlock<CityBlock> PRESS = BLOCKS.register("prasa", () -> new CityBlock(stone(), CityBlock.Kind.PRESS));
 
+    public static final DeferredBlock<CityBlock> STATION = BLOCKS.register("komisariat", () -> new CityBlock(stone(), CityBlock.Kind.STATION));
+    public static final DeferredItem<GunItem> GUN = ITEMS.register("pistolet", () -> new GunItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> AMMO = ITEMS.register("naboj", () -> new Item(new Item.Properties()));
+
     /** Od 1 do 200 zl, w kolejnosci Money.VALUES. */
     public static final java.util.List<DeferredItem<Money>> MONEY = java.util.Arrays.stream(Money.VALUES)
             .mapToObj(v -> ITEMS.register("zl_" + v, () -> new Money(new Item.Properties(), v))).toList();
@@ -72,6 +76,8 @@ public final class Drogi {
             () -> EntityType.Builder.of(Staff::new, MobCategory.MISC).sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(10).build("pracownik"));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VaultBlockEntity>> VAULT_BE = BLOCK_ENTITIES.register("skarbiec",
             () -> BlockEntityType.Builder.of(VaultBlockEntity::new, VAULT.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StationBlockEntity>> STATION_BE = BLOCK_ENTITIES.register("komisariat",
+            () -> BlockEntityType.Builder.of(StationBlockEntity::new, STATION.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PressBlockEntity>> PRESS_BE = BLOCK_ENTITIES.register("prasa",
             () -> BlockEntityType.Builder.of(PressBlockEntity::new, PRESS.get()).build(null));
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> CAR = vehicle("auto", Kind.CAR, 2.0F, 1.6F);
@@ -84,7 +90,7 @@ public final class Drogi {
             () -> BlockEntityType.Builder.of(StopBlockEntity::new, STOP.get()).build(null));
 
     static {
-        for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, STOP, FUEL, COUNTER, VAULT, PRESS}) ITEMS.registerSimpleBlockItem(b);
+        for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, STOP, FUEL, COUNTER, VAULT, PRESS, STATION}) ITEMS.registerSimpleBlockItem(b);
         TABS.register("drogi", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.drogi"))
                 .icon(() -> new ItemStack(CAR_ITEM.get()))
                 .displayItems((params, out) -> {

@@ -55,6 +55,16 @@ public class Vehicle extends VehicleEntity {
     boolean unpaid;
     /** Gotowka w furgonetce bankowej. */
     int cash;
+    /** Napad: 0 brak, 1 dojazd, 2 rabunek, 3 powrot do auta, 4 ucieczka. */
+    int heist;
+    @Nullable BlockPos vault;
+    @Nullable Vehicle prey;
+    @Nullable Staff accomplice;
+    /** Lup gracza, ktory zabierze policja. */
+    int loot;
+    int hits;
+    /** Przestrzelone opony. */
+    int slow;
     private double used;
     private int limit = LimitSignBlock.DEFAULT;
     private int limitTick = -100;
@@ -179,6 +189,7 @@ public class Vehicle extends VehicleEntity {
                 vy = -0.05;
                 speed *= 0.8;
             }
+            if (slow > 0 && speed > kind.speed * 0.5) speed = kind.speed * 0.5;
             Vec3 f = forward();
             setDeltaMovement(f.x * speed, vy, f.z * speed);
             move(MoverType.SELF, getDeltaMovement());
@@ -223,6 +234,11 @@ public class Vehicle extends VehicleEntity {
         if (used >= 1) {
             setFuel(fuel() - (int) used);
             used -= (int) used;
+        }
+        if (slow > 0) slow--;
+        if (heist == 0 && mobDriver() instanceof Staff t && t.role() == Staff.Role.THIEF) {
+            Robbery.vanish(this); // napad przerwany wylaczeniem serwera
+            return;
         }
         if (wanted > 0 && --wanted == 0) Police.escaped(this);
         if (getControllingPassenger() instanceof Player p) gates(p);

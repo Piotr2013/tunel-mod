@@ -222,4 +222,69 @@ public final class DrogiTests {
             h.assertTrue(((TollBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(post))).bank() == 0 && van.tolls == 0, "furgonetka zaplacila");
         });
     }
+
+    private static VaultBlockEntity vault(GameTestHelper h, BlockPos at, int cash) {
+        h.setBlock(at, Drogi.VAULT.get());
+        VaultBlockEntity v = (VaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(at));
+        v.add(cash);
+        return v;
+    }
+
+    private static long jailed(GameTestHelper h) {
+        return h.getLevel().getEntitiesOfClass(Staff.class, new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(12, 2, 12))).inflate(14), s -> s.role() == Staff.Role.JAILED).size();
+    }
+
+    /** Caly napad: czarne auto, rabunek, poscig, cela i zwrot pieniedzy. */
+    @GameTest(template = EMPTY, batch = "napad", timeoutTicks = 4000)
+    public static void zlodziejeTrafiajaDoCeli(GameTestHelper h) {
+        road(h);
+        VaultBlockEntity v = vault(h, new BlockPos(16, 2, 20), 400);
+        h.setBlock(new BlockPos(3, 2, 14), Drogi.STATION.get());
+        Vehicle car = Robbery.start(h.getLevel(), v.getBlockPos(), h.absolutePos(new BlockPos(3, 2, 4)), null);
+        h.assertTrue(Robbery.black(car) && car.getPassengers().size() == 2, "zle auto zlodziei");
+        boolean[] stolen = {false};
+        h.succeedWhen(() -> {
+            if (!stolen[0] && car.cash == 400 && v.cash == 0 && car.heist == 4) {
+                stolen[0] = true;
+                Vehicle police = vehicle(h, Kind.POLICE, new BlockPos(5, 2, 4), -90);
+                police.hire(h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 9)));
+            }
+            h.assertTrue(stolen[0] && v.cash == 400 && jailed(h) == 2, "etap " + car.heist + ", w aucie " + car.cash + ", skarbiec " + v.cash + ", w celi " + jailed(h));
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "ochrona", timeoutTicks = 600)
+    public static void ochronaLapieZlodzieja(GameTestHelper h) {
+        road(h);
+        VaultBlockEntity v = vault(h, new BlockPos(8, 2, 12), 100);
+        h.setBlock(new BlockPos(3, 2, 18), Drogi.STATION.get());
+        Staff guard = Staff.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 13)), v.getBlockPos());
+        h.assertTrue(guard.role() == Staff.Role.GUARD && Robbery.armed(guard), "ochroniarz bez broni");
+        Staff thief = Drogi.STAFF.get().create(h.getLevel());
+        thief.moveTo(h.absolutePos(new BlockPos(12, 2, 13)).getBottomCenter());
+        thief.become(Staff.Role.THIEF, v.getBlockPos());
+        h.getLevel().addFreshEntity(thief);
+        h.succeedWhen(() -> h.assertTrue(thief.role() == Staff.Role.JAILED && guard.isAlive(), "zlodziej ma " + thief.getHealth()));
+    }
+
+    @GameTest(template = EMPTY, batch = "gracz", timeoutTicks = 500)
+    public static void graczNapadaNaBank(GameTestHelper h) {
+        road(h);
+        VaultBlockEntity v = vault(h, new BlockPos(8, 2, 12), 300);
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.setPos(h.absolutePos(new BlockPos(8, 2, 14)).getBottomCenter());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Drogi.GUN.get()));
+        v.startRobbery(p);
+        h.assertTrue(v.robber == null && v.alarm == 0, "napad bez czarnego auta");
+        Vehicle car = vehicle(h, Kind.CAR, new BlockPos(12, 2, 4), 0);
+        car.setColor(Robbery.BLACK);
+        v.startRobbery(p);
+        h.assertTrue(v.robber == p && v.alarm > 0, "napad nie ruszyl");
+        h.succeedWhen(() -> {
+            h.assertTrue(Money.count(p.getInventory()) == 300 && v.cash == 0 && car.loot == 300 && car.wanted > 0, "lup " + Money.count(p.getInventory()));
+            car.crime = "napad";
+            Robbery.punish(car, p);
+            h.assertTrue(Money.count(p.getInventory()) == 0 && v.cash == 300, "policja nie zabrala lupu");
+        });
+    }
 }

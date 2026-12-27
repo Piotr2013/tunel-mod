@@ -17,6 +17,9 @@ final class StaffRenderer extends MobRenderer<Staff, VillagerModel<Staff>> {
     private static final ResourceLocation BASE = villager("villager");
     private static final ResourceLocation PLAINS = villager("type/plains");
     private static final ResourceLocation CLERK = villager("profession/librarian");
+    private static final ResourceLocation GUARD = villager("profession/armorer");
+    private static final ResourceLocation THIEF = villager("profession/weaponsmith");
+    private static final ResourceLocation JAILED = villager("profession/nitwit");
     private static final ResourceLocation PRINTER = villager("profession/cartographer");
 
     StaffRenderer(EntityRendererProvider.Context c) {
@@ -49,7 +52,13 @@ final class StaffRenderer extends MobRenderer<Staff, VillagerModel<Staff>> {
                            float partial, float age, float yaw, float pitch) {
             if (w.isInvisible()) return;
             renderColoredCutoutModel(getParentModel(), PLAINS, pose, buf, light, w, -1);
-            renderColoredCutoutModel(getParentModel(), w.role() == Staff.Role.PRINTER ? PRINTER : CLERK, pose, buf, light, w, -1);
+            renderColoredCutoutModel(getParentModel(), switch (w.role()) {
+                case CLERK -> CLERK;
+                case PRINTER -> PRINTER;
+                case GUARD -> GUARD;
+                case THIEF -> THIEF;
+                case JAILED -> JAILED;
+            }, pose, buf, light, w, -1);
         }
     }
 }

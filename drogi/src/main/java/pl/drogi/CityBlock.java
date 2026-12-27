@@ -1,7 +1,6 @@
 package pl.drogi;
 
 import com.mojang.serialization.MapCodec;
-import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,7 +24,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** Miejsca pracy w miescie: okienko bankowe, skarbiec i prasa w fabryce pieniedzy. */
 public class CityBlock extends BaseEntityBlock {
-    public enum Kind { COUNTER, VAULT, PRESS }
+    public enum Kind { COUNTER, VAULT, PRESS, STATION }
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     final Kind kind;
@@ -67,6 +66,7 @@ public class CityBlock extends BaseEntityBlock {
         return switch (kind) {
             case COUNTER -> null;
             case VAULT -> new VaultBlockEntity(p, s);
+            case STATION -> new StationBlockEntity(p, s);
             case PRESS -> new PressBlockEntity(p, s);
         };
     }
@@ -74,7 +74,10 @@ public class CityBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState s, BlockEntityType<T> type) {
-        return level.isClientSide || kind != Kind.PRESS ? null : (l, p, st, be) -> ((PressBlockEntity) be).serverTick();
+        return level.isClientSide || kind == Kind.STATION ? null : (l, p, st, be) -> {
+            if (be instanceof PressBlockEntity press) press.serverTick();
+            else if (be instanceof VaultBlockEntity vault) vault.serverTick();
+        };
     }
 
     @Override
@@ -82,7 +85,12 @@ public class CityBlock extends BaseEntityBlock {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         switch (kind) {
             case COUNTER -> Bank.open(level, pos, p);
-            case VAULT -> Drogi.say(p, "Skarbiec: §6" + ((VaultBlockEntity) level.getBlockEntity(pos)).cash + " zł§f. Wypłaty tylko w okienku.");
+            case STATION -> Drogi.say(p, "§9Komisariat. §fAresztowanych: " + level.getEntitiesOfClass(Staff.class, new net.minecraft.world.phys.AABB(pos).inflate(16), x -> x.role() == Staff.Role.JAILED).size() + ".");
+            case VAULT -> {
+                VaultBlockEntity v = (VaultBlockEntity) level.getBlockEntity(pos);
+                if (Robbery.armed(p)) v.startRobbery(p);
+                else Drogi.say(p, "Skarbiec: §6" + v.cash + " zł§f. Wypłaty tylko w okienku." + (Staff.works(level, pos) ? "" : " §eBrak ochrony, zatrudnij ją umową o pracę."));
+            }
             case PRESS -> p.openMenu((PressBlockEntity) level.getBlockEntity(pos));
         }
         if (kind == Kind.PRESS) ((PressBlockEntity) level.getBlockEntity(pos)).describe(p);
@@ -97,7 +105,7 @@ public class CityBlock extends BaseEntityBlock {
     @Override
     protected void onRemove(BlockState s, Level level, BlockPos pos, BlockState now, boolean moved) {
         if (!s.is(now.getBlock()) && level.getBlockEntity(pos) instanceof VaultBlockEntity v) {
-            List.copyOf(Money.stacks(v.cash)).forEach(x -> popResource(level, pos, x));
+            BankData.get(level).store(v.cash); // rozbicie skarbca nic nie daje, pieniadze czekaja na nowy
         }
         Containers.dropContentsOnDestroy(s, now, level, pos);
         super.onRemove(s, level, pos, now, moved);

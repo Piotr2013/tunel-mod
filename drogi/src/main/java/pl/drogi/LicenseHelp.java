@@ -29,4 +29,11 @@ public final class LicenseHelp {
     public static int money(net.minecraft.world.entity.player.Player p) {
         return Money.count(p.getInventory());
     }
+
+    public static void jailed(ServerLevel l, BlockPos post, BlockPos at) {
+        Staff s = Drogi.STAFF.get().create(l);
+        s.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
+        s.become(Staff.Role.JAILED, post);
+        l.addFreshEntity(s);
+    }
 }
