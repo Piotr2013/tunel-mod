@@ -57,9 +57,9 @@ public final class Fotki {
         if (t == 300) shot("1-wioska");
         if (t == 310) server((l, p) -> { hold(p, new ItemStack(Wioska.WAND.get())); p.teleportTo(l, 4.5, G + 3, -7.5, -30, 12); });
         if (t == 380) shot("2-znaczniki");
-        if (t == 390) server((l, p) -> { hold(p, new ItemStack(Wioska.PLAN_SMALL.get())); p.teleportTo(l, -20.5, G + 2.5, -3.5, 0, 25); });
+        if (t == 390) server((l, p) -> { hold(p, new ItemStack(Wioska.PLAN_SMALL.get())); p.teleportTo(l, -20.5, G + 1, -6.5, 0, 24); });
         if (t == 450) shot("3-podglad");
-        if (t == 460) server((l, p) -> { hold(p, ItemStack.EMPTY); p.teleportTo(l, 23.5, G + 1, 0.5, 0, 25); });
+        if (t == 460) server((l, p) -> { hold(p, ItemStack.EMPTY); p.teleportTo(l, 23.6, G + 1.6, 7.6, 180, 20); });
         if (t == 520) shot("4-skrzynki-i-pracownicy");
         if (t == 530) server((l, p) -> { l.setDayTime(14000); p.teleportTo(l, 0.5, G + 1, 1.6, 0, 20); });
         if (t == 1100) shot("5-noc-w-domu");
