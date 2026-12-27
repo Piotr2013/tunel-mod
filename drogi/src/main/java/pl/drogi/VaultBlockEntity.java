@@ -8,7 +8,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class VaultBlockEntity extends BlockEntity {
     static final int START = 500;
-    int cash = START;
+    int cash;
 
     public VaultBlockEntity(BlockPos p, BlockState s) {
         super(Drogi.VAULT_BE.get(), p, s);

@@ -103,7 +103,7 @@ public final class Fotki {
         place(l, 19, 1, -6, Drogi.PRESS.get().defaultBlockState());
         place(l, 21, 1, -6, Drogi.COUNTER.get().defaultBlockState());
         place(l, 23, 1, -6, Drogi.VAULT.get().defaultBlockState());
-        spawn(l, Kind.VAN, 25.8, -3, 150).setColor(0x2B3A4A);
+        spawn(l, Kind.VAN, 26, -3, 100).setColor(0x2B3A4A);
         LicenseHelp.staff(l, new BlockPos(19, G + 1, -6), new BlockPos(18, G + 1, -7));
         LicenseHelp.staff(l, new BlockPos(21, G + 1, -6), new BlockPos(21, G + 1, -5));
         gate(l, new BlockPos(3, G + 1, 2), Drogi.BARRIER.get());

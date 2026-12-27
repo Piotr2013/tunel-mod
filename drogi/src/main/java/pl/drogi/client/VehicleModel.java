@@ -81,7 +81,7 @@ final class VehicleModel {
         PartDefinition r = m.getRoot();
         part(r, "body", box(-16, 6, -30, 32, 12, 60), box(-16, 18, -30, 32, 18, 36), box(-15, 34, 6, 30, 2, 18),
                 box(-15, 18, 22, 2, 16, 2), box(13, 18, 22, 2, 16, 2));
-        part(r, "glass", box(-14, 18, 6, 28, 16, 17));
+        part(r, "glass", box(-14, 18, 6.5F, 28, 15.5F, 16.5F));
         part(r, "dark", box(-16.5F, 5, 28, 33, 4, 3), box(-16.5F, 5, -31, 33, 4, 3), box(-14, 20, -30.6F, 28, 13, 1));
         part(r, "front", box(-14, 12, 29.5F, 6, 3, 1), box(8, 12, 29.5F, 6, 3, 1));
         part(r, "rear", box(-15, 12, -30.7F, 4, 4, 1), box(11, 12, -30.7F, 4, 4, 1));

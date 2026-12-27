@@ -90,6 +90,11 @@ public class CityBlock extends BaseEntityBlock {
     }
 
     @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState s, @Nullable net.minecraft.world.entity.LivingEntity by, net.minecraft.world.item.ItemStack stack) {
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof VaultBlockEntity v) v.add(BankData.get(level).firstVault());
+    }
+
+    @Override
     protected void onRemove(BlockState s, Level level, BlockPos pos, BlockState now, boolean moved) {
         if (!s.is(now.getBlock()) && level.getBlockEntity(pos) instanceof VaultBlockEntity v) {
             List.copyOf(Money.stacks(v.cash)).forEach(x -> popResource(level, pos, x));

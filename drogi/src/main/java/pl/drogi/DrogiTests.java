@@ -178,6 +178,10 @@ public final class DrogiTests {
         h.setBlock(counter, Drogi.COUNTER.get());
         h.setBlock(vault, Drogi.VAULT.get());
         VaultBlockEntity v = (VaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(vault));
+        BankData bd = BankData.get(h.getLevel());
+        int first = bd.firstVault();
+        h.assertTrue(first == 500 && bd.firstVault() == 0 && v.cash == 0, "zapas startowy " + first);
+        v.add(first);
         h.assertTrue(Bank.vault(h.getLevel(), h.absolutePos(counter)) == v && v.cash == VaultBlockEntity.START, "okienko nie widzi skarbca");
         var villager = h.spawn(EntityType.VILLAGER, new BlockPos(11, 2, 12));
         h.assertTrue(!Staff.works(h.getLevel(), h.absolutePos(counter)), "dziala bez kasjera");
@@ -214,7 +218,7 @@ public final class DrogiTests {
         van.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 9)));
         VaultBlockEntity v = (VaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(vault));
         h.succeedWhen(() -> {
-            h.assertTrue(v.cash == VaultBlockEntity.START + 100, "skarbiec " + v.cash + ", fabryka " + f.printed + ", furgonetka " + van.cash + ", " + van.status());
+            h.assertTrue(v.cash == 100, "skarbiec " + v.cash + ", fabryka " + f.printed + ", furgonetka " + van.cash + ", " + van.status());
             h.assertTrue(((TollBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(post))).bank() == 0 && van.tolls == 0, "furgonetka zaplacila");
         });
     }
