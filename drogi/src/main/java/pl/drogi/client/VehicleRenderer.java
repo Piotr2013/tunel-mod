@@ -56,7 +56,8 @@ final class VehicleRenderer extends EntityRenderer<Vehicle> {
             draw("sirenL", pose, solid, on && left ? LightTexture.FULL_BRIGHT : light, on && left ? 0xFF3030 : 0x701818);
             draw("sirenR", pose, solid, on && !left ? LightTexture.FULL_BRIGHT : light, on && !left ? 0x4080FF : 0x182870);
         }
-        root.getChild("glass").render(pose, buf.getBuffer(RenderType.entityTranslucent(PAINT)), light, OverlayTexture.NO_OVERLAY, 0x50A8D0E8);
+        // szyba bez zapisu glebi, zeby nie zaslaniala kierowcy
+        root.getChild("glass").render(pose, buf.getBuffer(RenderType.entityTranslucentEmissive(PAINT)), light, OverlayTexture.NO_OVERLAY, 0x409CC4DC);
         pose.popPose();
         super.render(v, yaw, partial, pose, buf, light);
     }

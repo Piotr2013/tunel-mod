@@ -48,7 +48,7 @@ public final class Fotki {
         t++;
         if (t == 40) server(this::scene);
         if (t == 160) shot("1-droga");
-        if (t == 165) server((l, p) -> p.teleportTo(l, 4.5, G + 2.6, -14.5, 28, 12));
+        if (t == 165) server((l, p) -> p.teleportTo(l, -4.5, G + 1.2, -11.5, -40, 0));
         if (t == 215) shot("2-pojazdy");
         if (t == 220) server((l, p) -> p.teleportTo(l, 12.5, G + 2.5, 8.5, 0, 8));
         if (t == 270) shot("3-garaz");
