@@ -1,0 +1,25 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  {
+   "item": "drogi:asfalt"
+  },
+  {
+   "item": "drogi:asfalt"
+  },
+  {
+   "item": "drogi:asfalt"
+  },
+  {
+   "item": "drogi:asfalt"
+  },
+  {
+   "item": "minecraft:white_dye"
+  }
+ ],
+ "result": {
+  "id": "drogi:asfalt_linia",
+  "count": 4
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "E",
+  "S"
+ ],
+ "key": {
+  "E": {
+   "item": "minecraft:emerald"
+  },
+  "S": {
+   "item": "drogi:szlaban"
+  }
+ },
+ "result": {
+  "id": "drogi:bramka",
+  "count": 1
+ }
+}

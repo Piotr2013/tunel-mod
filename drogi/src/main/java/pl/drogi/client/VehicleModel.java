@@ -1,0 +1,78 @@
+package pl.drogi.client;
+
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.resources.ResourceLocation;
+import pl.drogi.Drogi;
+
+/** Klocki pojazdow w pikselach: y w gore, przod w strone +z. Kolory nadaje VehicleRenderer. */
+final class VehicleModel {
+    static final ModelLayerLocation CAR = layer("auto");
+    static final ModelLayerLocation TRUCK = layer("ciezarowka");
+
+    private static ModelLayerLocation layer(String n) {
+        return new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Drogi.ID, n), "main");
+    }
+
+    private static void part(PartDefinition root, String name, float[]... boxes) {
+        CubeListBuilder b = CubeListBuilder.create();
+        for (float[] c : boxes) b.texOffs(0, 0).addBox(c[0], c[1], c[2], c[3], c[4], c[5]);
+        root.addOrReplaceChild(name, b, PartPose.ZERO);
+    }
+
+    private static float[] box(float x, float y, float z, float w, float h, float d) {
+        return new float[] {x, y, z, w, h, d};
+    }
+
+    private static void wheels(PartDefinition root, float x, float r, float... zs) {
+        for (int i = 0; i < 6; i++) {
+            CubeListBuilder b = CubeListBuilder.create();
+            float z = 0;
+            if (i < zs.length * 2) {
+                z = zs[i / 2];
+                b.texOffs(0, 0).addBox(-2.5F, -r, -r * 0.6F, 5, r * 2, r * 1.2F).texOffs(0, 0).addBox(-2.4F, -r * 0.6F, -r, 4.8F, r * 1.2F, r * 2);
+            }
+            root.addOrReplaceChild("wheel" + i, b, PartPose.offset(i % 2 == 0 ? x : -x, r, z));
+        }
+    }
+
+    static LayerDefinition car() {
+        MeshDefinition m = new MeshDefinition();
+        PartDefinition r = m.getRoot();
+        part(r, "body", box(-15, 5, -25, 30, 5, 50), box(-15, 10, 13, 30, 5, 12), box(-15, 10, -25, 30, 6, 10), box(-15, 10, -15, 2, 6, 28), box(13, 10, -15, 2, 6, 28),
+                box(-14, 28, -14, 28, 2, 25), box(-14, 16, -15, 2, 12, 2), box(12, 16, -15, 2, 12, 2), box(-14, 15, 11, 2, 13, 2), box(12, 15, 11, 2, 13, 2));
+        part(r, "glass", box(-13, 16, -14, 26, 12, 25));
+        part(r, "dark", box(-15.5F, 4, 23, 31, 4, 3), box(-15.5F, 4, -26, 31, 4, 3), box(-12, 10, -13, 24, 1, 24));
+        part(r, "front", box(-14, 10, 24.5F, 6, 3, 1), box(8, 10, 24.5F, 6, 3, 1));
+        part(r, "rear", box(-14, 11, -25.5F, 5, 3, 1), box(9, 11, -25.5F, 5, 3, 1));
+        part(r, "stripe", box(-15.2F, 9, -20, 30.4F, 3, 38));
+        part(r, "sirenL", box(1, 30, -4, 8, 3, 4));
+        part(r, "sirenR", box(-9, 30, -4, 8, 3, 4));
+        part(r, "cargo");
+        wheels(r, 13.5F, 5, 16, -16);
+        return LayerDefinition.create(m, 64, 64);
+    }
+
+    static LayerDefinition truck() {
+        MeshDefinition m = new MeshDefinition();
+        PartDefinition r = m.getRoot();
+        part(r, "body", box(-18, 10, 14, 36, 13, 24), box(-17, 42, 15, 34, 3, 21), box(-17, 23, 14, 34, 19, 3),
+                box(-17, 23, 34, 2, 19, 2), box(15, 23, 34, 2, 19, 2));
+        part(r, "glass", box(-16, 23, 17, 32, 19, 18));
+        part(r, "dark", box(-13, 7, -52, 26, 5, 88), box(-18.5F, 6, 36, 37, 5, 3), box(-18, 6, -54, 36, 4, 2));
+        part(r, "front", box(-16, 13, 37.5F, 6, 4, 1), box(10, 13, 37.5F, 6, 4, 1));
+        part(r, "rear", box(-16, 12, -54.5F, 5, 3, 1), box(11, 12, -54.5F, 5, 3, 1));
+        part(r, "stripe");
+        part(r, "sirenL");
+        part(r, "sirenR");
+        part(r, "cargo", box(-19, 12, -53, 38, 38, 64));
+        wheels(r, 16, 7, 26, -26, -42);
+        return LayerDefinition.create(m, 64, 64);
+    }
+
+    private VehicleModel() {}
+}

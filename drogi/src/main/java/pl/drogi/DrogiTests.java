@@ -1,0 +1,114 @@
+package pl.drogi;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(Drogi.ID)
+@PrefixGameTestTemplate(false)
+public final class DrogiTests {
+    private static final String EMPTY = "pusty";
+
+    /** Droga w ksztalcie L, szeroka na 5. */
+    private static void road(GameTestHelper h) {
+        for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) {
+            boolean road = z >= 2 && z <= 6 && x >= 1 && x <= 22 || x >= 18 && x <= 22 && z >= 2 && z <= 22;
+            h.setBlock(new BlockPos(x, 1, z), road ? Drogi.ASPHALT.get() : Blocks.GRASS_BLOCK);
+        }
+    }
+
+    private static Vehicle vehicle(GameTestHelper h, Kind k, BlockPos at, float yaw) {
+        Vehicle v = h.spawn(k.type(), at);
+        v.setYRot(yaw);
+        return v;
+    }
+
+    @GameTest(template = EMPTY, batch = "dostawa", timeoutTicks = 1500)
+    public static void ciezarowkaWozi(GameTestHelper h) {
+        road(h);
+        BlockPos a = new BlockPos(2, 2, 7), b = new BlockPos(17, 2, 21), post = new BlockPos(10, 2, 1);
+        h.setBlock(a, Drogi.STOP.get());
+        h.setBlock(a.south(), Blocks.CHEST);
+        h.setBlock(b, Drogi.STOP.get().defaultBlockState().setValue(StopBlock.UNLOAD, true));
+        h.setBlock(b.west(), Blocks.CHEST);
+        h.setBlock(post, Drogi.BARRIER.get().defaultBlockState().setValue(GatePostBlock.FACING, Direction.SOUTH));
+        GatePostBlock.growArm(h.getLevel(), h.absolutePos(post), h.getBlockState(post));
+        h.assertBlockPresent(Drogi.ARM.get(), new BlockPos(10, 2, 6));
+        for (int y = 2; y <= 4; y++) for (int x = 18; x <= 22; x++) h.setBlock(new BlockPos(x, y, 13), Drogi.GARAGE_DOOR.get());
+        ((Container) h.getLevel().getBlockEntity(h.absolutePos(a.south()))).setItem(0, new ItemStack(Items.IRON_INGOT, 10));
+        Vehicle v = vehicle(h, Kind.TRUCK, new BlockPos(6, 2, 4), -90);
+        v.route.add(h.absolutePos(a));
+        v.route.add(h.absolutePos(b));
+        h.assertTrue(v.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 9))), "kierowca nie wsiadl");
+        h.succeedWhen(() -> {
+            int n = ((Container) h.getLevel().getBlockEntity(h.absolutePos(b.west()))).countItem(Items.IRON_INGOT);
+            h.assertTrue(n == 10, "dowieziono " + n + ", w bagazniku " + v.trunk.countItem(Items.IRON_INGOT) + ", stoi na " + h.relativePos(v.blockPosition()) + ", przystanek " + v.stop);
+            h.assertTrue(!h.getBlockState(post).getValue(GatePostBlock.OPEN), "szlaban sie nie zamknal");
+            h.assertTrue(!h.getBlockState(new BlockPos(20, 3, 13)).getValue(GarageDoorBlock.OPEN), "brama sie nie zamknela");
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "bramka")
+    public static void bramkaPobieraOplate(GameTestHelper h) {
+        road(h);
+        BlockPos post = new BlockPos(10, 2, 1);
+        h.setBlock(post, Drogi.TOLL.get().defaultBlockState().setValue(GatePostBlock.FACING, Direction.SOUTH));
+        BlockPos abs = h.absolutePos(post);
+        GatePostBlock.growArm(h.getLevel(), abs, h.getBlockState(post));
+        TollBlockEntity be = (TollBlockEntity) h.getLevel().getBlockEntity(abs);
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        h.assertTrue(!GatePostBlock.pay(h.getLevel(), abs, be, p), "wpuscilo bez pieniedzy");
+        p.getInventory().add(new ItemStack(Items.EMERALD, 3));
+        h.assertTrue(GatePostBlock.pay(h.getLevel(), abs, be, p), "nie przyjelo zaplaty");
+        h.assertTrue(p.getInventory().countItem(Items.EMERALD) == 2 && be.bank() == 1, "zla kwota");
+        h.assertTrue(h.getBlockState(new BlockPos(10, 2, 4)).getValue(GateArmBlock.OPEN), "ramie sie nie podnioslo");
+        h.setBlock(post, Blocks.AIR);
+        h.assertBlockNotPresent(Drogi.ARM.get(), new BlockPos(10, 2, 6));
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "policja", timeoutTicks = 800)
+    public static void policjaDojezdzaIDajeMandat(GameTestHelper h) {
+        road(h);
+        Vehicle car = vehicle(h, Kind.CAR, new BlockPos(20, 2, 20), 0);
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.setPos(car.position());
+        p.getInventory().add(new ItemStack(Items.EMERALD, 8));
+        h.assertTrue(p.startRiding(car, true), "gracz nie wsiadl");
+        Police.report(car, "test");
+        Vehicle police = vehicle(h, Kind.POLICE, new BlockPos(3, 2, 4), -90);
+        police.hire(h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 9)));
+        h.succeedWhen(() -> h.assertTrue(p.getInventory().countItem(Items.EMERALD) == 3 && car.wanted == 0,
+                "szmaragdow " + p.getInventory().countItem(Items.EMERALD) + ", radiowoz na " + h.relativePos(police.blockPosition())));
+    }
+
+    @GameTest(template = EMPTY, batch = "rozne")
+    public static void walecZnakIZapis(GameTestHelper h) {
+        for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
+        BlockPos from = h.absolutePos(new BlockPos(10, 1, 5));
+        var plan = RollerItem.plan(h.getLevel(), from, Direction.SOUTH);
+        h.assertTrue(plan.size() == 40, "blokow drogi: " + plan.size());
+        h.setBlock(new BlockPos(8, 2, 8), Drogi.SIGN.get().defaultBlockState().setValue(LimitSignBlock.LIMIT, 3));
+        h.assertTrue(LimitSignBlock.limitAt(h.getLevel(), from) == 90, "znak nie dziala");
+        Vehicle v = vehicle(h, Kind.TRUCK, new BlockPos(5, 2, 15), 0);
+        v.setColor(0x123456);
+        v.trunk.setItem(53, new ItemStack(Items.DIAMOND, 7));
+        v.route.add(from);
+        CompoundTag t = v.saveWithoutId(new CompoundTag());
+        Vehicle copy = Kind.TRUCK.type().create(h.getLevel());
+        copy.load(t);
+        h.assertTrue(copy.color() == 0x123456 && copy.trunk.getItem(53).getCount() == 7 && copy.route.equals(v.route), "zapis gubi dane");
+        h.succeed();
+    }
+}

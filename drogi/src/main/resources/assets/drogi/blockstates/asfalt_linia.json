@@ -1,0 +1,11 @@
+{
+ "variants": {
+  "axis=z": {
+   "model": "drogi:block/asfalt_linia"
+  },
+  "axis=x": {
+   "model": "drogi:block/asfalt_linia",
+   "y": 90
+  }
+ }
+}

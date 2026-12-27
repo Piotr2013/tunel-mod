@@ -1,0 +1,12 @@
+{
+ "values": [
+  "drogi:asfalt",
+  "drogi:asfalt_linia",
+  "drogi:szlaban",
+  "drogi:bramka",
+  "drogi:brama_garazowa",
+  "drogi:znak_predkosci",
+  "drogi:przystanek",
+  "drogi:ramie"
+ ]
+}

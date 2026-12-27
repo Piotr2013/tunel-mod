@@ -1,0 +1,28 @@
+package pl.drogi.client;
+
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import pl.drogi.Drogi;
+import pl.drogi.Kind;
+
+@Mod(value = Drogi.ID, dist = Dist.CLIENT)
+public final class DrogiClient {
+    public DrogiClient(IEventBus modBus) {
+        modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
+            for (Kind k : Kind.values()) e.registerEntityRenderer(k.type(), c -> new VehicleRenderer(c, k));
+        });
+        modBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> {
+            e.registerLayerDefinition(VehicleModel.CAR, VehicleModel::car);
+            e.registerLayerDefinition(VehicleModel.TRUCK, VehicleModel::truck);
+        });
+        if (Boolean.getBoolean("drogi.fotki")) { // tylko przy budowaniu na GitHubie
+            try {
+                Class.forName("pl.drogi.client.Fotki").getConstructor().newInstance();
+            } catch (ReflectiveOperationException ex) {
+                throw new IllegalStateException(ex);
+            }
+        }
+    }
+}

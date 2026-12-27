@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "CGG",
+  "IRI",
+  "LLL"
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:chest"
+  },
+  "G": {
+   "item": "minecraft:glass"
+  },
+  "I": {
+   "item": "minecraft:iron_block"
+  },
+  "R": {
+   "item": "minecraft:redstone_block"
+  },
+  "L": {
+   "item": "minecraft:leather"
+  }
+ },
+ "result": {
+  "id": "drogi:ciezarowka",
+  "count": 1
+ }
+}

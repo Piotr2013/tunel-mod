@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "drogi:block/asfalt_linia",
+  "bottom": "drogi:block/asfalt",
+  "side": "drogi:block/asfalt"
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "variants": {
+  "facing=north,limit=0": {
+   "model": "drogi:block/znak_30",
+   "y": 0
+  },
+  "facing=north,limit=1": {
+   "model": "drogi:block/znak_50",
+   "y": 0
+  },
+  "facing=north,limit=2": {
+   "model": "drogi:block/znak_70",
+   "y": 0
+  },
+  "facing=north,limit=3": {
+   "model": "drogi:block/znak_90",
+   "y": 0
+  },
+  "facing=east,limit=0": {
+   "model": "drogi:block/znak_30",
+   "y": 90
+  },
+  "facing=east,limit=1": {
+   "model": "drogi:block/znak_50",
+   "y": 90
+  },
+  "facing=east,limit=2": {
+   "model": "drogi:block/znak_70",
+   "y": 90
+  },
+  "facing=east,limit=3": {
+   "model": "drogi:block/znak_90",
+   "y": 90
+  },
+  "facing=south,limit=0": {
+   "model": "drogi:block/znak_30",
+   "y": 180
+  },
+  "facing=south,limit=1": {
+   "model": "drogi:block/znak_50",
+   "y": 180
+  },
+  "facing=south,limit=2": {
+   "model": "drogi:block/znak_70",
+   "y": 180
+  },
+  "facing=south,limit=3": {
+   "model": "drogi:block/znak_90",
+   "y": 180
+  },
+  "facing=west,limit=0": {
+   "model": "drogi:block/znak_30",
+   "y": 270
+  },
+  "facing=west,limit=1": {
+   "model": "drogi:block/znak_50",
+   "y": 270
+  },
+  "facing=west,limit=2": {
+   "model": "drogi:block/znak_70",
+   "y": 270
+  },
+  "facing=west,limit=3": {
+   "model": "drogi:block/znak_90",
+   "y": 270
+  }
+ }
+}

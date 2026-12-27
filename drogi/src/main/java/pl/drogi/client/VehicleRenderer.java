@@ -1,0 +1,67 @@
+package pl.drogi.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import pl.drogi.Drogi;
+import pl.drogi.Kind;
+import pl.drogi.Vehicle;
+
+final class VehicleRenderer extends EntityRenderer<Vehicle> {
+    private static final ResourceLocation PAINT = ResourceLocation.fromNamespaceAndPath(Drogi.ID, "textures/entity/lakier.png");
+    private final ModelPart root;
+    private final Kind kind;
+
+    VehicleRenderer(EntityRendererProvider.Context c, Kind kind) {
+        super(c);
+        this.kind = kind;
+        root = c.bakeLayer(kind == Kind.TRUCK ? VehicleModel.TRUCK : VehicleModel.CAR);
+        shadowRadius = kind == Kind.TRUCK ? 1.6F : 1.2F;
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(Vehicle v) {
+        return PAINT;
+    }
+
+    @Override
+    public void render(Vehicle v, float yaw, float partial, PoseStack pose, MultiBufferSource buf, int light) {
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(-yaw));
+        if (v.getHurtTime() > 0) pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(v.getHurtTime()) * 2));
+        VertexConsumer solid = buf.getBuffer(RenderType.entityCutoutNoCull(PAINT));
+        boolean police = kind == Kind.POLICE;
+        draw("body", pose, solid, light, police ? 0xF2F2F2 : v.color());
+        draw("dark", pose, solid, light, 0x26262A);
+        draw("cargo", pose, solid, light, 0xE4E4E0);
+        draw("front", pose, solid, LightTexture.FULL_BRIGHT, 0xFFF6C8);
+        draw("rear", pose, solid, light, 0xD02020);
+        for (int i = 0; i < 6; i++) {
+            ModelPart w = root.getChild("wheel" + i);
+            w.xRot = v.wheels / (kind == Kind.TRUCK ? 0.44F : 0.31F);
+            draw("wheel" + i, pose, solid, light, 0x1A1A1C);
+        }
+        if (police) {
+            draw("stripe", pose, solid, light, 0x1E50C8);
+            boolean on = v.siren(), left = v.tickCount / 5 % 2 == 0;
+            draw("sirenL", pose, solid, on && left ? LightTexture.FULL_BRIGHT : light, on && left ? 0xFF3030 : 0x701818);
+            draw("sirenR", pose, solid, on && !left ? LightTexture.FULL_BRIGHT : light, on && !left ? 0x4080FF : 0x182870);
+        }
+        root.getChild("glass").render(pose, buf.getBuffer(RenderType.entityTranslucent(PAINT)), light, OverlayTexture.NO_OVERLAY, 0x50A8D0E8);
+        pose.popPose();
+        super.render(v, yaw, partial, pose, buf, light);
+    }
+
+    private void draw(String part, PoseStack pose, VertexConsumer out, int light, int rgb) {
+        root.getChild(part).render(pose, out, light, OverlayTexture.NO_OVERLAY, 0xFF000000 | rgb);
+    }
+}

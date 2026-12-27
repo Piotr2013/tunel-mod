@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "PE"
+ ],
+ "key": {
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "E": {
+   "item": "minecraft:emerald"
+  }
+ },
+ "result": {
+  "id": "drogi:prawo_jazdy",
+  "count": 1
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "rozladunek=false": {
+   "model": "drogi:block/przystanek_zaladunek"
+  },
+  "rozladunek=true": {
+   "model": "drogi:block/przystanek_rozladunek"
+  }
+ }
+}

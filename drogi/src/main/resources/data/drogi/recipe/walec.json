@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " S",
+  "IA"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "I": {
+   "item": "minecraft:iron_block"
+  },
+  "A": {
+   "item": "drogi:asfalt"
+  }
+ },
+ "result": {
+  "id": "drogi:walec",
+  "count": 1
+ }
+}

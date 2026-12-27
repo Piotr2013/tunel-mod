@@ -1,0 +1,332 @@
+package pl.drogi;
+
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.LongArrayTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.VehicleEntity;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.DyeItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/** Auto, ciezarowka albo radiowoz. Prowadzi gracz (u siebie) albo villager (serwer). */
+public class Vehicle extends VehicleEntity {
+    private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(Vehicle.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> SIREN = SynchedEntityData.defineId(Vehicle.class, EntityDataSerializers.BOOLEAN);
+    public static final int KMH = 72;
+
+    public final Kind kind;
+    final SimpleContainer trunk;
+    final List<BlockPos> route = new ArrayList<>();
+    int stop;
+    double speed;
+    /** Srednia predkosc zmierzona na serwerze. */
+    double measured;
+    int wanted;
+    String crime = "";
+    public float wheels;
+    private Vec3 lastPos;
+    private float turned;
+    private int lerpSteps;
+    private double lx, ly, lz, lyaw;
+    private final DriverAI ai = new DriverAI(this);
+
+    public Vehicle(EntityType<? extends Vehicle> type, Level level, Kind kind) {
+        super(type, level);
+        this.kind = kind;
+        this.trunk = new SimpleContainer(kind.slots);
+        this.blocksBuilding = true;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(COLOR, 0xC83232);
+        b.define(SIREN, false);
+    }
+
+    public int color() {
+        return entityData.get(COLOR);
+    }
+
+    public void setColor(int rgb) {
+        entityData.set(COLOR, rgb & 0xFFFFFF);
+    }
+
+    public boolean siren() {
+        return entityData.get(SIREN);
+    }
+
+    void setSiren(boolean on) {
+        entityData.set(SIREN, on);
+    }
+
+    @Override
+    protected Item getDropItem() {
+        return kind.item();
+    }
+
+    @Override
+    public float maxUpStep() {
+        return 1.0F;
+    }
+
+    @Override
+    public boolean isPickable() {
+        return !isRemoved();
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(3);
+    }
+
+    // ---- jazda ----
+
+    @Nullable
+    @Override
+    public LivingEntity getControllingPassenger() {
+        return getFirstPassenger() instanceof Player p ? p : null;
+    }
+
+    @Nullable
+    public Mob mobDriver() {
+        return getFirstPassenger() instanceof Mob m ? m : null;
+    }
+
+    Vec3 forward() {
+        float r = getYRot() * Mth.DEG_TO_RAD;
+        return new Vec3(-Mth.sin(r), 0, Mth.cos(r));
+    }
+
+    int kmh() {
+        return (int) Math.round(measured * KMH);
+    }
+
+    @Override
+    public void tick() {
+        if (getHurtTime() > 0) setHurtTime(getHurtTime() - 1);
+        if (getDamage() > 0) setDamage(getDamage() - 1);
+        super.tick();
+        Vec3 before = position();
+        float yawBefore = getYRot();
+        lerp();
+        if (isControlledByLocalInstance()) {
+            if (getControllingPassenger() instanceof Player p) steer(p);
+            else if (!level().isClientSide && mobDriver() != null) ai.tick();
+            else speed *= 0.8;
+            if (Math.abs(speed) < 0.003) speed = 0;
+            double vy = onGround() ? -0.1 : Math.max(-1.5, getDeltaMovement().y - 0.08);
+            if (isInWater()) {
+                vy = -0.05;
+                speed *= 0.8;
+            }
+            Vec3 f = forward();
+            setDeltaMovement(f.x * speed, vy, f.z * speed);
+            move(MoverType.SELF, getDeltaMovement());
+            if (horizontalCollision) speed *= 0.3;
+            resetFallDistance();
+        } else {
+            setDeltaMovement(Vec3.ZERO);
+        }
+        turned = Mth.wrapDegrees(getYRot() - yawBefore);
+        Vec3 moved = position().subtract(before);
+        wheels += (float) moved.dot(forward());
+        if (level().isClientSide) hud();
+        else serverTick();
+    }
+
+    private void steer(Player p) {
+        double max = kind.speed * (onRoad() ? 1 : 0.35);
+        if (p.zza > 0) speed = speed < 0 ? speed + 0.06 : speed + 0.022;
+        else if (p.zza < 0) speed = speed > 0 ? speed - 0.06 : Math.max(-0.22, speed - 0.015);
+        else speed *= 0.97;
+        if (speed > max) speed += (max - speed) * 0.2;
+        setYRot(getYRot() - p.xxa * 4.5F * (float) Mth.clamp(speed / 0.3, -1, 1));
+    }
+
+    boolean onRoad() {
+        BlockPos below = BlockPos.containing(getX(), getY() - 0.3, getZ());
+        return level().getBlockState(below).is(Drogi.ROAD);
+    }
+
+    private void hud() {
+        if (tickCount % 4 == 0 && isControlledByLocalInstance() && getControllingPassenger() instanceof Player p) {
+            p.displayClientMessage(Component.literal(Math.round(Math.abs(speed) * KMH) + " km/h"), true);
+        }
+    }
+
+    private void serverTick() {
+        Vec3 now = position();
+        double d = lastPos == null ? 0 : now.subtract(lastPos).horizontalDistance();
+        lastPos = now;
+        measured += (Math.min(d, 3) - measured) * 0.15;
+        if (wanted > 0 && --wanted == 0) Police.escaped(this);
+        if (getControllingPassenger() instanceof Player p) gates(p);
+        if (mobDriver() == null) setSiren(false);
+    }
+
+    /** Bramy garazowe otwieraja sie same, a platna bramke mozna (nielegalnie) staranowac. */
+    private void gates(Player p) {
+        Vec3 f = forward();
+        for (int i = 1; i <= 4; i++) {
+            BlockPos at = BlockPos.containing(getX() + f.x * i, getY() + 0.5, getZ() + f.z * i);
+            BlockState s = level().getBlockState(at);
+            if (s.getBlock() instanceof GarageDoorBlock && !s.getValue(GarageDoorBlock.OPEN)) GarageDoorBlock.openFor(level(), at, 40);
+            if (i <= 2 && measured > 0.3 && s.getBlock() instanceof GateArmBlock && !s.getValue(GateArmBlock.OPEN)) {
+                BlockPos post = GateArmBlock.post(level(), at);
+                if (post != null && level().getBlockEntity(post) instanceof TollBlockEntity be && !be.isOwner(p)) {
+                    GatePostBlock.openFor(level(), post, 40);
+                    Police.report(this, "staranowanie bramki");
+                }
+            }
+        }
+    }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps) {
+        lx = x;
+        ly = y;
+        lz = z;
+        lyaw = yaw;
+        lerpSteps = 4;
+    }
+
+    private void lerp() {
+        if (isControlledByLocalInstance()) {
+            lerpSteps = 0;
+            syncPacketPositionCodec(getX(), getY(), getZ());
+        }
+        if (lerpSteps > 0) {
+            lerpPositionAndRotationStep(lerpSteps, lx, ly, lz, lyaw, 0);
+            lerpSteps--;
+        }
+    }
+
+    // ---- pasazerowie ----
+
+    @Override
+    protected boolean canAddPassenger(Entity e) {
+        return getPassengers().size() < kind.seats;
+    }
+
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity e, EntityDimensions d, float scale) {
+        int i = Math.max(0, getPassengers().indexOf(e));
+        double side = i % 2 == 0 ? 0.42 : -0.42;
+        double front = kind == Kind.TRUCK ? 1.45 : i < 2 ? 0.15 : -0.75;
+        double up = kind == Kind.TRUCK ? 1.35 : 0.75;
+        return new Vec3(side, up, front).yRot(-getYRot() * Mth.DEG_TO_RAD);
+    }
+
+    @Override
+    protected void positionRider(Entity e, MoveFunction move) {
+        super.positionRider(e, move);
+        if (e instanceof Player) {
+            e.setYRot(e.getYRot() + turned);
+            e.setYHeadRot(e.getYHeadRot() + turned);
+        } else {
+            e.setYRot(getYRot());
+            e.setYHeadRot(getYRot());
+        }
+        if (e instanceof LivingEntity l) l.yBodyRot = getYRot();
+    }
+
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity e) {
+        Vec3 f = forward();
+        for (int side = 1; side >= -1; side -= 2) {
+            Vec3 p = position().add(f.z * 1.9 * side, 0.1, -f.x * 1.9 * side);
+            if (level().noCollision(e, e.getDimensions(e.getPose()).makeBoundingBox(p))) return p;
+        }
+        return super.getDismountLocationForPassenger(e);
+    }
+
+    @Override
+    protected void removePassenger(Entity e) {
+        super.removePassenger(e);
+        if (e instanceof Mob m) m.setNoAi(false);
+    }
+
+    boolean hire(Mob m) {
+        if (!getPassengers().isEmpty() || !m.startRiding(this, true)) return false;
+        m.setNoAi(true); // kierowca siedzi i nie probuje nigdzie isc
+        m.setPersistenceRequired();
+        return true;
+    }
+
+    @Override
+    public InteractionResult interact(Player p, InteractionHand hand) {
+        ItemStack held = p.getItemInHand(hand);
+        if (level().isClientSide) return InteractionResult.SUCCESS;
+        if (held.getItem() instanceof LicenseItem) return LicenseItem.use(held, this, p);
+        if (held.getItem() instanceof ScheduleItem) return ScheduleItem.use(held, this, p);
+        if (p.isSecondaryUseActive()) {
+            p.openMenu(new SimpleMenuProvider((id, inv, pl) -> kind.slots == 54 ? ChestMenu.sixRows(id, inv, trunk)
+                    : ChestMenu.threeRows(id, inv, trunk), getDisplayName()));
+            return InteractionResult.CONSUME;
+        }
+        if (held.getItem() instanceof DyeItem dye && kind != Kind.POLICE) {
+            setColor(dye.getDyeColor().getTextureDiffuseColor());
+            held.consume(1, p);
+            return InteractionResult.CONSUME;
+        }
+        return p.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
+    }
+
+    // ---- zapis ----
+
+    @Override
+    public void remove(RemovalReason r) {
+        if (!level().isClientSide && r.shouldDestroy()) Containers.dropContents(level(), this, trunk);
+        super.remove(r);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag t) {
+        t.putInt("kolor", color());
+        t.put("bagaznik", saveTrunk());
+        t.put("trasa", new LongArrayTag(route.stream().mapToLong(BlockPos::asLong).toArray()));
+        t.putInt("przystanek", stop);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag t) {
+        if (t.contains("kolor")) setColor(t.getInt("kolor"));
+        net.minecraft.core.NonNullList<ItemStack> items = net.minecraft.core.NonNullList.withSize(kind.slots, ItemStack.EMPTY);
+        net.minecraft.world.ContainerHelper.loadAllItems(t.getCompound("bagaznik"), items, registryAccess());
+        for (int i = 0; i < items.size(); i++) trunk.setItem(i, items.get(i));
+        route.clear();
+        if (t.contains("trasa", Tag.TAG_LONG_ARRAY)) for (long l : t.getLongArray("trasa")) route.add(BlockPos.of(l));
+        stop = t.getInt("przystanek");
+    }
+
+    private CompoundTag saveTrunk() {
+        return net.minecraft.world.ContainerHelper.saveAllItems(new CompoundTag(), trunk.getItems(), registryAccess());
+    }
+}
