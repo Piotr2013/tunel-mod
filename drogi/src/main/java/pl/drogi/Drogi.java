@@ -74,6 +74,7 @@ public final class Drogi {
             .mapToObj(v -> ITEMS.register("zl_" + v, () -> new Money(new Item.Properties(), v))).toList();
     public static final DeferredItem<ContractItem> CONTRACT = ITEMS.register("umowa", () -> new ContractItem(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<LogisticsWandItem> WAND = ITEMS.register("rozdzka", () -> new LogisticsWandItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<PayWandItem> PAY_WAND = ITEMS.register("rozdzka_wyplat", () -> new PayWandItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<PoliceBadgeItem> BADGE = ITEMS.register("odznaka", () -> new PoliceBadgeItem(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<RollerItem> ROLLER = ITEMS.register("walec", () -> new RollerItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<LicenseItem> LICENSE = ITEMS.register("prawo_jazdy", () -> new LicenseItem(new Item.Properties().stacksTo(1)));
@@ -131,6 +132,7 @@ public final class Drogi {
                 (be, none) -> (java.util.function.Function<Object, Object>) be::trade));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> Bank.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> ContractItem.click(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> PayWandItem.click(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> LicenseItem.pick(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> PoliceBadgeItem.click(e));
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> Payroll.opened(e));

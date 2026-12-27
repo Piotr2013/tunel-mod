@@ -54,5 +54,7 @@
  "item.drogi.auto_sportowe": "Sports Car",
  "item.drogi.auto_terenowe": "Off-road Car",
  "entity.drogi.auto_sportowe": "Sports Car",
- "entity.drogi.auto_terenowe": "Off-road Car"
+ "entity.drogi.auto_terenowe": "Off-road Car",
+ "item.drogi.rozdzka_wyplat": "Payday Wand",
+ "tooltip.drogi.rozdzka_wyplat": "Click a money chest, then workers"
 }

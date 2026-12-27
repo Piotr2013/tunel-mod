@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " CG",
+  " S ",
+  "S  "
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:iron_ingot"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "C": {
+   "item": "minecraft:cobblestone"
+  }
+ },
+ "result": {
+  "id": "wioska:rozdzka_kopalni",
+  "count": 1
+ }
+}

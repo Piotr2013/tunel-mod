@@ -164,7 +164,9 @@ public class Worker extends PathfinderMob {
         ItemStack stack = player.getItemInHand(hand);
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
-        if (stack.is(Wioska.WAND.get())) {
+        if (stack.is(Wioska.MINE_WAND.get())) {
+            MineWandItem.click(stack, this, player);
+        } else if (stack.is(Wioska.WAND.get())) {
             WandItem.select(stack, this, player);
         } else if (FOOD.contains(stack.getItem())) {
             stack.consume(1, player);
@@ -221,29 +223,24 @@ public class Worker extends PathfinderMob {
         if (allowed.isEmpty()) WandItem.say(p, "§7Lista jest pusta, więc kopie wszystko.");
     }
 
+    /** Zwykla rozdzka: dwa klikniecia, glebokosc 10. */
     void corner(BlockPos p, Player player) {
         if (cornerA == null || cornerB != null) {
             cornerA = p.immutable();
             cornerB = null;
-            WandItem.say(player, "§aPierwszy róg ustawiony. §fKliknij drugi, najwyżej " + WorkerGoal.MINE_SIZE + " bloków dalej.");
-            return;
-        }
-        if (Math.abs(p.getX() - cornerA.getX()) >= WorkerGoal.MINE_SIZE || Math.abs(p.getZ() - cornerA.getZ()) >= WorkerGoal.MINE_SIZE) {
-            WandItem.say(player, "§eZa daleko. Teren może mieć najwyżej " + WorkerGoal.MINE_SIZE + " na " + WorkerGoal.MINE_SIZE + " bloków.");
-            return;
-        }
-        // dwa rogi na podobnej wysokosci: kopie w dol
-        cornerB = Math.abs(p.getY() - cornerA.getY()) < 3 ? p.atY(Math.max(level().getMinBuildHeight(), Math.min(p.getY(), cornerA.getY()) - WorkerGoal.MINE_DEPTH + 1)) : p.immutable();
-        WandItem.say(player, "§aTeren gotowy! §f" + digInfo());
-        if (level() instanceof ServerLevel l) {
-            var box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(cornerA, cornerB);
-            for (int x = box.minX(); x <= box.maxX() + 1; x++) for (int z = box.minZ(); z <= box.maxZ() + 1; z++) {
-                if (x == box.minX() || x == box.maxX() + 1 || z == box.minZ() || z == box.maxZ() + 1) {
-                    l.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, x, box.maxY() + 1.3, z, 1, 0, 0, 0, 0);
-                }
-            }
-        }
+            WandItem.say(player, "§aPierwszy róg ustawiony. §fKliknij drugi. Głębokość wybierzesz różdżką kopalni.");
+        } else setMine(cornerA, MineWandItem.bottom(level(), cornerA, p, WorkerGoal.MINE_DEPTH), player);
     }
+
+    void setMine(BlockPos a, BlockPos b, @Nullable Player player) {
+        cornerA = a.immutable();
+        cornerB = b.immutable();
+        tile = 0;
+        if (player != null) WandItem.say(player, "§a" + getName().getString() + " ma nową kopalnię! §f" + digInfo());
+    }
+
+    /** Ktory kawalek 16 na 16 teraz kopie. */
+    int tile;
 
     private String digInfo() {
         if (cornerA == null || cornerB == null) return "Nie ma terenu. Wybierz go różdżką i kliknij dwa rogi.";
@@ -391,6 +388,7 @@ public class Worker extends PathfinderMob {
         put(tag, "praca", work);
         put(tag, "rog_a", cornerA);
         put(tag, "rog_b", cornerB);
+        tag.putInt("kawalek", tile);
         tag.putString("kopie", String.join(";", allowed));
         tag.put("na_sprzedaz", own.createTag(registryAccess()));
         tag.putInt("grosze", wallet);
@@ -408,6 +406,7 @@ public class Worker extends PathfinderMob {
         work = NbtUtils.readBlockPos(tag, "praca").orElse(null);
         cornerA = NbtUtils.readBlockPos(tag, "rog_a").orElse(null);
         cornerB = NbtUtils.readBlockPos(tag, "rog_b").orElse(null);
+        tile = tag.getInt("kawalek");
         allowed.clear();
         for (String k : tag.getString("kopie").split(";")) if (!k.isEmpty()) allowed.add(k);
         own.fromTag(tag.getList("na_sprzedaz", Tag.TAG_COMPOUND), registryAccess());

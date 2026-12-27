@@ -15,14 +15,18 @@ import pl.datacenter.Technician;
 /** Zwykly villager w stroju zawodu, z narzedziem w rekach. */
 final class TechnicianRenderer extends MobRenderer<Technician, VillagerModel<Technician>> {
     private static final ResourceLocation BASE = villager("villager");
-    private static final ResourceLocation PLAINS = villager("type/plains");
-    private static final ResourceLocation LOADER = villager("profession/mason");
-    private static final ResourceLocation JOB = villager("profession/librarian");
+    private static final ResourceLocation LOADER = skin("magazynier");
+    private static final ResourceLocation JOB = skin("technik");
 
     TechnicianRenderer(EntityRendererProvider.Context c) {
         super(c, new VillagerModel<>(c.bakeLayer(ModelLayers.VILLAGER)), 0.5F);
         addLayer(new Clothes(this));
         addLayer(new CrossedArmsItemLayer<>(this, c.getItemInHandRenderer()));
+    }
+
+    /** Wlasne stroje, bez grafik z gry. */
+    private static ResourceLocation skin(String name) {
+        return ResourceLocation.fromNamespaceAndPath("datacenter", "textures/entity/" + name + ".png");
     }
 
     private static ResourceLocation villager(String name) {
@@ -48,7 +52,6 @@ final class TechnicianRenderer extends MobRenderer<Technician, VillagerModel<Tec
         public void render(PoseStack pose, MultiBufferSource buf, int light, Technician w, float limbSwing, float limbAmount,
                            float partial, float age, float yaw, float pitch) {
             if (w.isInvisible()) return;
-            renderColoredCutoutModel(getParentModel(), PLAINS, pose, buf, light, w, -1);
             renderColoredCutoutModel(getParentModel(), w.loader() ? LOADER : JOB, pose, buf, light, w, -1);
         }
     }

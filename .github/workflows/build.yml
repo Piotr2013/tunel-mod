@@ -36,16 +36,23 @@ jobs:
         working-directory: datacenter
         run: sh ./gradlew runGameTestServer --stacktrace
       - name: Zrzuty ekranu z gry
-        if: contains(github.event.head_commit.message, '[foto]')
-        working-directory: datacenter
+        if: contains(github.event.head_commit.message, '[foto')
         env:
+          MSG: ${{ github.event.head_commit.message }}
+          DROGI_FOTKI: '1'
+          WIOSKA_FOTKI: '1'
           DC_FOTKI: '1'
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 > /dev/null
-          mkdir -p run && printf 'onboardAccessibility:false\npauseOnLostFocus:false\nlang:pl_pl\nrenderDistance:5\nsimulationDistance:5\ntutorialStep:none\nsoundCategory_master:0.0\n' > run/options.txt
-          timeout 600 xvfb-run -a -s "-screen 0 1280x720x24" sh ./gradlew runClient || echo "klient zakonczyl sie bledem"
-          ls run/screenshots && cd run/screenshots
+          mkdir /tmp/podglad
+          for m in wioska drogi datacenter; do
+            case "$MSG" in *"[foto"*"$m"*"]"*) ;; *) continue ;; esac
+            mkdir -p $m/run && printf 'onboardAccessibility:false\npauseOnLostFocus:false\nlang:pl_pl\nrenderDistance:5\nsimulationDistance:5\ntutorialStep:none\nsoundCategory_master:0.0\n' > $m/run/options.txt
+            (cd $m && timeout 400 xvfb-run -a -s "-screen 0 1280x720x24" sh ./gradlew runClient) || echo "klient zakonczyl sie bledem"
+            for f in $m/run/screenshots/*.png; do cp "$f" /tmp/podglad/$m-$(basename "$f"); done
+          done
+          cd /tmp/podglad && ls
           git init -q -b podglad && git config user.name bot && git config user.email bot@users.noreply.github.com
           git add . && git commit -qm "Zrzuty" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" podglad
       - uses: actions/upload-artifact@v4

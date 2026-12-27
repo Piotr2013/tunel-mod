@@ -82,6 +82,16 @@ public final class DataCenter {
             e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, RACK_BE.get(), (be, side) -> be.water);
             e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, TERMINAL_BE.get(), (be, side) -> new InvWrapper(be));
         });
+        // zwykly czat tez dziala: "ai, opowiedz zart"
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.ServerChatEvent e) -> {
+            var m = java.util.regex.Pattern.compile("(?i)^ai[ ,:]+(.{2,})$").matcher(e.getRawText().trim());
+            if (!m.matches()) return;
+            var p = e.getPlayer();
+            p.server.execute(() -> {
+                TerminalBlockEntity t = TerminalBlockEntity.around(p.level(), p.blockPosition());
+                if (t != null) t.ask(p, m.group(1));
+            });
+        });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> e.getDispatcher().register(
                 net.minecraft.commands.Commands.literal("ai").then(net.minecraft.commands.Commands.argument("pytanie", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
                     var p = c.getSource().getPlayerOrException();

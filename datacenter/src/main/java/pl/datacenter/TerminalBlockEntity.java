@@ -119,7 +119,54 @@ public class TerminalBlockEntity extends BaseContainerBlockEntity implements Mac
         p.sendSystemMessage(Component.literal("§b[AI] §f" + text));
     }
 
+    /** Pamiec rozmow, wspolna dla terminali, do wylaczenia serwera. */
+    private static final Map<java.util.UUID, Ai.Memory> MEMORY = new HashMap<>();
+
+    private static Ai.Memory memory(Player p) {
+        return MEMORY.computeIfAbsent(p.getUUID(), x -> new Ai.Memory());
+    }
+
+    /** Odpowiedzi z prawdziwych danych ze swiata. */
+    @Nullable
+    String live(Player p, String q) {
+        if (Ai.recipe(q)) {
+            net.minecraft.world.item.Item i = Recipes.find(q.replaceAll("jak|sie|zrobic|zrobie|robi|wytworzyc|stworzyc|przepis|receptura|craftowac|scraftowac|z czego|jest| na ", " "));
+            return i == null ? "Nie wiem, o jaki przedmiot chodzi. Napisz np. /ai jak zrobić piec" : Recipes.explain(level, i);
+        }
+        if (q.matches(".*(raport|status|stan serwer|jak serwery).*")) return report();
+        if (q.matches(".*(ktora godzina|jaka godzina|kiedy noc|kiedy dzien|ile do nocy).*")) {
+            long t = (level.getDayTime() + 6000) % 24000;
+            long night = Math.floorMod(12500 - level.getDayTime() % 24000, 24000L);
+            return "Jest " + t / 1000 + ":" + String.format("%02d", t % 1000 * 60 / 1000) + " czasu gry. Noc za około " + night / 1200 + " min.";
+        }
+        if (q.matches(".*(gdzie jestem|wspolrzedne|koordynaty|pozycja).*")) return "Jesteś na X " + p.getBlockX() + ", Y " + p.getBlockY() + ", Z " + p.getBlockZ() + ".";
+        if (q.matches(".*(kto gra|kto jest online|ilu graczy|kto jest na serwerze).*") && level.getServer() != null) {
+            var all = level.getServer().getPlayerList().getPlayers().stream().map(x -> x.getName().getString()).toList();
+            return "Teraz grają (" + all.size() + "): " + String.join(", ", all) + ".";
+        }
+        if (q.matches(".*(ile mam (pieniedzy|kasy|zl)).*")) return "Masz przy sobie " + Wages.count(p.getInventory()) + (coin() == Items.EMERALD ? " szmaragdów." : " zł. O konto w banku zapytaj w okienku.");
+        if (q.matches(".*(co trzymam|co mam w rece|co to jest).*") && !p.getMainHandItem().isEmpty()) return "Trzymasz: " + Recipes.name(p.getMainHandItem().getItem()) + " x" + p.getMainHandItem().getCount() + ".";
+        return null;
+    }
+
+    private String report() {
+        int hot = 0, broken = 0, dry = 0, all = 0;
+        for (BlockPos b : BlockPos.betweenClosed(worldPosition.offset(-RANGE, -8, -RANGE), worldPosition.offset(RANGE, 8, RANGE))) {
+            if (!level.getBlockState(b).is(DataCenter.RACK.get()) || !(level.getBlockEntity(b) instanceof RackBlockEntity r)) continue;
+            all++;
+            hot = Math.max(hot, r.temp);
+            if (r.broken) broken++;
+            if (r.water.isEmpty()) dry++;
+        }
+        return "Serwery: " + online() + " z " + all + " działa. Najcieplejszy ma " + hot + "°C." + (broken > 0 ? " §cZepsute: " + broken + ", potrzebny technik!§f" : "")
+                + (dry > 0 ? " §eBez wody: " + dry + ".§f" : "") + (broken + dry == 0 && all > 0 ? " §aWszystko w porządku.§f" : "") + " Zlecenia zrobione: " + done + ".";
+    }
+
     void ask(Player p, String question) {
+        String plain = Ai.plain(question);
+        Ai.Memory me = memory(p);
+        if (plain.matches("(jeszcze (raz|jeden|jedno|jedna)|kolejn\\w*|nastepn\\w*|powtorz)\\W*") && !me.last.isEmpty()) question = me.last;
+        else me.last = question;
         p.sendSystemMessage(Component.literal("§7[" + p.getName().getString() + "] " + question));
         int n = online();
         if (n == 0) {
@@ -131,9 +178,11 @@ public class TerminalBlockEntity extends BaseContainerBlockEntity implements Mac
             request(p, o, question);
             return;
         }
+        String text = live(p, Ai.plain(question));
+        if (text == null) text = Ai.answer(question, memory(p), level.random);
         progress = Math.max(0, progress - 40); // myslenie tez kosztuje moc
         p.displayClientMessage(Component.literal("§bAI myśli..."), true);
-        replies.add(new Reply(p.getUUID(), Ai.answer(question, level.random), level.getGameTime() + Math.max(10, 60 / n)));
+        replies.add(new Reply(p.getUUID(), text, level.getGameTime() + Math.max(10, 60 / n)));
     }
 
     void request(Player p, Order o, String topic) {

@@ -40,4 +40,22 @@ public final class LicenseHelp {
     public static void open(ServerLevel l, BlockPos at, net.minecraft.world.entity.player.Player p) {
         ((ShopBlockEntity) l.getBlockEntity(at)).open(p);
     }
+
+    /** Po jednym pracowniku z kazdego zawodu, bez ruchu. */
+    public static void parade(ServerLevel l, BlockPos at) {
+        int i = 0;
+        for (Staff.Role r : Staff.Role.values()) for (int back = 0; back < 2; back++) {
+            Staff s = Drogi.STAFF.get().create(l);
+            float yaw = back == 0 ? 180 : 0;
+            s.moveTo(at.getX() + 0.5 + i * 1.3, at.getY() + back * 2.6, at.getZ() + 0.5 + back * 2, yaw, 0);
+            s.setYBodyRot(yaw);
+            s.setYHeadRot(yaw);
+            s.become(r, at);
+            s.setCustomName(null);
+            s.setNoAi(true);
+            s.setNoGravity(true);
+            l.addFreshEntity(s);
+            if (back == 1) i++;
+        }
+    }
 }

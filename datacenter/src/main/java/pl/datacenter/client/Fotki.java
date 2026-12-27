@@ -74,7 +74,7 @@ public final class Fotki {
             }
         });
         if (t == 700) mc.getConnection().sendCommand("ai ile to 12*7");
-        if (t == 720) mc.getConnection().sendCommand("ai opowiedz mi żart");
+        if (t == 720) mc.getConnection().sendCommand("ai jak zrobić tłok");
         if (t == 850) shot("5-obrazy-i-czat");
         if (t == 860) server((l, p) -> {
             p.teleportTo(l, 24.5, G + 1.6, -6.5, 0, 8);

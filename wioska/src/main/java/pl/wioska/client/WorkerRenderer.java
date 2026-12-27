@@ -15,15 +15,19 @@ import pl.wioska.Worker;
 /** Zwykly villager w stroju zawodu, z narzedziem w rekach. */
 final class WorkerRenderer extends MobRenderer<Worker, VillagerModel<Worker>> {
     private static final ResourceLocation BASE = villager("villager");
-    private static final ResourceLocation PLAINS = villager("type/plains");
-    private static final ResourceLocation LUMBERJACK = villager("profession/fletcher");
-    private static final ResourceLocation MINER = villager("profession/mason");
-    private static final ResourceLocation FARMER = villager("profession/farmer");
+    private static final ResourceLocation LUMBERJACK = skin("drwal");
+    private static final ResourceLocation MINER = skin("gornik");
+    private static final ResourceLocation FARMER = skin("rolnik");
 
     WorkerRenderer(EntityRendererProvider.Context c) {
         super(c, new VillagerModel<>(c.bakeLayer(ModelLayers.VILLAGER)), 0.5F);
         addLayer(new Clothes(this));
         addLayer(new CrossedArmsItemLayer<>(this, c.getItemInHandRenderer()));
+    }
+
+    /** Wlasne stroje, bez grafik z gry. */
+    private static ResourceLocation skin(String name) {
+        return ResourceLocation.fromNamespaceAndPath("wioska", "textures/entity/" + name + ".png");
     }
 
     private static ResourceLocation villager(String name) {
@@ -49,7 +53,6 @@ final class WorkerRenderer extends MobRenderer<Worker, VillagerModel<Worker>> {
         public void render(PoseStack pose, MultiBufferSource buf, int light, Worker w, float limbSwing, float limbAmount,
                            float partial, float age, float yaw, float pitch) {
             if (w.isInvisible()) return;
-            renderColoredCutoutModel(getParentModel(), PLAINS, pose, buf, light, w, -1);
             renderColoredCutoutModel(getParentModel(), switch (w.job()) {
                 case LUMBERJACK -> LUMBERJACK;
                 case FARMER -> FARMER;

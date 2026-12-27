@@ -154,13 +154,13 @@ public class Staff extends PathfinderMob {
 
     private String missing() {
         int due = Wages.of(role());
-        return due == 0 || Wages.ready(level(), post, due) ? "" : " §eNie widzę " + due + " zł w skrzyni do 8 bloków od miejsca pracy.";
+        return due == 0 || Wages.ready(this, post, due) ? "" : " §eNie widzę " + due + " zł w skrzyni do 8 bloków od miejsca pracy. Możesz wskazać skrzynię różdżką wypłat.";
     }
 
     private void payday() {
         int due = Wages.of(role());
         if (due == 0 || ++wage < Wages.DAY && !advance || wage % 100 != 0) return;
-        if (Wages.pay(level(), post, due)) {
+        if (Wages.pay(this, post, due)) {
             wage = 0;
             advance = false;
             Wages.remind(level(), post, "§a" + getName().getString() + " wziął wypłatę: " + due + " zł.");

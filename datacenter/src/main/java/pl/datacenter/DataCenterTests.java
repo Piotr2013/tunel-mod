@@ -146,4 +146,30 @@ public final class DataCenterTests {
         }
         h.succeed();
     }
+
+    @GameTest(template = EMPTY, batch = "madrzejsze_ai")
+    public static void aiZnaPrzepisyIPamieta(GameTestHelper h) {
+        setup(h, true, 0);
+        TerminalBlockEntity t = be(h, 8, 2);
+        var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        String[][] ask = {{"jak zrobić piec?", "8x bruk"}, {"jak zrobić skrzynię", "8x deski"}, {"przepis na diamentowy kilof", "3x diament, 2x patyk"}, {"jak zrobić terminal ai", "terminal ai"},
+                {"z czego jest kamizelka magazyniera", "5x pomarańczowa wełna"}, {"jak zrobić tłok", "sztabka żelaza"}, {"jak zrobić papier", "3x trzcina"}};
+        for (String[] a : ask) {
+            String got = t.live(p, Ai.plain(a[0]));
+            h.assertTrue(got != null && got.contains(a[1]) && Ai.order(a[0]) == null, a[0] + " -> " + got);
+        }
+        h.assertTrue(t.live(p, "raport").contains("z 3"), t.live(p, "raport"));
+        h.assertTrue(t.live(p, "ktora godzina").contains(":") && t.live(p, "opowiedz zart") == null, "zle dane");
+        Ai.Memory me = new Ai.Memory();
+        var r = h.getLevel().random;
+        h.assertTrue(Ai.answer("Mam na imię Piotrek", me, r).contains("Piotrek") && Ai.answer("jak mam na imię?", me, r).contains("Piotrek"), "nie pamieta imienia");
+        String one = Ai.answer("opowiedz żart", me, r);
+        h.assertTrue(!one.equals(Ai.answer("opowiedz żart", me, r)), "powtarza zart");
+        Ai.answer("zagadka", me, r);
+        h.assertTrue(Ai.answer("krzesło", me, r).startsWith("Nie") && Ai.answer("poddaję się", me, r).startsWith("To "), "zagadka");
+        Ai.answer("kamień papier nożyce", me, r);
+        h.assertTrue(Ai.answer("papier", me, r).startsWith("Ja: "), "gra");
+        for (String q : new String[] {"cześć", "jak się masz", "gdzie są zombie", "co zbudować", "ile to 3*4", "bla bla xyz"}) h.assertTrue(!Ai.answer(q, me, r).contains("%s"), "surowy tekst: " + q);
+        h.succeed();
+    }
 }

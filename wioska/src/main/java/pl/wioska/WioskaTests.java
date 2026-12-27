@@ -233,4 +233,26 @@ public final class WioskaTests {
             h.assertTrue(u != null && u.level() == 2 && w.wallet == 500, "poziom " + (u == null ? null : u.level()) + ", " + w.wallet + " gr, " + w.status);
         });
     }
+
+    /** Teren wiekszy niz jeden kawalek 16 na 16. */
+    @GameTest(template = EMPTY, batch = "duza_kopalnia", timeoutTicks = 4000)
+    public static void gornikKopieDuzyTeren(GameTestHelper h) {
+        floor(h);
+        h.setDayTime(1000);
+        int all = 0;
+        for (int x = 2; x <= 21; x += 1) for (int z = 2; z <= 20; z += 6) {
+            h.setBlock(new BlockPos(x, 2, z), Blocks.STONE);
+            all++;
+        }
+        BlockPos chest = new BlockPos(23, 2, 23);
+        h.setBlock(chest, Blocks.CHEST);
+        Worker w = worker(h, new BlockPos(12, 2, 22), Items.DIAMOND_PICKAXE);
+        w.setChest(h.absolutePos(chest));
+        BlockPos a = h.absolutePos(new BlockPos(2, 2, 2)), b = h.absolutePos(new BlockPos(21, 2, 20));
+        h.assertTrue(MineWandItem.bottom(h.getLevel(), a, b, 10).getY() == Math.max(h.getLevel().getMinBuildHeight(), a.getY() - 9)
+                && MineWandItem.bottom(h.getLevel(), a, b, 0).getY() == h.getLevel().getMinBuildHeight(), "zla glebokosc");
+        w.setMine(a, b, null);
+        int want = all;
+        h.succeedWhen(() -> h.assertTrue(count(h, chest, Items.COBBLESTONE) == want, "bruku " + count(h, chest, Items.COBBLESTONE) + " z " + want + ", kawalek " + w.tile + ", " + w.status));
+    }
 }

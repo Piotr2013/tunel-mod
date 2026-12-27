@@ -54,5 +54,7 @@
  "item.drogi.auto_sportowe": "Auto sportowe",
  "item.drogi.auto_terenowe": "Auto terenowe",
  "entity.drogi.auto_sportowe": "Auto sportowe",
- "entity.drogi.auto_terenowe": "Auto terenowe"
+ "entity.drogi.auto_terenowe": "Auto terenowe",
+ "item.drogi.rozdzka_wyplat": "Różdżka wypłat",
+ "tooltip.drogi.rozdzka_wyplat": "Kliknij skrzynię z pieniędzmi, a potem pracowników"
 }

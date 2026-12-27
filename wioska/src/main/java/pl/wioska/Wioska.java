@@ -44,6 +44,7 @@ public final class Wioska {
     public static final DeferredItem<?> GARAGE_ITEM = ITEMS.registerSimpleBlockItem(GARAGE);
     public static final DeferredItem<?> HIDDEN_CHEST_ITEM = ITEMS.registerSimpleBlockItem(HIDDEN_CHEST);
     public static final DeferredItem<WandItem> WAND = ITEMS.register("rozdzka", () -> new WandItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<MineWandItem> MINE_WAND = ITEMS.register("rozdzka_kopalni", () -> new MineWandItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<KitItem> KIT = ITEMS.register("zestaw_custom", () -> new KitItem(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<HousePlanItem> PLAN_SMALL = plan("plan_maly", HouseBuilder.Size.SMALL);
     public static final DeferredItem<HousePlanItem> PLAN_MEDIUM = plan("plan_sredni", HouseBuilder.Size.MEDIUM);
@@ -62,6 +63,7 @@ public final class Wioska {
                 .icon(() -> new ItemStack(WAND.get()))
                 .displayItems((params, out) -> {
                     out.accept(WAND);
+                    out.accept(MINE_WAND);
                     out.accept(PLAN_SMALL);
                     out.accept(PLAN_MEDIUM);
                     out.accept(PLAN_LARGE);

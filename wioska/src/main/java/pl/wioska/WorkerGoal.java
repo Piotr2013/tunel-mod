@@ -29,7 +29,8 @@ import net.minecraft.world.level.block.state.BlockState;
 final class WorkerGoal extends Goal {
     private enum Task { SLEEP, CHEST, CHOP, FARM, MINE, SELL, UPGRADE }
 
-    static final int MINE_SIZE = 16;
+    private static final int TILE = 16;
+    private static final int SCAN_LAYERS = 48;
     static final int MINE_DEPTH = 10;
     /** Drwal i rolnik zostawiaja sobie co trzecia rzecz na sprzedaz. */
     private static final int SHARE = 3;
@@ -48,6 +49,7 @@ final class WorkerGoal extends Goal {
     @Nullable private BlockPos shop;
     @Nullable private BlockPos rim;
     private int layer = Integer.MAX_VALUE;
+    private boolean searching;
     private int delay;
     private boolean atDoor;
     private BlockPos target = BlockPos.ZERO;
@@ -101,6 +103,11 @@ final class WorkerGoal extends Goal {
             case FARMER -> Task.FARM;
             case MINER -> Task.MINE;
         });
+        if (searching) {
+            searching = false;
+            w.status = "Szuka, co wykopać";
+            return false;
+        }
         if (w.chest != null && hasGoods() && w.tickCount >= chestPause) return begin(Task.CHEST);
         w.status = switch (w.job()) {
             case LUMBERJACK -> "Czeka, aż urosną drzewa";
@@ -269,25 +276,44 @@ final class WorkerGoal extends Goal {
 
     // ---- gornik ----
 
-    /** Kopie warstwami od gory. Omija wode, lawe, skrzynie i to, czego kilof nie ruszy. */
+    /**
+     * Duzy teren dzieli na kawalki 16 na 16 i kazdy kopie warstwami od gory. Omija wode, lawe, skrzynie i to,
+     * czego kilof nie ruszy. Kawalki w niewczytanym terenie zostawia na pozniej.
+     */
     private boolean findRock() {
         if (w.cornerA == null || w.cornerB == null) return false;
         BlockPos a = w.cornerA, b = w.cornerB;
+        int x0 = Math.min(a.getX(), b.getX()), x1 = Math.max(a.getX(), b.getX());
+        int z0 = Math.min(a.getZ(), b.getZ()), z1 = Math.max(a.getZ(), b.getZ());
         int top = Math.max(a.getY(), b.getY()), bottom = Math.min(a.getY(), b.getY());
+        int cols = (x1 - x0) / TILE + 1, rows = (z1 - z0) / TILE + 1;
+        if (w.tile >= cols * rows) w.tile = 0;
         if (layer > top) layer = top;
-        for (; layer >= bottom; layer--) {
-            BlockPos best = null;
-            for (BlockPos p : BlockPos.betweenClosed(Math.min(a.getX(), b.getX()), layer, Math.min(a.getZ(), b.getZ()),
-                    Math.max(a.getX(), b.getX()), layer, Math.max(a.getZ(), b.getZ()))) {
-                if (canDig(p) && (best == null || p.distToCenterSqr(w.position()) < best.distToCenterSqr(w.position()))) best = p.immutable();
+        for (int budget = SCAN_LAYERS; budget > 0; budget--) {
+            int tx = x0 + w.tile % cols * TILE, tz = z0 + w.tile / cols * TILE;
+            int ex = Math.min(tx + TILE - 1, x1), ez = Math.min(tz + TILE - 1, z1);
+            boolean loaded = level().isLoaded(new BlockPos(tx, top, tz)) && level().isLoaded(new BlockPos(ex, top, ez));
+            if (loaded && layer >= bottom) {
+                BlockPos best = null;
+                for (BlockPos p : BlockPos.betweenClosed(tx, layer, tz, ex, layer, ez)) {
+                    if (canDig(p) && (best == null || p.distToCenterSqr(w.position()) < best.distToCenterSqr(w.position()))) best = p.immutable();
+                }
+                if (best != null) {
+                    target = best;
+                    rim = rim(best, tx - 1, tz - 1, ex + 1, ez + 1, top, bottom);
+                    return true;
+                }
+                layer--;
+                continue;
             }
-            if (best == null) continue;
-            target = best;
-            rim = rim(best, top, bottom);
-            return true;
+            layer = top;
+            if (++w.tile < cols * rows) continue;
+            w.tile = 0;
+            nextScan = w.tickCount + 400;
+            return false;
         }
-        layer = Integer.MAX_VALUE;
-        nextScan = w.tickCount + 400;
+        searching = true;
+        nextScan = w.tickCount + 2; // reszte sprawdzi za chwile, zeby nie obciazac serwera
         return false;
     }
 
@@ -304,20 +330,20 @@ final class WorkerGoal extends Goal {
     }
 
     /** Stoi na brzegu wykopu, dzieki temu nigdy do niego nie wpada. */
-    private BlockPos rim(BlockPos t, int top, int bottom) {
-        BlockPos a = w.cornerA, b = w.cornerB, best = null, now = w.blockPosition();
-        int x0 = Math.min(a.getX(), b.getX()) - 1, x1 = Math.max(a.getX(), b.getX()) + 1;
-        int z0 = Math.min(a.getZ(), b.getZ()) - 1, z1 = Math.max(a.getZ(), b.getZ()) + 1;
+    private BlockPos rim(BlockPos t, int x0, int z0, int x1, int z1, int top, int bottom) {
+        BlockPos best = null, now = w.blockPosition();
         boolean outside = now.getX() <= x0 || now.getX() >= x1 || now.getZ() <= z0 || now.getZ() >= z1;
         if (outside && now.getY() >= t.getY() && now.atY(0).closerThan(t.atY(0), 7)) return now; // stad tez siega
         for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
             if (x != x0 && x != x1 && z != z0 && z != z1) continue;
-            for (int y = top + 4; y >= Math.max(bottom, top - 6); y--) {
-                BlockPos p = new BlockPos(x, y, z);
-                if (!w.canStand(p)) continue;
-                if (best == null || p.atY(0).distSqr(t.atY(0)) < best.atY(0).distSqr(t.atY(0))) best = p;
-                break;
+            if (best != null && new BlockPos(x, 0, z).distSqr(t.atY(0)) >= best.atY(0).distSqr(t.atY(0))) continue;
+            BlockPos stand = null;
+            for (int y = top + 4; y >= Math.max(bottom, top - 6) && stand == null; y--) if (w.canStand(new BlockPos(x, y, z))) stand = new BlockPos(x, y, z);
+            if (stand == null) { // zbocze albo wzgorze: staje na powierzchni
+                BlockPos up = level().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
+                if (up.getY() > t.getY() && w.canStand(up)) stand = up;
             }
+            if (stand != null) best = stand;
         }
         return best != null ? best : t.above();
     }
@@ -340,7 +366,10 @@ final class WorkerGoal extends Goal {
         level().setBlock(target, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         nextScan = 0;
         delay = 0;
-        return usedSlots() >= 6 || !findRock(); // od razu nastepny blok
+        if (usedSlots() >= 6) return true;
+        boolean more = findRock(); // od razu nastepny blok
+        searching = false;
+        return !more;
     }
 
     // ---- zarobki ----

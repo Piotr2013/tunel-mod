@@ -31,7 +31,7 @@ public class BadgeItem extends Item {
         if (t == null) return;
         e.getItemStack().consume(1, e.getEntity());
         if (badge.loader) {
-            DataCenter.say(e.getEntity(), "§a" + t.getName().getString() + " nosi teraz węgiel ze skrzyń do generatorów i pieców. §fWypłata: " + Wages.LOADER + " zł na dzień.");
+            DataCenter.say(e.getEntity(), "§a" + t.getName().getString() + " nosi teraz węgiel ze skrzyń do generatorów i pieców. §fWypłata: " + Wages.LOADER + " zł co 5 minut.");
             return;
         }
         DataCenter.say(e.getEntity(), "§a" + t.getName().getString() + " pilnuje teraz serwerów"

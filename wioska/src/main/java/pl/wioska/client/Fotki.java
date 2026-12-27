@@ -63,7 +63,19 @@ public final class Fotki {
         if (t == 520) shot("4-skrzynki-i-pracownicy");
         if (t == 530) server((l, p) -> { l.setDayTime(14000); p.teleportTo(l, 0.5, G + 1, 1.6, 0, 20); });
         if (t == 1100) shot("5-noc-w-domu");
-        if (t == 1130) mc.stop();
+        if (t == 1105) server((l, p) -> { l.setDayTime(3000); TestTools.parade(l, new BlockPos(-60, G + 1, -30)); p.teleportTo(l, -56.4, G + 1.2, -34.6, 0, 6); });
+        if (t == 1200) shot("6-stroje");
+        if (t == 1205) server((l, p) -> {
+            ItemStack s = new ItemStack(Wioska.MINE_WAND.get());
+            var tag = new net.minecraft.nbt.CompoundTag();
+            tag.putLong("a", new BlockPos(-70, G, -60).asLong());
+            tag.putLong("b", new BlockPos(-48, G, -42).asLong());
+            s.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+            hold(p, s);
+            p.teleportTo(l, -59.5, G + 9, -76.5, 0, 24);
+        });
+        if (t == 1270) shot("7-kopalnia");
+        if (t == 1280) mc.stop();
     }
 
     private interface Scene { void run(ServerLevel l, ServerPlayer p); }

@@ -34,6 +34,7 @@ import pl.wioska.Wioska;
 public final class WioskaClient {
     private static final int RANGE = 20;
     private final List<BlockPos> markers = new ArrayList<>();
+    private AABB mine;
     private Map<BlockPos, BlockState> preview = Map.of();
     private boolean previewOk;
     private int ticks;
@@ -64,6 +65,7 @@ public final class WioskaClient {
         if (p == null || mc.level == null) {
             markers.clear();
             preview = Map.of();
+            mine = null;
             return;
         }
         ItemStack held = p.getMainHandItem();
@@ -75,6 +77,8 @@ public final class WioskaClient {
                 if (mc.level.getBlockState(b).getBlock() instanceof MarkerBlock) markers.add(b.immutable());
             }
         }
+        mine = held.is(Wioska.MINE_WAND.get()) ? pl.wioska.MineWandItem.frame(mc.level, held,
+                mc.hitResult instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK ? h.getBlockPos() : null) : null;
         preview = Map.of();
         if (held.getItem() instanceof HousePlanItem plan && mc.hitResult instanceof BlockHitResult hit
                 && hit.getType() == HitResult.Type.BLOCK) {
@@ -85,7 +89,7 @@ public final class WioskaClient {
     }
 
     private void render(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || markers.isEmpty() && preview.isEmpty()) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || markers.isEmpty() && preview.isEmpty() && mine == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         Vec3 cam = e.getCamera().getPosition();
@@ -105,6 +109,11 @@ public final class WioskaClient {
                 Vec3 tip = Vec3.atCenterOf(b).add(d.getStepX() * 0.8, 0, d.getStepZ() * 0.8);
                 LevelRenderer.renderLineBox(pose, lines, AABB.ofSize(tip, 0.3, 0.3, 0.3), r, g, bl, 1.0F);
             }
+        }
+        if (mine != null) {
+            LevelRenderer.renderLineBox(pose, lines, mine.inflate(0.03), 1.0F, 0.75F, 0.1F, 1.0F);
+            AABB roof = new AABB(mine.minX, mine.maxY, mine.minZ, mine.maxX, mine.maxY + 1.5, mine.maxZ); // plotek widoczny nad ziemia
+            LevelRenderer.renderLineBox(pose, lines, roof, 1.0F, 0.75F, 0.1F, 1.0F);
         }
         if (!preview.isEmpty()) {
             float r = previewOk ? 0.2F : 1.0F, g = previewOk ? 1.0F : 0.2F;

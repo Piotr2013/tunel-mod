@@ -371,8 +371,8 @@ public final class DrogiTests {
         h.setBlock(new BlockPos(8, 2, 12), Drogi.VAULT.get());
         var chest = Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, Direction.SOUTH);
         var type = net.minecraft.world.level.block.ChestBlock.TYPE;
-        h.setBlock(new BlockPos(11, 2, 12), chest.setValue(type, net.minecraft.world.level.block.state.properties.ChestType.LEFT));
-        h.setBlock(new BlockPos(12, 2, 12), chest.setValue(type, net.minecraft.world.level.block.state.properties.ChestType.RIGHT));
+        h.setBlock(new BlockPos(11, 2, 12), chest.setValue(type, net.minecraft.world.level.block.state.properties.ChestType.RIGHT));
+        h.setBlock(new BlockPos(12, 2, 12), chest.setValue(type, net.minecraft.world.level.block.state.properties.ChestType.LEFT));
         var left = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(new BlockPos(11, 2, 12)));
         var right = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(new BlockPos(12, 2, 12)));
         left.setItem(0, zl(2, 1));
@@ -380,6 +380,30 @@ public final class DrogiTests {
         Staff s = Staff.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 13)), h.absolutePos(new BlockPos(8, 2, 12)));
         h.runAfterDelay(450, () -> {
             h.assertTrue(Money.count(left) + Money.count(right) == 2 && !s.strike(), "w skrzyni " + (Money.count(left) + Money.count(right)));
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "rozdzka_wyplat", timeoutTicks = 700)
+    public static void wyplataZeWskazanejSkrzyni(GameTestHelper h) {
+        road(h);
+        BlockPos near = new BlockPos(9, 2, 14), far = new BlockPos(22, 2, 22);
+        h.setBlock(new BlockPos(8, 2, 12), Drogi.VAULT.get());
+        h.setBlock(near, Blocks.CHEST);
+        h.setBlock(far, Blocks.BARREL);
+        var a = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(near));
+        var b = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(far));
+        a.setItem(0, zl(4, 1));
+        b.setItem(0, zl(4, 1));
+        Staff s = Staff.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 13)), h.absolutePos(new BlockPos(8, 2, 12)));
+        h.assertTrue(PayWandItem.paid(s) && PayWandItem.assign(s, h.absolutePos(far), null), "nie da sie wskazac skrzyni");
+        h.runAfterDelay(250, () -> {
+            h.assertTrue(Money.count(a) == 20 && Money.count(b) == 12, "wzial ze zlej skrzyni: " + Money.count(a) + " " + Money.count(b));
+            h.setBlock(far, Blocks.AIR); // bez wskazanej skrzyni wraca do najblizszej
+            s.wage = Wages.DAY - 1;
+        });
+        h.runAfterDelay(600, () -> {
+            h.assertTrue(Money.count(a) == 12, "nie wrocil do najblizszej: " + Money.count(a));
             h.succeed();
         });
     }

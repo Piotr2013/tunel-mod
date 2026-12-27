@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -12,9 +13,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 
-/** Pensja technika: raz na dzien, z terminala albo ze skrzyni obok. */
+/** Pensja technika: co 5 minut, z terminala albo ze skrzyni obok. */
 final class Wages {
-    static final int DAY = 24000;
+    static final int DAY = 6000;
     static final int TECHNICIAN = 5;
     static final int LOADER = 4;
     private static final int RANGE = 8;
@@ -60,15 +61,27 @@ final class Wages {
         return both == null ? c : both;
     }
 
-    static boolean pay(Level level, BlockPos work, int amount) {
-        return look(level, work, amount, true);
+    static boolean pay(Entity who, BlockPos work, int amount) {
+        return look(who, work, amount, true);
     }
 
-    static boolean ready(Level level, BlockPos work, int amount) {
-        return look(level, work, amount, false);
+    static boolean ready(Entity who, BlockPos work, int amount) {
+        return look(who, work, amount, false);
     }
 
-    private static boolean look(Level level, BlockPos work, int amount, boolean take) {
+    /** Skrzynia wskazana rozdzka wyplat z moda Drogi. */
+    private static Container chosen(Entity who) {
+        var t = who.getPersistentData();
+        if (!t.contains("drogi_wyplata")) return null;
+        BlockPos p = BlockPos.of(t.getLong("drogi_wyplata"));
+        if (who.level().isLoaded(p) && !(who.level().getBlockEntity(p) instanceof Container)) t.remove("drogi_wyplata"); // ktos zabral skrzynie
+        return who.level().isLoaded(p) && who.level().getBlockEntity(p) instanceof Container c ? box(who.level(), p, c) : null;
+    }
+
+    private static boolean look(Entity who, BlockPos work, int amount, boolean take) {
+        Level level = who.level();
+        Container own = chosen(who);
+        if (own != null) return take ? take(level, BlockPos.of(who.getPersistentData().getLong("drogi_wyplata")), own, amount) : count(own) >= amount;
         for (BlockPos p : BlockPos.betweenClosed(work.offset(-RANGE, -3, -RANGE), work.offset(RANGE, 3, RANGE))) {
             if (!level.getBlockState(p).hasBlockEntity() || !(level.getBlockEntity(p) instanceof Container c)) continue;
             c = box(level, p, c);

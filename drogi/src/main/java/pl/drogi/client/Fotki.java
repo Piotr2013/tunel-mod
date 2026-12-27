@@ -68,7 +68,9 @@ public final class Fotki {
         if (t == 780) shot("9-miasto");
         if (t >= 785 && t <= 875 && (t - 785) % 30 == 0) { int i = (t - 785) / 30; server((l, p) -> { if (i < 3) LicenseHelp.open(l, new BlockPos(-23 + i * 3, G + 1, -6), p); else p.closeContainer(); }); }
         if (t >= 810 && t <= 870 && (t - 810) % 30 == 0) shot("1" + (t - 810) / 30 + "-okno");
-        if (t == 890) mc.stop();
+        if (t == 880) server((l, p) -> { LicenseHelp.parade(l, new BlockPos(-60, G + 1, -30)); p.getInventory().clearContent(); p.teleportTo(l, -55.0, G + 1.4, -37.2, 0, 2); });
+        if (t == 960) shot("13-stroje");
+        if (t == 970) mc.stop();
     }
 
     private Vehicle car;

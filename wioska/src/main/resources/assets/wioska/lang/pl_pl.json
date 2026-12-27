@@ -11,5 +11,8 @@
  "entity.wioska.pracownik": "Pracownik",
  "tooltip.wioska.plan": "Kliknij ziemię, żeby postawić dom",
  "tooltip.wioska.zestaw": "Kliknij, żeby rozpakować",
- "tooltip.wioska.rozdzka": "Kliknij pracownika, a potem łóżko, skrzynię albo miejsce pracy (górnikowi dwa rogi terenu)"
+ "tooltip.wioska.rozdzka": "Kliknij pracownika, a potem łóżko, skrzynię albo miejsce pracy (górnikowi dwa rogi terenu)",
+ "item.wioska.rozdzka_kopalni": "Różdżka kopalni",
+ "tooltip.wioska.rozdzka_kopalni": "Kliknij dwa rogi terenu, a potem górników",
+ "tooltip.wioska.rozdzka_kopalni2": "Klik w powietrze: głębokość, z kucaniem: wyczyść"
 }

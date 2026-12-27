@@ -103,7 +103,7 @@ public class Technician extends PathfinderMob {
         super.customServerAiStep();
         if (tickCount % 100 == 1) restrictTo(work, 10); // na przerwie nie odchodzi daleko
         if (++wage < Wages.DAY && !advance || wage % 100 != 0) return;
-        if (Wages.pay(level(), work, pay())) {
+        if (Wages.pay(this, work, pay())) {
             wage = 0;
             advance = false;
             Wages.remind(level(), work, "§a" + getName().getString() + " wziął wypłatę: " + pay() + (TerminalBlockEntity.coin() == net.minecraft.world.item.Items.EMERALD ? " szmaragdów." : " zł."));
@@ -148,7 +148,7 @@ public class Technician extends PathfinderMob {
         } else {
             DataCenter.say(p, getName().getString() + (loader() ? " (magazynier): " : " (technik): ") + (strike() ? "§eStrajk! §fCzekam na " + pay() + " zł w terminalu albo skrzyni obok."
                     : status + ". Wypłata: " + pay() + " zł za " + Math.max(1, (Wages.DAY - wage) / 1200) + " min."
-                    + (Wages.ready(level(), work, pay()) ? "" : " §eNie widzę " + pay() + " zł w terminalu ani w skrzyni do 8 bloków od niego.")));
+                    + (Wages.ready(this, work, pay()) ? "" : " §eNie widzę " + pay() + " zł w terminalu ani w skrzyni do 8 bloków od niego.")));
         }
         return InteractionResult.SUCCESS;
     }
