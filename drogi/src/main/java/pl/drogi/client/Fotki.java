@@ -100,7 +100,11 @@ public final class Fotki {
         if (t == 1720) shot("25-panel");
         if (t == 1725) { mc.setScreen(null); CameraView.start(new BlockPos(-154, G + 3, -99), "Kamera 2"); }
         if (t == 1760) shot("26-podglad-kamery");
-        if (t == 1765) mc.stop();
+        if (t == 1765) server((l, p) -> { CameraViewStop(); p.getInventory().clearContent(); LicenseHelp.uniforms(l, new BlockPos(-220, G + 1, -30)); p.teleportTo(l, -215.6, G + 1.3, -35.2, 0, 6); });
+        if (t == 1850) shot("27-mundury");
+        if (t == 1855) server((l, p) -> p.teleportTo(l, -206.5, G + 1.5, -37.5, 0, 8));
+        if (t == 1900) shot("28-w-autach");
+        if (t == 1905) mc.stop();
     }
 
     private Vehicle car;
@@ -179,6 +183,10 @@ public final class Fotki {
         BlockState s = b.defaultBlockState().setValue(GatePostBlock.FACING, Direction.WEST);
         l.setBlock(at, s, 3);
         LicenseHelp.arm(l, at, s);
+    }
+
+    private static void CameraViewStop() {
+        Minecraft.getInstance().execute(CameraView::stop);
     }
 
     private static void shot(String name) {

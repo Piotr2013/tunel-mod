@@ -21,6 +21,7 @@ final class CameraView {
 
     static void init() {
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> tick());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RenderHandEvent e) -> e.setCanceled(eye != null || e.isCanceled()));
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post e) -> hud(e.getGuiGraphics()));
     }
 

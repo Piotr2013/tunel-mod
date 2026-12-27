@@ -100,4 +100,42 @@ public final class LicenseHelp {
     public static void use(ServerLevel l, BlockPos at, net.minecraft.world.entity.player.Player p) {
         ((DeviceBlockEntity) l.getBlockEntity(at)).use(p);
     }
+
+    /** Przod i tyl kazdego munduru, zlodziej, sprzedawca aut oraz kierowcy w autach. */
+    public static void uniforms(ServerLevel l, BlockPos at) {
+        String[] names = {"Policjant Test", "Kierowca Test"};
+        int i = 0;
+        for (String n : names) for (int back = 0; back < 2; back++) {
+            var v = EntityType.VILLAGER.create(l);
+            v.setVillagerData(v.getVillagerData().setProfession(net.minecraft.world.entity.npc.VillagerProfession.FARMER));
+            stand(l, v, at, i++, back);
+            v.setCustomName(net.minecraft.network.chat.Component.literal(n));
+        }
+        for (Staff.Role r : new Staff.Role[] {Staff.Role.THIEF, Staff.Role.DEALER}) for (int back = 0; back < 2; back++) {
+            Staff s = Drogi.STAFF.get().create(l);
+            stand(l, s, at, i++, back);
+            s.become(r, at);
+            s.setCustomName(null);
+        }
+        Kind[] cars = {Kind.POLICE, Kind.TRUCK, Kind.VAN};
+        for (int n = 0; n < 3; n++) {
+            Vehicle c = cars[n].type().create(l);
+            c.moveTo(at.getX() + 10.5 + n * 3.6, at.getY(), at.getZ() + 0.5, 180, 0);
+            if (cars[n] == Kind.VAN) c.setColor(0x2B3A4A);
+            l.addFreshEntity(c);
+            var v = EntityType.VILLAGER.create(l);
+            v.moveTo(c.position());
+            l.addFreshEntity(v);
+            c.hire(v);
+        }
+    }
+
+    private static void stand(ServerLevel l, net.minecraft.world.entity.Mob m, BlockPos at, int i, int back) {
+        float yaw = back == 0 ? 180 : 0;
+        m.moveTo(at.getX() + 0.5 + i * 1.15, at.getY(), at.getZ() + 0.5, yaw, 0);
+        m.setYBodyRot(yaw);
+        m.setYHeadRot(yaw);
+        m.setNoAi(true);
+        l.addFreshEntity(m);
+    }
 }

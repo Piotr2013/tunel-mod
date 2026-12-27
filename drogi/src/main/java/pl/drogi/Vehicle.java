@@ -106,6 +106,11 @@ public class Vehicle extends VehicleEntity {
         entityData.set(TUNE, n);
     }
 
+    /** Prywatne auto mieszkanca, wiadome tez u gracza. */
+    public boolean isCivil() {
+        return (tune() & 16) != 0;
+    }
+
     int engine() {
         return tune() & 3;
     }
@@ -273,6 +278,7 @@ public class Vehicle extends VehicleEntity {
             setFuel(fuel() - (int) used);
             used -= (int) used;
         }
+        if (civil && !isCivil()) setTune(tune() | 16);
         if (slow > 0) slow--;
         if (kind != Kind.POLICE && measured > 0.05 && level().getBlockState(blockPosition()).getBlock() instanceof SecurityBlock b
                 && b.kind == SecurityBlock.Kind.SPIKES && level().getBlockState(blockPosition()).getValue(SecurityBlock.ACTIVE)) {
@@ -408,7 +414,7 @@ public class Vehicle extends VehicleEntity {
     @Override
     public void destroy(Item drop) {
         kill();
-        if (level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)) spawnAtLocation(VehicleItem.with(kind, color(), tune(), fuel()));
+        if (level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)) spawnAtLocation(VehicleItem.with(kind, color(), tune() & 15, fuel()));
     }
 
     @Override

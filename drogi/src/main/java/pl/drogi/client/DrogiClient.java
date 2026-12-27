@@ -11,6 +11,8 @@ import pl.drogi.Kind;
 public final class DrogiClient {
     public DrogiClient(IEventBus modBus) {
         new BuildingPreview();
+        Uniforms.init();
+        modBus.addListener(Uniforms::addLayers);
         CameraView.init();
         pl.drogi.SecurityBlock.screen = PanelScreen::receive;
         pl.drogi.BoardBlock.editor = be -> net.minecraft.client.Minecraft.getInstance().setScreen(new BoardScreen(be));
