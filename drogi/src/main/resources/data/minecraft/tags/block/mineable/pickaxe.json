@@ -12,6 +12,9 @@
   "drogi:okienko",
   "drogi:skarbiec",
   "drogi:prasa",
-  "drogi:komisariat"
+  "drogi:komisariat",
+  "drogi:lada",
+  "drogi:salon",
+  "drogi:podnosnik"
  ]
 }

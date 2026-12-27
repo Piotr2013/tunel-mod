@@ -41,9 +41,18 @@
  "block.drogi.okienko": "Bank Counter",
  "block.drogi.skarbiec": "Vault",
  "block.drogi.prasa": "Money Press",
- "tooltip.drogi.umowa": "Click a villager near a counter, vault or press",
+ "tooltip.drogi.umowa": "Click a villager near a workplace",
  "block.drogi.komisariat": "Police Station",
  "item.drogi.pistolet": "Pistol",
  "item.drogi.naboj": "Bullet",
- "tooltip.drogi.pistolet": "Right click to shoot. Needs bullets."
+ "tooltip.drogi.pistolet": "Right click to shoot. Needs bullets.",
+ "block.drogi.lada": "Froggy Shop",
+ "block.drogi.salon": "Car Dealership",
+ "block.drogi.podnosnik": "Mechanic Workshop",
+ "item.drogi.hotdog": "Hot Dog",
+ "item.drogi.kawa": "Coffee",
+ "item.drogi.auto_sportowe": "Sports Car",
+ "item.drogi.auto_terenowe": "Off-road Car",
+ "entity.drogi.auto_sportowe": "Sports Car",
+ "entity.drogi.auto_terenowe": "Off-road Car"
 }

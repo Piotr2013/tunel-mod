@@ -14,6 +14,8 @@ final class VehicleModel {
     static final ModelLayerLocation CAR = layer("auto");
     static final ModelLayerLocation TRUCK = layer("ciezarowka");
 
+    static final ModelLayerLocation SPORT = layer("auto_sportowe");
+    static final ModelLayerLocation SUV = layer("auto_terenowe");
     static final ModelLayerLocation VAN = layer("furgonetka");
 
     private static ModelLayerLocation layer(String n) {
@@ -73,6 +75,43 @@ final class VehicleModel {
         part(r, "sirenR");
         part(r, "cargo", box(-19, 12, -53, 38, 38, 64));
         wheels(r, 16, 7, 26, -26, -42);
+        return LayerDefinition.create(m, 64, 64);
+    }
+
+    /** Kabriolet: niski, z pasem na masce i spojlerem. */
+    static LayerDefinition sport() {
+        MeshDefinition m = new MeshDefinition();
+        PartDefinition r = m.getRoot();
+        part(r, "body", box(-15, 4, -27, 30, 5, 54), box(-15, 9, 10, 30, 4, 10), box(-15, 9, 20, 30, 2, 7), box(-15, 9, -27, 30, 5, 13),
+                box(-15, 9, -14, 2, 4, 24), box(13, 9, -14, 2, 4, 24), box(-14, 14, -26, 2, 4, 3), box(12, 14, -26, 2, 4, 3), box(-15, 18, -27, 30, 1.5F, 6));
+        part(r, "glass", box(-13, 13, 11, 26, 8, 1.5F));
+        part(r, "dark", box(-15.5F, 3, 25, 31, 3, 3), box(-15.5F, 3, -28, 31, 4, 3), box(-13, 9, -13, 26, 1, 23), box(-13, 13, 10.5F, 1, 8.5F, 2.5F), box(12, 13, 10.5F, 1, 8.5F, 2.5F));
+        part(r, "front", box(-14, 8.5F, 26.5F, 7, 2, 1), box(7, 8.5F, 26.5F, 7, 2, 1));
+        part(r, "rear", box(-14, 10, -27.5F, 10, 2, 1), box(4, 10, -27.5F, 10, 2, 1));
+        part(r, "stripe", box(-3, 9, 9.8F, 6, 4.2F, 10.3F), box(-3, 9, 20, 6, 2.2F, 7.2F), box(-3, 9, -27.2F, 6, 5.2F, 13));
+        part(r, "sirenL");
+        part(r, "sirenR");
+        part(r, "cargo");
+        wheels(r, 13.5F, 5, 17, -17);
+        return LayerDefinition.create(m, 64, 64);
+    }
+
+    /** Terenowka: wysoka, z bagaznikiem dachowym i kolem zapasowym. */
+    static LayerDefinition suv() {
+        MeshDefinition m = new MeshDefinition();
+        PartDefinition r = m.getRoot();
+        part(r, "body", box(-16, 9, -27, 32, 6, 54), box(-16, 15, 13, 32, 6, 13), box(-16, 15, -27, 32, 5, 3), box(-16, 15, -24, 2, 6, 37), box(14, 15, -24, 2, 6, 37),
+                box(-15, 34, -26, 30, 2, 38), box(-15, 21, -26, 2, 13, 2), box(13, 21, -26, 2, 13, 2), box(-15, 21, 10, 2, 13, 2), box(13, 21, 10, 2, 13, 2),
+                box(-15, 21, -8, 2, 13, 2), box(13, 21, -8, 2, 13, 2));
+        part(r, "glass", box(-14, 21, -25, 28, 13, 36));
+        part(r, "dark", box(-16.5F, 7, 25, 33, 5, 4), box(-16.5F, 7, -29, 33, 5, 3), box(-13, 15, -23, 26, 1, 35), box(-6, 15, -31, 12, 12, 4));
+        part(r, "front", box(-15, 15, 25.5F, 6, 4, 1), box(9, 15, 25.5F, 6, 4, 1));
+        part(r, "rear", box(-15.5F, 15, -27.5F, 4, 4, 1), box(11.5F, 15, -27.5F, 4, 4, 1));
+        part(r, "stripe");
+        part(r, "sirenL");
+        part(r, "sirenR");
+        part(r, "cargo", box(-13, 36.5F, -23, 1.5F, 1.5F, 32), box(11.5F, 36.5F, -23, 1.5F, 1.5F, 32), box(-13, 36.5F, -18, 26, 1.5F, 1.5F), box(-13, 36.5F, 4, 26, 1.5F, 1.5F), box(-8, 38, -15, 16, 5, 13));
+        wheels(r, 14.5F, 7, 17, -17);
         return LayerDefinition.create(m, 64, 64);
     }
 

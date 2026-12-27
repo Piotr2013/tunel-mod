@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/orientable",
+ "textures": {
+  "front": "drogi:block/salon_przod",
+  "side": "drogi:block/salon_bok",
+  "top": "drogi:block/salon_bok"
+ }
+}

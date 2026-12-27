@@ -18,6 +18,17 @@ public class VehicleItem extends Item {
         this.kind = kind;
     }
 
+    /** Auto z zapamietanym lakierem, tuningiem i paliwem. */
+    static ItemStack with(Kind kind, int color, int tune, int fuel) {
+        ItemStack s = new ItemStack(kind.item());
+        net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
+        t.putInt("kolor", color);
+        t.putInt("tuning", tune);
+        t.putInt("paliwo", fuel);
+        s.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(t));
+        return s;
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext c) {
         Level level = c.getLevel();
@@ -28,6 +39,13 @@ public class VehicleItem extends Item {
         v.moveTo(at.x, at.y, at.z, c.getHorizontalDirection().toYRot(), 0);
         if (kind == Kind.VAN) v.setColor(0x2B3A4A);
         if (kind == Kind.TRUCK) v.setColor(0x2F6FB5);
+        var data = c.getItemInHand().get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (data != null && data.contains("tuning")) {
+            var t = data.copyTag();
+            v.setColor(t.getInt("kolor"));
+            v.setTune(t.getInt("tuning"));
+            v.setFuel(t.getInt("paliwo"));
+        }
         if (!level.noCollision(v, v.getBoundingBox().deflate(0.05))) {
             if (c.getPlayer() != null) c.getPlayer().displayClientMessage(Component.literal("§cZa mało miejsca na pojazd"), true);
             return InteractionResult.FAIL;

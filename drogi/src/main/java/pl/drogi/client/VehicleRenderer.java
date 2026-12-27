@@ -24,7 +24,13 @@ final class VehicleRenderer extends EntityRenderer<Vehicle> {
     VehicleRenderer(EntityRendererProvider.Context c, Kind kind) {
         super(c);
         this.kind = kind;
-        root = c.bakeLayer(kind == Kind.TRUCK ? VehicleModel.TRUCK : kind == Kind.VAN ? VehicleModel.VAN : VehicleModel.CAR);
+        root = c.bakeLayer(switch (kind) {
+            case TRUCK -> VehicleModel.TRUCK;
+            case VAN -> VehicleModel.VAN;
+            case SPORT -> VehicleModel.SPORT;
+            case SUV -> VehicleModel.SUV;
+            default -> VehicleModel.CAR;
+        });
         shadowRadius = kind == Kind.TRUCK ? 1.6F : 1.2F;
     }
 
@@ -42,7 +48,8 @@ final class VehicleRenderer extends EntityRenderer<Vehicle> {
         boolean police = kind == Kind.POLICE;
         draw("body", pose, solid, light, police ? 0xF2F2F2 : v.color());
         draw("dark", pose, solid, light, 0x26262A);
-        draw("cargo", pose, solid, light, kind == Kind.VAN ? 0xE8B830 : 0xE4E4E0);
+        draw("cargo", pose, solid, light, kind == Kind.VAN ? 0xE8B830 : kind == Kind.SUV ? 0x3A3A40 : 0xE4E4E0);
+        if (kind == Kind.SPORT) draw("stripe", pose, solid, light, 0xF4F4F4);
         if (kind == Kind.VAN) draw("stripe", pose, solid, light, 0xE8B830);
         draw("front", pose, solid, LightTexture.FULL_BRIGHT, 0xFFF6C8);
         draw("rear", pose, solid, light, 0xD02020);

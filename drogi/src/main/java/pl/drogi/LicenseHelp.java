@@ -36,4 +36,8 @@ public final class LicenseHelp {
         s.become(Staff.Role.JAILED, post);
         l.addFreshEntity(s);
     }
+
+    public static void open(ServerLevel l, BlockPos at, net.minecraft.world.entity.player.Player p) {
+        ((ShopBlockEntity) l.getBlockEntity(at)).open(p);
+    }
 }

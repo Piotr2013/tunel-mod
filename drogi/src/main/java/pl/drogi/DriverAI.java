@@ -48,7 +48,8 @@ final class DriverAI {
         }
         if (v.kind == Kind.VAN) courier();
         else if (!v.route.isEmpty()) deliver();
-        else if (v.kind == Kind.POLICE) patrol();
+        else if (v.civil && v.garage != null) toGarage();
+        else if (v.kind == Kind.POLICE || v.civil) patrol();
         else brake();
     }
 
@@ -71,11 +72,11 @@ final class DriverAI {
             if (v.tickCount % 20 == 0 && Payroll.settle(v, stop)) nextStop();
             return;
         }
-        if (station == null && v.fuel() < v.kind.tank * 0.35 && v.tickCount >= noStation) {
+        if (station == null && v.fuel() < v.tank() * 0.35 && v.tickCount >= noStation) {
             station = FuelBlock.nearest(v.level(), v.blockPosition());
             noStation = v.tickCount + 600;
             if (station != null) path = null;
-            else if (v.fuel() < v.kind.tank * 0.15) {
+            else if (v.fuel() < v.tank() * 0.15) {
                 Payroll.near(v.level(), v.blockPosition(), "§eKierowcy kończy się paliwo, a w pobliżu nie ma dystrybutora!");
                 noStation = v.tickCount + 1200;
             }
@@ -90,7 +91,7 @@ final class DriverAI {
             }
         }
         status = station != null ? "Jedzie zatankować" : "Jedzie na przystanek " + (v.stop + 1);
-        if (!follow(v.fuel() == 0 ? 0.08 : v.kind.speed * 0.6)) return;
+        if (!follow(v.fuel() == 0 ? 0.08 : v.maxSpeed() * 0.6)) return;
         path = null;
         wait = 40;
         if (station != null) {
@@ -129,7 +130,7 @@ final class DriverAI {
             }
         }
         status = loaded ? "Wiezie " + v.cash + " zł do banku" : "Jedzie po pieniądze do fabryki";
-        if (!follow(v.kind.speed * 0.7)) return;
+        if (!follow(v.maxSpeed() * 0.7)) return;
         if (loaded && v.level().getBlockEntity(goal) instanceof VaultBlockEntity vault) {
             vault.add(Math.max(0, v.cash - Wages.COURIER)); // konwojent bierze swoje
             v.cash = 0;
@@ -165,6 +166,21 @@ final class DriverAI {
         be.add(be.price());
     }
 
+    /** Mieszkaniec jedzie do mechanika po lepszy silnik. */
+    private void toGarage() {
+        if (goal == null || !goal.equals(v.garage)) {
+            goal = v.garage;
+            setPath(RoadPath.find(v.level(), v.blockPosition(), goal, 10));
+        }
+        status = "Jedzie do mechanika";
+        if (path != null && !follow(0.5)) return;
+        if (path != null && v.level().getBlockEntity(goal) instanceof ShopBlockEntity s) s.service(v);
+        v.garage = null;
+        goal = null;
+        path = null;
+        wait = 100;
+    }
+
     private void patrol() {
         if (path == null) {
             BlockPos c = v.blockPosition();
@@ -173,7 +189,7 @@ final class DriverAI {
                 BlockPos road = v.level().isLoaded(p) ? RoadPath.nearest(v.level(), p, 4) : null;
                 if (road != null && road.distSqr(c) > 100) setPath(RoadPath.find(v.level(), c, road));
             }
-            status = path == null ? "Nie widzi drogi do patrolowania" : "Patroluje";
+            status = path == null ? "Nie widzi drogi do patrolowania" : v.civil ? "Jeździ po okolicy" : "Patroluje";
             if (path == null) {
                 wait = 60;
                 return;
@@ -212,8 +228,8 @@ final class DriverAI {
         }
         caught = 0;
         if (path == null || v.tickCount % 20 == 0) setPath(RoadPath.find(v.level(), v.blockPosition(), suspect.blockPosition()));
-        if (path == null || dist < 9) steerTo(suspect.position(), dist < 6 ? Math.min(v.kind.speed, suspect.measured) : v.kind.speed);
-        else follow(v.kind.speed);
+        if (path == null || dist < 9) steerTo(suspect.position(), dist < 6 ? Math.min(v.maxSpeed(), suspect.measured) : v.maxSpeed());
+        else follow(v.maxSpeed());
         return true;
     }
 
@@ -240,7 +256,7 @@ final class DriverAI {
                 }
                 if (path == null) setPath(RoadPath.find(v.level(), v.blockPosition(), v.vault, 10));
                 if (path == null) Robbery.vanish(v);
-                else if (follow(v.kind.speed * 0.8)) {
+                else if (follow(v.maxSpeed() * 0.8)) {
                     v.accomplice = v.getPassengers().size() > 1 && v.getPassengers().get(1) instanceof Staff s ? s : null;
                     if (v.accomplice != null) v.accomplice.stopRiding();
                     bank.alarm = 1200;
@@ -288,7 +304,7 @@ final class DriverAI {
                     if (road != null && road.distSqr(v.blockPosition()) > 100) setPath(RoadPath.find(v.level(), v.blockPosition(), road));
                 }
                 if (path == null) brake();
-                else if (follow(v.kind.speed)) path = null;
+                else if (follow(v.maxSpeed())) path = null;
             }
         }
     }
@@ -324,7 +340,7 @@ final class DriverAI {
             v.prey.cash = 0;
             v.prey = null;
             flee();
-        } else if (path != null) follow(v.kind.speed);
+        } else if (path != null) follow(v.maxSpeed());
         else brake();
     }
 

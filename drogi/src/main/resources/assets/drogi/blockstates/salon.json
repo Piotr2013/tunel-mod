@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "drogi:block/salon",
+   "y": 0
+  },
+  "facing=east": {
+   "model": "drogi:block/salon",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "drogi:block/salon",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "drogi:block/salon",
+   "y": 270
+  }
+ }
+}

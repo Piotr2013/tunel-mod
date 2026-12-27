@@ -62,13 +62,13 @@ public class FuelBlock extends Block {
 
     /** Kierowca tankuje do pelna, a rachunek doliczy do wyplaty. */
     static void fillOnBill(Vehicle v) {
-        v.fuelCost += price(v.kind.tank - v.fuel());
-        v.setFuel(v.kind.tank);
+        v.fuelCost += price(v.tank() - v.fuel());
+        v.setFuel(v.tank());
         v.level().playSound(null, v, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 0.8F);
     }
 
     static void sell(Vehicle v, Player p) {
-        int missing = v.kind.tank - v.fuel();
+        int missing = v.tank() - v.fuel();
         if (missing < 25) {
             Drogi.say(p, "Bak jest pełny.");
             return;
@@ -80,9 +80,9 @@ public class FuelBlock extends Block {
             return;
         }
         Money.pay(p, pays);
-        v.setFuel(Math.min(v.kind.tank, v.fuel() + pays * PER_ZLOTY));
+        v.setFuel(Math.min(v.tank(), v.fuel() + pays * PER_ZLOTY));
         v.level().playSound(null, v, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 0.8F);
-        Drogi.say(p, "§aZatankowano za " + pays + " zł. Bak: " + v.fuel() * 100 / v.kind.tank + "%.");
+        Drogi.say(p, "§aZatankowano za " + pays + " zł. Bak: " + v.fuel() * 100 / v.tank() + "%.");
     }
 
     @Override

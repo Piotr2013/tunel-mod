@@ -54,6 +54,18 @@ public final class Drogi {
     public static final DeferredBlock<CityBlock> PRESS = BLOCKS.register("prasa", () -> new CityBlock(stone(), CityBlock.Kind.PRESS));
 
     public static final DeferredBlock<CityBlock> STATION = BLOCKS.register("komisariat", () -> new CityBlock(stone(), CityBlock.Kind.STATION));
+    public static final DeferredBlock<CityBlock> SHOP = BLOCKS.register("lada", () -> new CityBlock(stone(), CityBlock.Kind.SHOP));
+    public static final DeferredBlock<CityBlock> DEALER = BLOCKS.register("salon", () -> new CityBlock(stone(), CityBlock.Kind.DEALER));
+    public static final DeferredBlock<CityBlock> GARAGE = BLOCKS.register("podnosnik", () -> new CityBlock(stone(), CityBlock.Kind.GARAGE));
+    public static final DeferredItem<Item> HOTDOG = ITEMS.register("hotdog", () -> new Item(new Item.Properties()
+            .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(8).saturationModifier(0.8F).build())));
+    public static final DeferredItem<Item> COFFEE = ITEMS.register("kawa", () -> new Item(new Item.Properties()
+            .food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).alwaysEdible()
+                    .effect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 1200), 1).build())));
+    /** Skup dla innych modow, opis w pl.wioska.Market. */
+    @SuppressWarnings("rawtypes")
+    static final net.neoforged.neoforge.capabilities.BlockCapability<java.util.function.Function, Void> SHOP_CAP =
+            net.neoforged.neoforge.capabilities.BlockCapability.createVoid(ResourceLocation.fromNamespaceAndPath(ID, "sklep"), java.util.function.Function.class);
     public static final DeferredItem<GunItem> GUN = ITEMS.register("pistolet", () -> new GunItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> AMMO = ITEMS.register("naboj", () -> new Item(new Item.Properties()));
 
@@ -71,6 +83,12 @@ public final class Drogi {
     public static final DeferredItem<VehicleItem> POLICE_ITEM = vehicleItem("radiowoz", Kind.POLICE);
 
     public static final DeferredItem<VehicleItem> VAN_ITEM = vehicleItem("furgonetka", Kind.VAN);
+    public static final DeferredItem<VehicleItem> SPORT_ITEM = vehicleItem("auto_sportowe", Kind.SPORT);
+    public static final DeferredItem<VehicleItem> SUV_ITEM = vehicleItem("auto_terenowe", Kind.SUV);
+    public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> SPORT = vehicle("auto_sportowe", Kind.SPORT, 2.0F, 1.3F);
+    public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> SUV = vehicle("auto_terenowe", Kind.SUV, 2.1F, 2.0F);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShopBlockEntity>> SHOP_BE = BLOCK_ENTITIES.register("sklep",
+            () -> BlockEntityType.Builder.of(ShopBlockEntity::new, SHOP.get(), DEALER.get(), GARAGE.get()).build(null));
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> VAN = vehicle("furgonetka", Kind.VAN, 2.2F, 2.3F);
     public static final DeferredHolder<EntityType<?>, EntityType<Staff>> STAFF = ENTITIES.register("pracownik",
             () -> EntityType.Builder.of(Staff::new, MobCategory.MISC).sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(10).build("pracownik"));
@@ -90,7 +108,7 @@ public final class Drogi {
             () -> BlockEntityType.Builder.of(StopBlockEntity::new, STOP.get()).build(null));
 
     static {
-        for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, STOP, FUEL, COUNTER, VAULT, PRESS, STATION}) ITEMS.registerSimpleBlockItem(b);
+        for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, STOP, FUEL, COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE}) ITEMS.registerSimpleBlockItem(b);
         TABS.register("drogi", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.drogi"))
                 .icon(() -> new ItemStack(CAR_ITEM.get()))
                 .displayItems((params, out) -> {
@@ -109,6 +127,8 @@ public final class Drogi {
         modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) -> e.put(STAFF.get(), Staff.attributes().build()));
         modBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> e.registerBlockEntity(
                 net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, PRESS_BE.get(), (be, side) -> new net.neoforged.neoforge.items.wrapper.InvWrapper(be)));
+        modBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> e.registerBlockEntity(SHOP_CAP, SHOP_BE.get(),
+                (be, none) -> (java.util.function.Function<Object, Object>) be::trade));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> Bank.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> ContractItem.click(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> LicenseItem.pick(e));

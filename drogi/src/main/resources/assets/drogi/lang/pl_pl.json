@@ -41,9 +41,18 @@
  "block.drogi.okienko": "Okienko bankowe",
  "block.drogi.skarbiec": "Skarbiec",
  "block.drogi.prasa": "Prasa do banknotów",
- "tooltip.drogi.umowa": "Kliknij villagera obok okienka, skarbca albo prasy",
+ "tooltip.drogi.umowa": "Kliknij villagera obok miejsca pracy: bank, fabryka, sklep, salon, warsztat",
  "block.drogi.komisariat": "Komisariat",
  "item.drogi.pistolet": "Pistolet",
  "item.drogi.naboj": "Nabój",
- "tooltip.drogi.pistolet": "Prawy przycisk: strzał. Potrzebne naboje."
+ "tooltip.drogi.pistolet": "Prawy przycisk: strzał. Potrzebne naboje.",
+ "block.drogi.lada": "Sklep Ropuszka",
+ "block.drogi.salon": "Salon aut",
+ "block.drogi.podnosnik": "Warsztat mechanika",
+ "item.drogi.hotdog": "Hot dog",
+ "item.drogi.kawa": "Kawa",
+ "item.drogi.auto_sportowe": "Auto sportowe",
+ "item.drogi.auto_terenowe": "Auto terenowe",
+ "entity.drogi.auto_sportowe": "Auto sportowe",
+ "entity.drogi.auto_terenowe": "Auto terenowe"
 }

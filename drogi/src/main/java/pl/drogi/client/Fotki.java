@@ -63,7 +63,12 @@ public final class Fotki {
         if (t == 458) mc.options.keyDown.setDown(false);
         if (t == 520) shot("6-mandat");
         if (t == 700) { shot("7-po-mandacie"); }
-        if (t == 710) mc.stop();
+        if (t == 705) server((l, p) -> { p.stopRiding(); p.setGameMode(GameType.CREATIVE); p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -20.5, G + 3.2, -12.5, 0, 18); p.getInventory().add(new ItemStack(Items.OAK_LOG, 32)); });
+        if (t == 706) mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        if (t == 780) shot("9-miasto");
+        if (t >= 785 && t <= 875 && (t - 785) % 30 == 0) { int i = (t - 785) / 30; server((l, p) -> { if (i < 3) LicenseHelp.open(l, new BlockPos(-23 + i * 3, G + 1, -6), p); else p.closeContainer(); }); }
+        if (t >= 810 && t <= 870 && (t - 810) % 30 == 0) shot("1" + (t - 810) / 30 + "-okno");
+        if (t == 890) mc.stop();
     }
 
     private Vehicle car;
@@ -110,6 +115,12 @@ public final class Fotki {
         LicenseHelp.staff(l, new BlockPos(23, G + 1, -6), new BlockPos(24, G + 1, -7));
         LicenseHelp.jailed(l, new BlockPos(17, G + 1, -6), new BlockPos(16, G + 1, -7));
         LicenseHelp.staff(l, new BlockPos(21, G + 1, -6), new BlockPos(21, G + 1, -5));
+        for (int i = 0; i < 3; i++) {
+            place(l, -23 + i * 3, 1, -6, (i == 0 ? Drogi.SHOP : i == 1 ? Drogi.DEALER : Drogi.GARAGE).get().defaultBlockState());
+            LicenseHelp.staff(l, new BlockPos(-23 + i * 3, G + 1, -6), new BlockPos(-23 + i * 3, G + 1, -5));
+        }
+        spawn(l, Kind.SPORT, -24, -1, 130).setColor(0xE03131);
+        spawn(l, Kind.SUV, -17, 0, 215).setColor(0x5C7F3A);
         gate(l, new BlockPos(3, G + 1, 2), Drogi.BARRIER.get());
         gate(l, new BlockPos(3, G + 1, 9), Drogi.TOLL.get());
         place(l, 3, 1, -4, Drogi.SIGN.get().defaultBlockState());

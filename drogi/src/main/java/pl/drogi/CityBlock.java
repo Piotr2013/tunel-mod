@@ -24,7 +24,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** Miejsca pracy w miescie: okienko bankowe, skarbiec i prasa w fabryce pieniedzy. */
 public class CityBlock extends BaseEntityBlock {
-    public enum Kind { COUNTER, VAULT, PRESS, STATION }
+    public enum Kind { COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE }
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     final Kind kind;
@@ -67,6 +67,7 @@ public class CityBlock extends BaseEntityBlock {
             case COUNTER -> null;
             case VAULT -> new VaultBlockEntity(p, s);
             case STATION -> new StationBlockEntity(p, s);
+            case SHOP, DEALER, GARAGE -> new ShopBlockEntity(p, s);
             case PRESS -> new PressBlockEntity(p, s);
         };
     }
@@ -76,6 +77,7 @@ public class CityBlock extends BaseEntityBlock {
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState s, BlockEntityType<T> type) {
         return level.isClientSide || kind == Kind.STATION ? null : (l, p, st, be) -> {
             if (be instanceof PressBlockEntity press) press.serverTick();
+            else if (be instanceof ShopBlockEntity shop) shop.serverTick();
             else if (be instanceof VaultBlockEntity vault) vault.serverTick();
         };
     }
@@ -91,6 +93,7 @@ public class CityBlock extends BaseEntityBlock {
                 if (Robbery.armed(p)) v.startRobbery(p);
                 else Drogi.say(p, "Skarbiec: §6" + v.cash + " zł§f. Wypłaty tylko w okienku." + (Staff.striking(level, pos) ? " §eOchroniarz strajkuje, włóż wypłatę do skrzyni obok." : Staff.works(level, pos) ? "" : " §eBrak ochrony, zatrudnij ją umową o pracę."));
             }
+            case SHOP, DEALER, GARAGE -> ((ShopBlockEntity) level.getBlockEntity(pos)).open(p);
             case PRESS -> p.openMenu((PressBlockEntity) level.getBlockEntity(pos));
         }
         if (kind == Kind.PRESS) ((PressBlockEntity) level.getBlockEntity(pos)).describe(p);
@@ -100,12 +103,16 @@ public class CityBlock extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState s, @Nullable net.minecraft.world.entity.LivingEntity by, net.minecraft.world.item.ItemStack stack) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof VaultBlockEntity v) v.add(BankData.get(level).firstVault());
+        if (by != null && level.getBlockEntity(pos) instanceof ShopBlockEntity shop) shop.owner = by.getUUID();
     }
 
     @Override
     protected void onRemove(BlockState s, Level level, BlockPos pos, BlockState now, boolean moved) {
         if (!s.is(now.getBlock()) && level.getBlockEntity(pos) instanceof VaultBlockEntity v) {
             BankData.get(level).store(v.cash); // rozbicie skarbca nic nie daje, pieniadze czekaja na nowy
+        }
+        if (!s.is(now.getBlock()) && level.getBlockEntity(pos) instanceof ShopBlockEntity shop) {
+            Money.stacks(Math.max(0, (shop.till - ShopBlockEntity.START) / 100)).forEach(x -> popResource(level, pos, x));
         }
         Containers.dropContentsOnDestroy(s, now, level, pos);
         super.onRemove(s, level, pos, now, moved);

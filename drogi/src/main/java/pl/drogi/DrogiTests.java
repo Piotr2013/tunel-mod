@@ -306,4 +306,61 @@ public final class DrogiTests {
             h.succeed();
         });
     }
+
+    private static ShopBlockEntity shop(GameTestHelper h, net.minecraft.world.level.block.Block b, BlockPos at) {
+        h.setBlock(at, b);
+        Staff s = Staff.hire(h.spawn(EntityType.VILLAGER, at.south()), h.absolutePos(at));
+        h.assertTrue(s != null && Staff.works(h.getLevel(), h.absolutePos(at)), "nikt nie pracuje");
+        return (ShopBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(at));
+    }
+
+    @GameTest(template = EMPTY, batch = "sklep")
+    public static void sklepKupujeISprzedaje(GameTestHelper h) {
+        road(h);
+        ShopBlockEntity s = shop(h, Drogi.SHOP.get(), new BlockPos(8, 2, 12));
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack logs = new ItemStack(Items.OAK_LOG, 10);
+        s.sell(logs, p);
+        h.assertTrue(logs.getCount() == 2 && Money.count(p.getInventory()) == 2 && s.till == 19800, "skup: " + logs.getCount());
+        p.getInventory().add(zl(3, 1));
+        s.click(0, false, p);
+        h.assertTrue(p.getInventory().countItem(Drogi.HOTDOG.get()) == 1 && Money.count(p.getInventory()) == 7 && s.till == 20300, "zakup hotdoga");
+        var cap = h.getLevel().getCapability(Drogi.SHOP_CAP, s.getBlockPos());
+        ItemStack wheat = new ItemStack(Items.WHEAT, 20);
+        @SuppressWarnings("unchecked") Object paid = cap.apply(wheat);
+        h.assertTrue(paid.equals(500) && wheat.isEmpty() && s.stock.get(Items.WHEAT) == 20, "mieszkaniec dostal " + paid);
+        ClickMenu m = new ClickMenu(1, p.getInventory(), s);
+        h.assertTrue(m.getSlot(12).getItem().is(Items.WHEAT) && m.getSlot(12).getItem().getCount() == 16, "nie odsprzedaje zboza");
+        int before = p.getInventory().countItem(Items.BREAD);
+        m.clicked(2, 0, net.minecraft.world.inventory.ClickType.PICKUP_ALL, p);
+        m.clicked(2, 0, net.minecraft.world.inventory.ClickType.SWAP, p);
+        m.clicked(2, 0, net.minecraft.world.inventory.ClickType.THROW, p);
+        h.assertTrue(p.getInventory().countItem(Items.BREAD) == before && m.getCarried().isEmpty(), "da sie wyjac towar za darmo");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "warsztat", timeoutTicks = 900)
+    public static void salonIMechanik(GameTestHelper h) {
+        road(h);
+        ShopBlockEntity g = shop(h, Drogi.GARAGE.get(), new BlockPos(8, 2, 12));
+        Vehicle car = vehicle(h, Kind.CAR, new BlockPos(9, 2, 8), 0);
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.getInventory().add(zl(7, 2));
+        g.click(0, false, p);
+        g.click(2, false, p);
+        g.click(17, false, p);
+        h.assertTrue(car.engine() == 1 && car.bigTank() && Math.abs(car.maxSpeed() - 1.1) < 1e-6 && car.tank() == 1500 && Robbery.black(car), "zly tuning " + car.tune());
+        h.assertTrue(Money.count(p.getInventory()) == 250, "zla cena " + Money.count(p.getInventory()));
+        ItemStack kept = VehicleItem.with(car.kind, car.color(), car.tune(), 1400);
+        h.assertTrue(kept.is(Drogi.CAR_ITEM.get()) && kept.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA).copyTag().getInt("tuning") == 9, "auto gubi tuning");
+        car.discard();
+        ShopBlockEntity s = shop(h, Drogi.DEALER.get(), new BlockPos(14, 2, 12));
+        s.click(0, false, p);
+        h.assertTrue(p.getInventory().countItem(Drogi.CAR_ITEM.get()) == 1 && Money.count(p.getInventory()) == 130, "salon");
+        s.till = ShopBlockEntity.START;
+        h.assertTrue(s.sellTo(h.spawn(EntityType.VILLAGER, new BlockPos(14, 2, 10))), "mieszkaniec nie kupil auta");
+        Vehicle own = h.getLevel().getEntitiesOfClass(Vehicle.class, new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(12, 2, 12))).inflate(14), v -> v.civil).getFirst();
+        own.garage = g.getBlockPos();
+        h.succeedWhen(() -> h.assertTrue(own.engine() == 1 && s.till == 22000, "mieszkaniec: " + own.status() + " " + own.blockPosition()));
+    }
 }

@@ -17,6 +17,9 @@ final class StaffRenderer extends MobRenderer<Staff, VillagerModel<Staff>> {
     private static final ResourceLocation BASE = villager("villager");
     private static final ResourceLocation PLAINS = villager("type/plains");
     private static final ResourceLocation CLERK = villager("profession/librarian");
+    private static final ResourceLocation SELLER = villager("profession/butcher");
+    private static final ResourceLocation DEALER = villager("profession/leatherworker");
+    private static final ResourceLocation MECHANIC = villager("profession/toolsmith");
     private static final ResourceLocation GUARD = villager("profession/armorer");
     private static final ResourceLocation THIEF = villager("profession/weaponsmith");
     private static final ResourceLocation JAILED = villager("profession/nitwit");
@@ -58,6 +61,9 @@ final class StaffRenderer extends MobRenderer<Staff, VillagerModel<Staff>> {
                 case GUARD -> GUARD;
                 case THIEF -> THIEF;
                 case JAILED -> JAILED;
+                case SELLER -> SELLER;
+                case DEALER -> DEALER;
+                case MECHANIC -> MECHANIC;
             }, pose, buf, light, w, -1);
         }
     }

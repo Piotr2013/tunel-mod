@@ -16,6 +16,8 @@ public final class DrogiClient {
         });
         modBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> {
             e.registerLayerDefinition(VehicleModel.CAR, VehicleModel::car);
+            e.registerLayerDefinition(VehicleModel.SPORT, VehicleModel::sport);
+            e.registerLayerDefinition(VehicleModel.SUV, VehicleModel::suv);
             e.registerLayerDefinition(VehicleModel.VAN, VehicleModel::van);
             e.registerLayerDefinition(VehicleModel.TRUCK, VehicleModel::truck);
         });

@@ -18,6 +18,8 @@ final class Wages {
             case CLERK -> 6;
             case PRINTER -> 5;
             case GUARD -> 8;
+            case SELLER -> 6;
+            case DEALER, MECHANIC -> 7;
             case THIEF, JAILED -> 0;
         };
     }
@@ -40,6 +42,9 @@ final class Wages {
             §fKasjer: §a6 zł§f na dzień
             Drukarz: §a5 zł§f na dzień
             Ochroniarz: §a8 zł§f na dzień
+            Sprzedawca w sklepie: §a6 zł§f na dzień
+            Sprzedawca aut: §a7 zł§f na dzień
+            Mechanik: §a7 zł§f na dzień
             Technik data center: §a5 zł§f na dzień
             Kierowca: §a4 zł§f za kurs + paliwo i bramki
             Konwojent: §a2 zł§f za kurs, bank płaci sam

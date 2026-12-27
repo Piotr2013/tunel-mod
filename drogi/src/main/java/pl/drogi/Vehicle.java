@@ -39,6 +39,7 @@ public class Vehicle extends VehicleEntity {
     private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(Vehicle.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> SIREN = SynchedEntityData.defineId(Vehicle.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> FUEL = SynchedEntityData.defineId(Vehicle.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> TUNE = SynchedEntityData.defineId(Vehicle.class, EntityDataSerializers.INT);
     public static final int KMH = 72;
 
     public final Kind kind;
@@ -63,6 +64,9 @@ public class Vehicle extends VehicleEntity {
     /** Lup gracza, ktory zabierze policja. */
     int loot;
     int hits;
+    /** Auto mieszkanca: jezdzi po okolicy, czasem do mechanika. */
+    boolean civil;
+    @Nullable BlockPos garage;
     /** Przestrzelone opony. */
     int slow;
     private double used;
@@ -81,7 +85,7 @@ public class Vehicle extends VehicleEntity {
         this.kind = kind;
         this.trunk = new SimpleContainer(kind.slots);
         this.blocksBuilding = true;
-        setFuel(kind.tank);
+        setFuel(tank());
     }
 
     @Override
@@ -89,7 +93,41 @@ public class Vehicle extends VehicleEntity {
         super.defineSynchedData(b);
         b.define(COLOR, 0xC83232);
         b.define(SIREN, false);
+        b.define(TUNE, 0);
         b.define(FUEL, 1500);
+    }
+
+    /** Bity: 0-1 silnik, 2 opony, 3 bak. */
+    int tune() {
+        return entityData.get(TUNE);
+    }
+
+    void setTune(int n) {
+        entityData.set(TUNE, n);
+    }
+
+    int engine() {
+        return tune() & 3;
+    }
+
+    boolean tires() {
+        return (tune() & 4) != 0;
+    }
+
+    boolean bigTank() {
+        return (tune() & 8) != 0;
+    }
+
+    double maxSpeed() {
+        return kind.speed * (1 + 0.1 * engine());
+    }
+
+    int tank() {
+        return bigTank() ? kind.tank * 3 / 2 : kind.tank;
+    }
+
+    private double offroad() {
+        return kind == Kind.SUV ? tires() ? 0.85 : 0.7 : tires() ? 0.6 : 0.35;
     }
 
     public int color() {
@@ -105,7 +143,7 @@ public class Vehicle extends VehicleEntity {
     }
 
     void setFuel(int n) {
-        entityData.set(FUEL, Mth.clamp(n, 0, kind.tank));
+        entityData.set(FUEL, Mth.clamp(n, 0, tank()));
     }
 
     String status() {
@@ -189,7 +227,7 @@ public class Vehicle extends VehicleEntity {
                 vy = -0.05;
                 speed *= 0.8;
             }
-            if (slow > 0 && speed > kind.speed * 0.5) speed = kind.speed * 0.5;
+            if (slow > 0 && speed > maxSpeed() * 0.5) speed = maxSpeed() * 0.5;
             Vec3 f = forward();
             setDeltaMovement(f.x * speed, vy, f.z * speed);
             move(MoverType.SELF, getDeltaMovement());
@@ -206,7 +244,7 @@ public class Vehicle extends VehicleEntity {
     }
 
     private void steer(Player p) {
-        double max = fuel() == 0 ? 0.08 : kind.speed * (onRoad() ? 1 : 0.35); // na pustym baku ledwo sie toczy
+        double max = fuel() == 0 ? 0.08 : maxSpeed() * (onRoad() ? 1 : offroad()); // na pustym baku ledwo sie toczy
         if (p.zza > 0) speed = speed < 0 ? speed + 0.06 : speed < max ? Math.min(max, speed + 0.022) : speed;
         else if (p.zza < 0) speed = speed > 0 ? speed - 0.06 : Math.max(-0.22, speed - 0.015);
         else speed *= 0.97;
@@ -221,7 +259,7 @@ public class Vehicle extends VehicleEntity {
 
     private void hud() {
         if (tickCount % 4 == 0 && isControlledByLocalInstance() && getControllingPassenger() instanceof Player p) {
-            p.displayClientMessage(Component.literal(Math.round(Math.abs(speed) * KMH) + " km/h  |  paliwo " + fuel() * 100 / kind.tank + "%" + (fuel() == 0 ? " §c- zatankuj!" : "")), true);
+            p.displayClientMessage(Component.literal(Math.round(Math.abs(speed) * KMH) + " km/h  |  paliwo " + fuel() * 100 / tank() + "%" + (fuel() == 0 ? " §c- zatankuj!" : "")), true);
         }
     }
 
@@ -230,7 +268,7 @@ public class Vehicle extends VehicleEntity {
         double d = lastPos == null ? 0 : now.subtract(lastPos).horizontalDistance();
         lastPos = now;
         measured += (Math.min(d, 3) - measured) * 0.15;
-        if (kind != Kind.POLICE && kind != Kind.VAN || mobDriver() == null) used += Math.min(d, 3); // policja tankuje na koszt panstwa
+        if (kind != Kind.POLICE && kind != Kind.VAN && !civil || mobDriver() == null) used += Math.min(d, 3); // policja tankuje na koszt panstwa
         if (used >= 1) {
             setFuel(fuel() - (int) used);
             used -= (int) used;
@@ -299,7 +337,7 @@ public class Vehicle extends VehicleEntity {
         int i = Math.max(0, getPassengers().indexOf(e));
         double side = i % 2 == 0 ? 0.42 : -0.42;
         double front = kind == Kind.TRUCK ? 1.45 : kind == Kind.VAN ? 0.85 : i < 2 ? 0.15 : -0.75;
-        double up = kind == Kind.TRUCK ? 0.9 : kind == Kind.VAN ? 0.65 : 0.38;
+        double up = kind == Kind.TRUCK ? 0.9 : kind == Kind.VAN ? 0.65 : kind == Kind.SUV ? 0.62 : 0.38;
         if (!(e instanceof Player)) up -= kind == Kind.TRUCK ? 0.4 : kind == Kind.VAN ? 0.5 : 0.63; // villager nie zgina nog, wiec siedzi nizej
         return new Vec3(side, up, front).yRot(-getYRot() * Mth.DEG_TO_RAD);
     }
@@ -363,6 +401,12 @@ public class Vehicle extends VehicleEntity {
     // ---- zapis ----
 
     @Override
+    public void destroy(Item drop) {
+        kill();
+        if (level().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOENTITYDROPS)) spawnAtLocation(VehicleItem.with(kind, color(), tune(), fuel()));
+    }
+
+    @Override
     public void remove(RemovalReason r) {
         if (!level().isClientSide && r.shouldDestroy()) {
             Containers.dropContents(level(), this, trunk);
@@ -378,6 +422,8 @@ public class Vehicle extends VehicleEntity {
         t.put("bagaznik", saveTrunk());
         t.put("trasa", new LongArrayTag(route.stream().mapToLong(BlockPos::asLong).toArray()));
         t.putInt("przystanek", stop);
+        t.putInt("tuning", tune());
+        t.putBoolean("mieszkanca", civil);
         t.putInt("paliwo", fuel());
         t.putInt("gotowka", cash);
         t.putInt("rachunek_przejazdy", tolls);
@@ -387,6 +433,8 @@ public class Vehicle extends VehicleEntity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag t) {
+        setTune(t.getInt("tuning"));
+        civil = t.getBoolean("mieszkanca");
         if (t.contains("kolor")) setColor(t.getInt("kolor"));
         net.minecraft.core.NonNullList<ItemStack> items = net.minecraft.core.NonNullList.withSize(kind.slots, ItemStack.EMPTY);
         net.minecraft.world.ContainerHelper.loadAllItems(t.getCompound("bagaznik"), items, registryAccess());
@@ -394,7 +442,7 @@ public class Vehicle extends VehicleEntity {
         route.clear();
         if (t.contains("trasa", Tag.TAG_LONG_ARRAY)) for (long l : t.getLongArray("trasa")) route.add(BlockPos.of(l));
         stop = t.getInt("przystanek");
-        setFuel(t.contains("paliwo") ? t.getInt("paliwo") : kind.tank);
+        setFuel(t.contains("paliwo") ? t.getInt("paliwo") : tank());
         cash = t.getInt("gotowka");
         tolls = t.getInt("rachunek_przejazdy");
         fuelCost = t.getInt("rachunek_paliwo");

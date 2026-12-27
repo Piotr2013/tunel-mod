@@ -36,7 +36,8 @@ import net.minecraft.world.phys.AABB;
 /** Pracownik miejski. Zawod zalezy od miejsca, przy ktorym go zatrudniono. */
 public class Staff extends PathfinderMob {
     public enum Role {
-        CLERK("Kasjer"), PRINTER("Drukarz"), GUARD("Ochroniarz"), THIEF("Złodziej"), JAILED("Aresztowany");
+        CLERK("Kasjer"), PRINTER("Drukarz"), GUARD("Ochroniarz"), THIEF("Złodziej"), JAILED("Aresztowany"),
+        SELLER("Sprzedawca"), DEALER("Sprzedawca aut"), MECHANIC("Mechanik");
 
         final String label;
 
@@ -49,6 +50,9 @@ public class Staff extends PathfinderMob {
             if (s.is(Drogi.COUNTER.get())) return CLERK;
             if (s.is(Drogi.PRESS.get())) return PRINTER;
             if (s.is(Drogi.VAULT.get())) return GUARD;
+            if (s.is(Drogi.SHOP.get())) return SELLER;
+            if (s.is(Drogi.DEALER.get())) return DEALER;
+            if (s.is(Drogi.GARAGE.get())) return MECHANIC;
             return null;
         }
     }
@@ -226,6 +230,8 @@ public class Staff extends PathfinderMob {
             Drogi.say(p, "§e" + getName().getString() + ": Strajk! §fCzekam na " + Wages.of(role()) + " zł w skrzyni obok.");
         } else if (role() == Role.CLERK && level().getBlockState(post).is(Drogi.COUNTER.get())) {
             Bank.open(level(), post, p);
+        } else if (level().getBlockEntity(post) instanceof ShopBlockEntity shop && Role.of(level().getBlockState(post)) == role()) {
+            shop.open(p);
         } else {
             Drogi.say(p, getName().getString() + ": " + (Role.of(level().getBlockState(post)) == role() ? "Pracuję tutaj. Wypłata: " + Wages.of(role()) + " zł za " + Math.max(1, (Wages.DAY - wage) / 1200) + " min." : "Moje miejsce pracy zniknęło."));
         }

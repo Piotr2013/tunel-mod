@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "drogi:block/lada",
+   "y": 0
+  },
+  "facing=east": {
+   "model": "drogi:block/lada",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "drogi:block/lada",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "drogi:block/lada",
+   "y": 270
+  }
+ }
+}

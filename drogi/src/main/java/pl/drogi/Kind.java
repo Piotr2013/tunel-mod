@@ -5,7 +5,7 @@ import net.minecraft.world.item.Item;
 
 /** speed w blokach na tick; razy 72 daje km/h. */
 public enum Kind {
-    CAR(27, 4, 1.0, 1000), TRUCK(54, 2, 0.65, 1500), POLICE(27, 4, 1.2, 1000), VAN(27, 2, 0.85, 1000);
+    CAR(27, 4, 1.0, 1000), TRUCK(54, 2, 0.65, 1500), POLICE(27, 4, 1.2, 1000), VAN(27, 2, 0.85, 1000), SPORT(27, 2, 1.4, 1200), SUV(54, 4, 0.95, 1300);
 
     final int slots;
     final int seats;
@@ -26,6 +26,8 @@ public enum Kind {
             case TRUCK -> Drogi.TRUCK_ITEM.get();
             case POLICE -> Drogi.POLICE_ITEM.get();
             case VAN -> Drogi.VAN_ITEM.get();
+            case SPORT -> Drogi.SPORT_ITEM.get();
+            case SUV -> Drogi.SUV_ITEM.get();
         };
     }
 
@@ -35,6 +37,8 @@ public enum Kind {
             case TRUCK -> Drogi.TRUCK.get();
             case POLICE -> Drogi.POLICE.get();
             case VAN -> Drogi.VAN.get();
+            case SPORT -> Drogi.SPORT.get();
+            case SUV -> Drogi.SUV.get();
         };
     }
 }

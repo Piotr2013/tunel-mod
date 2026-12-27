@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/orientable",
+ "textures": {
+  "front": "drogi:block/podnosnik_przod",
+  "side": "drogi:block/podnosnik_bok",
+  "top": "drogi:block/podnosnik_bok"
+ }
+}
