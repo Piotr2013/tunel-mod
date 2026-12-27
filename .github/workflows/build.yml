@@ -1,7 +1,10 @@
 name: Build
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,3 +22,12 @@ jobs:
           name: tunel-mod
           path: build/libs/*.jar
           if-no-files-found: error
+      - name: Zapisz gotowy .jar na galezi gotowe
+        run: |
+          mkdir /tmp/gotowe && cp build/libs/tunel-*.jar /tmp/gotowe/
+          cd /tmp/gotowe
+          git init -q -b gotowe
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "Gotowy mod z ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gotowe
