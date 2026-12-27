@@ -96,7 +96,7 @@ public class ShopBlockEntity extends BlockEntity implements ClickMenu.Shop {
             case DEALER -> {
                 for (int i = 0; i < CARS.size(); i++) {
                     CarOffer c = CARS.get(i);
-                    v.setItem(i, ClickMenu.label(new ItemStack(c.kind.item()), null, "§fLakier: " + colorName(c.color), "§f" + (int) Math.round(c.kind.speed * Vehicle.KMH) + " km/h, miejsca: "
+                    v.setItem(i, ClickMenu.label(new ItemStack(c.kind.item()), "§f" + new ItemStack(c.kind.item()).getHoverName().getString() + ", " + colorName(c.color), "§f" + (int) Math.round(c.kind.speed * Vehicle.KMH) + " km/h, miejsca: "
                             + c.kind.seats + ", bagażnik: " + c.kind.slots, c.kind == Kind.SUV ? "§7Dobrze jeździ też poza drogą" : "§7Najlepiej jeździ po drodze", "§6" + c.zl + " zł §7- kliknij, żeby kupić"));
                 }
             }
@@ -189,7 +189,7 @@ public class ShopBlockEntity extends BlockEntity implements ClickMenu.Shop {
                 .stream().min(java.util.Comparator.comparingDouble(v -> v.distanceToSqr(worldPosition.getCenter()))).orElse(null);
     }
 
-    private static String colorName(DyeColor c) {
+    static String colorName(DyeColor c) {
         return switch (c) {
             case WHITE -> "biały";
             case RED -> "czerwony";

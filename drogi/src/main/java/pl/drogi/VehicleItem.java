@@ -58,5 +58,13 @@ public class VehicleItem extends Item {
     @Override
     public void appendHoverText(ItemStack s, TooltipContext c, List<Component> t, TooltipFlag f) {
         t.add(Component.translatable("tooltip.drogi.pojazd"));
+        var data = s.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (data == null || !data.contains("tuning")) return;
+        var tag = data.copyTag();
+        int tune = tag.getInt("tuning");
+        for (var d : net.minecraft.world.item.DyeColor.values()) {
+            if ((d.getTextureDiffuseColor() & 0xFFFFFF) == tag.getInt("kolor")) t.add(Component.literal("§7Lakier: " + ShopBlockEntity.colorName(d)));
+        }
+        if (tune != 0) t.add(Component.literal("§6Tuning: silnik " + (tune & 3) + ((tune & 4) != 0 ? ", opony terenowe" : "") + ((tune & 8) != 0 ? ", większy bak" : "")));
     }
 }
