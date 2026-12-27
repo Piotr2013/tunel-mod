@@ -38,9 +38,13 @@ import net.minecraft.world.phys.Vec3;
 /** Villager od serwerow. Kolejnosc: awarie, wegiel, przeglady. Pracuje na zmiany, wiec tez w nocy. */
 public class Technician extends PathfinderMob {
     static final int RANGE = 16;
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> LOADER =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(Technician.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
     private static final int LOW_COAL = 16;
     private static final int CARRY = 32;
     private static final String[] NAMES = {"Admin Adam", "Root Robert", "Kablowy Karol", "Pingu", "Serwerowa Sara", "Bajt Bartek", "Cache Kasia", "Debug Darek"};
+
+    private static final String[] LOADERS = {"Węglowy Wojtek", "Taczka Tomek", "Magazynier Marian", "Łopata Lucyna", "Paczka Patryk"};
 
     BlockPos work = BlockPos.ZERO;
     String status = "Pije kawę";
@@ -52,6 +56,26 @@ public class Technician extends PathfinderMob {
         super(type, level);
         ((GroundPathNavigation) getNavigation()).setCanOpenDoors(true);
         setPersistenceRequired();
+    }
+
+    @Override
+    protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(LOADER, false);
+    }
+
+    /** Magazynier tylko nosi wegiel. */
+    public boolean loader() {
+        return entityData.get(LOADER);
+    }
+
+    private int pay() {
+        return loader() ? Wages.LOADER : Wages.TECHNICIAN;
+    }
+
+    /** Czy wegiel nosi tu juz magazynier. */
+    private boolean helped() {
+        return !loader() && !level().getEntitiesOfClass(Technician.class, new net.minecraft.world.phys.AABB(work).inflate(24), t -> t.loader() && !t.strike() && t.isAlive()).isEmpty();
     }
 
     static AttributeSupplier.Builder attributes() {
@@ -76,22 +100,28 @@ public class Technician extends PathfinderMob {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (++wage < Wages.DAY || wage % 200 != 0) return;
-        if (Wages.pay(level(), work, Wages.TECHNICIAN)) wage = 0;
+        if (Wages.pay(level(), work, pay())) wage = 0;
         else if ((wage - Wages.DAY) % 6000 == 0) {
-            Wages.remind(level(), work, "§e" + getName().getString() + " strajkuje! §fWłóż " + Wages.TECHNICIAN + " zł do terminala albo skrzyni do 8 bloków od niego.");
+            Wages.remind(level(), work, "§e" + getName().getString() + " strajkuje! §fWłóż " + pay() + " zł do terminala albo skrzyni do 8 bloków od niego.");
         }
     }
 
     @Nullable
     static Technician hire(Villager v) {
+        return hire(v, false);
+    }
+
+    @Nullable
+    static Technician hire(Villager v, boolean loader) {
         v.releasePoi(MemoryModuleType.HOME);
         v.releasePoi(MemoryModuleType.JOB_SITE);
         v.releasePoi(MemoryModuleType.POTENTIAL_JOB_SITE);
         v.releasePoi(MemoryModuleType.MEETING_POINT);
         Technician t = v.convertTo(DataCenter.TECHNICIAN.get(), false);
         if (t == null) return null;
-        if (!t.hasCustomName()) t.setCustomName(Component.literal(NAMES[t.random.nextInt(NAMES.length)]));
-        t.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(DataCenter.WRENCH.get()));
+        if (!t.hasCustomName()) t.setCustomName(Component.literal(loader ? LOADERS[t.random.nextInt(LOADERS.length)] : NAMES[t.random.nextInt(NAMES.length)]));
+        t.entityData.set(LOADER, loader);
+        t.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(loader ? net.minecraft.world.item.Items.IRON_SHOVEL : DataCenter.WRENCH.get()));
         t.setDropChance(EquipmentSlot.MAINHAND, 0);
         BlockPos terminal = TerminalBlockEntity.nearest(t.level(), t.blockPosition());
         t.work = terminal != null ? terminal : t.blockPosition();
@@ -104,13 +134,13 @@ public class Technician extends PathfinderMob {
         if (level().isClientSide) return InteractionResult.SUCCESS;
         if (p.isSecondaryUseActive() && p.getMainHandItem().isEmpty()) {
             dropCoal();
-            spawnAtLocation(DataCenter.BADGE.get());
+            spawnAtLocation(loader() ? DataCenter.VEST.get() : DataCenter.BADGE.get());
             setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
             DataCenter.say(p, getName().getString() + " znów jest zwykłym villagerem.");
             convertTo(EntityType.VILLAGER, false);
         } else {
-            DataCenter.say(p, getName().getString() + " (technik): " + (strike() ? "§eStrajk! §fCzekam na " + Wages.TECHNICIAN + " zł w terminalu albo skrzyni obok."
-                    : status + ". Wypłata: " + Wages.TECHNICIAN + " zł za " + Math.max(1, (Wages.DAY - wage) / 1200) + " min."));
+            DataCenter.say(p, getName().getString() + (loader() ? " (magazynier): " : " (technik): ") + (strike() ? "§eStrajk! §fCzekam na " + pay() + " zł w terminalu albo skrzyni obok."
+                    : status + ". Wypłata: " + pay() + " zł za " + Math.max(1, (Wages.DAY - wage) / 1200) + " min."));
         }
         return InteractionResult.SUCCESS;
     }
@@ -147,21 +177,31 @@ public class Technician extends PathfinderMob {
             return true;
         }
 
+        /** Piec, w ktorym cos lezy, a konczy sie opal. */
+        private boolean hungry(net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity f) {
+            ItemStack fuel = f.getItem(1);
+            return !f.getItem(0).isEmpty() && (fuel.isEmpty() || GeneratorBlockEntity.fuel(fuel) > 0 && fuel.getCount() < 4);
+        }
+
         @Override
         public boolean canUse() {
             if (strike() || tickCount < nextScan) return false;
             nextScan = tickCount + 40;
             BlockPos broken = null, old = null, gen = null, box = null;
             long now = level().getGameTime();
+            boolean carries = !helped();
             for (BlockPos p : BlockPos.betweenClosed(work.offset(-RANGE, -6, -RANGE), work.offset(RANGE, 6, RANGE))) {
                 if (!level().isLoaded(p) || !level().getBlockState(p).hasBlockEntity()) continue;
                 BlockEntity be = level().getBlockEntity(p);
                 if (be instanceof RackBlockEntity r) {
+                    if (loader()) continue;
                     if (r.claimed > now) continue;
                     if (r.broken) broken = closer(broken, p);
                     else if (r.needsService()) old = closer(old, p);
                 } else if (be instanceof GeneratorBlockEntity g) {
-                    if (g.coal() < LOW_COAL) gen = closer(gen, p);
+                    if (g.coal() < (loader() ? LOW_COAL * 4 : LOW_COAL)) gen = closer(gen, p);
+                } else if (be instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity f) {
+                    if (loader() && hungry(f)) gen = closer(gen, p);
                 } else if (be instanceof Container c && !(be instanceof TerminalBlockEntity) && coalSlot(c) >= 0) {
                     box = closer(box, p);
                 }
@@ -170,13 +210,14 @@ public class Technician extends PathfinderMob {
                 claim(broken, now);
                 return begin(Task.REPAIR, broken);
             }
+            if (!carries) gen = null;
             if (gen != null && !coal.isEmpty()) return begin(Task.REFUEL, gen);
             if (gen != null && box != null) return begin(Task.FETCH, box);
             if (old != null) {
                 claim(old, now);
                 return begin(Task.INSPECT, old);
             }
-            status = gen != null ? "Generator prosi o węgiel, a w skrzyniach pusto!" : "Wszystko działa, pije kawę";
+            status = gen != null ? "Potrzebny węgiel, a w skrzyniach pusto!" : loader() ? "Zapas węgla jest, siedzi na skrzynce" : "Wszystko działa, pije kawę";
             return false;
         }
 
@@ -224,9 +265,18 @@ public class Technician extends PathfinderMob {
             } else if (task == Task.FETCH) {
                 Container c = HopperBlockEntity.getContainerAt(level(), target);
                 int slot = c == null ? -1 : coalSlot(c);
-                if (slot >= 0) coal = c.removeItem(slot, CARRY);
+                if (slot >= 0) coal = c.removeItem(slot, loader() ? 64 : CARRY);
             } else if (task == Task.REFUEL && be instanceof GeneratorBlockEntity g) {
                 coal = HopperBlockEntity.addItem(null, g, coal, null);
+            } else if (task == Task.REFUEL && be instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity f) {
+                ItemStack in = f.getItem(1);
+                int n = Math.min(8, coal.getCount());
+                if (in.isEmpty()) f.setItem(1, coal.split(n));
+                else if (ItemStack.isSameItemSameComponents(in, coal)) {
+                    in.grow(n);
+                    coal.shrink(n);
+                }
+                f.setChanged();
             }
             nextScan = 0;
             task = null;
@@ -236,7 +286,7 @@ public class Technician extends PathfinderMob {
             status = switch (task) {
                 case REPAIR -> "Naprawia serwer";
                 case FETCH -> "Idzie po węgiel";
-                case REFUEL -> "Niesie węgiel do generatora";
+                case REFUEL -> loader() ? "Niesie opał do pieca" : "Niesie węgiel do generatora";
                 case INSPECT -> "Robi przegląd serwera";
             };
             Vec3 to = Vec3.atBottomCenterOf(p);
@@ -283,6 +333,7 @@ public class Technician extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag t) {
         super.addAdditionalSaveData(t);
+        t.putBoolean("magazynier", loader());
         t.putInt("od_wyplaty", wage);
         t.put("praca", NbtUtils.writeBlockPos(work));
         if (!coal.isEmpty()) t.put("wegiel", coal.save(registryAccess()));
@@ -291,6 +342,7 @@ public class Technician extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(CompoundTag t) {
         super.readAdditionalSaveData(t);
+        entityData.set(LOADER, t.getBoolean("magazynier"));
         wage = t.getInt("od_wyplaty");
         work = NbtUtils.readBlockPos(t, "praca").orElse(blockPosition());
         coal = ItemStack.parseOptional(registryAccess(), t.getCompound("wegiel"));

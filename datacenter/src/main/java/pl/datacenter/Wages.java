@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.entity.HopperBlockEntity;
 final class Wages {
     static final int DAY = 24000;
     static final int TECHNICIAN = 5;
+    static final int LOADER = 4;
     private static final int RANGE = 8;
     private static final int[] VALUES = {200, 100, 50, 20, 10, 5, 2, 1};
 

@@ -16,6 +16,7 @@ import pl.datacenter.Technician;
 final class TechnicianRenderer extends MobRenderer<Technician, VillagerModel<Technician>> {
     private static final ResourceLocation BASE = villager("villager");
     private static final ResourceLocation PLAINS = villager("type/plains");
+    private static final ResourceLocation LOADER = villager("profession/mason");
     private static final ResourceLocation JOB = villager("profession/librarian");
 
     TechnicianRenderer(EntityRendererProvider.Context c) {
@@ -48,7 +49,7 @@ final class TechnicianRenderer extends MobRenderer<Technician, VillagerModel<Tec
                            float partial, float age, float yaw, float pitch) {
             if (w.isInvisible()) return;
             renderColoredCutoutModel(getParentModel(), PLAINS, pose, buf, light, w, -1);
-            renderColoredCutoutModel(getParentModel(), JOB, pose, buf, light, w, -1);
+            renderColoredCutoutModel(getParentModel(), w.loader() ? LOADER : JOB, pose, buf, light, w, -1);
         }
     }
 }

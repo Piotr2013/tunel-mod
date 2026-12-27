@@ -41,7 +41,8 @@ public final class DataCenter {
     public static final DeferredBlock<ConduitBlock> CABLE = BLOCKS.register("kabel", () -> new ConduitBlock(metal().noOcclusion().sound(SoundType.WOOL), false));
     public static final DeferredBlock<ConduitBlock> PIPE = BLOCKS.register("rura", () -> new ConduitBlock(metal().noOcclusion().sound(SoundType.COPPER), true));
 
-    public static final DeferredItem<BadgeItem> BADGE = ITEMS.register("identyfikator", () -> new BadgeItem(new Item.Properties().stacksTo(16)));
+    public static final DeferredItem<BadgeItem> BADGE = ITEMS.register("identyfikator", () -> new BadgeItem(new Item.Properties().stacksTo(16), false));
+    public static final DeferredItem<BadgeItem> VEST = ITEMS.register("kamizelka", () -> new BadgeItem(new Item.Properties().stacksTo(16), true));
     public static final DeferredItem<Item> WRENCH = ITEMS.registerSimpleItem("klucz_serwisowy", new Item.Properties().stacksTo(1));
 
     public static final DeferredHolder<EntityType<?>, EntityType<Technician>> TECHNICIAN = ENTITIES.register("technik",
@@ -81,6 +82,14 @@ public final class DataCenter {
             e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, RACK_BE.get(), (be, side) -> be.water);
             e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, TERMINAL_BE.get(), (be, side) -> new InvWrapper(be));
         });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> e.getDispatcher().register(
+                net.minecraft.commands.Commands.literal("ai").then(net.minecraft.commands.Commands.argument("pytanie", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+                    var p = c.getSource().getPlayerOrException();
+                    TerminalBlockEntity t = TerminalBlockEntity.around(p.level(), p.blockPosition());
+                    if (t == null) say(p, "§eW promieniu 64 bloków nie ma terminala AI.");
+                    else t.ask(p, com.mojang.brigadier.arguments.StringArgumentType.getString(c, "pytanie"));
+                    return 1;
+                }))));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> BadgeItem.hire(e));
     }
 

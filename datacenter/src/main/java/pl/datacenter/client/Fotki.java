@@ -52,6 +52,7 @@ public final class Fotki {
             p.onUpdateAbilities();
             p.teleportTo(l, 8.5, G + 4.5, -5.5, 0, 26);
             TestHelp.build(l, new BlockPos(0, G + 1, 0), true, 64);
+            TestHelp.loader(l, new BlockPos(2, G + 1, 3));
             TestHelp.technician(l, new BlockPos(5, G + 1, 2));
         });
         if (t == 400) shot("1-datacenter");
@@ -59,7 +60,23 @@ public final class Fotki {
         if (t == 450) shot("2-awaria");
         if (t == 455) server((l, p) -> p.teleportTo(l, 5.5, G + 2.6, 2.5, 25, 28));
         if (t == 620) shot("3-technik");
-        if (t == 630) mc.stop();
+        if (t == 630) server((l, p) -> TestHelp.terminal(l, new BlockPos(8, G + 1, 2), p));
+        if (t == 670) shot("4-terminal");
+        if (t == 675) server((l, p) -> {
+            p.closeContainer();
+            p.teleportTo(l, 4.5, G + 1.4, -10.5, 0, 0);
+            String[] topics = {"kot", "miasto", "gory", "morze"};
+            for (int i = 0; i < 4; i++) {
+                for (int x = 0; x < 2; x++) l.setBlock(new BlockPos(1 + i * 2 + x, G + 2, -6), Blocks.OAK_PLANKS.defaultBlockState(), 3);
+                var f = new net.minecraft.world.entity.decoration.GlowItemFrame(l, new BlockPos(1 + i * 2, G + 2, -7), Direction.NORTH);
+                f.setItem(TestHelp.picture(l, topics[i]), false);
+                l.addFreshEntity(f);
+            }
+        });
+        if (t == 700) mc.getConnection().sendCommand("ai ile to 12*7");
+        if (t == 720) mc.getConnection().sendCommand("ai opowiedz mi żart");
+        if (t == 850) shot("5-obrazy-i-czat");
+        if (t == 860) mc.stop();
     }
 
     private interface Scene { void run(ServerLevel l, ServerPlayer p); }

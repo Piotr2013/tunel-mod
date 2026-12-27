@@ -36,6 +36,16 @@ public class TerminalBlockEntity extends BaseContainerBlockEntity implements Mac
     private final Map<BlockPos, Long> racks = new HashMap<>();
     int progress;
     int done;
+    /** Zlecenie gracza ma pierwszenstwo przed zarabianiem. */
+    @Nullable Order order;
+    int left;
+    private String topic = "";
+    @Nullable private java.util.UUID client;
+    private String clientName = "";
+
+    private record Reply(java.util.UUID to, String text, long at) {}
+
+    private final java.util.List<Reply> replies = new java.util.ArrayList<>();
 
     public TerminalBlockEntity(BlockPos p, BlockState s) {
         super(DataCenter.TERMINAL_BE.get(), p, s);
@@ -52,12 +62,13 @@ public class TerminalBlockEntity extends BaseContainerBlockEntity implements Mac
 
     void compute(BlockPos rack, int points) {
         racks.put(rack.immutable(), level.getGameTime());
-        progress += points;
+        if (order != null) left -= points;
+        else progress += points;
         setChanged();
     }
 
     /** Zlotowka z moda Drogi, a bez niego szmaragd. */
-    private static net.minecraft.world.item.Item coin() {
+    static net.minecraft.world.item.Item coin() {
         return net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("drogi", "zl_1")).orElse(Items.EMERALD);
     }
 
@@ -69,6 +80,14 @@ public class TerminalBlockEntity extends BaseContainerBlockEntity implements Mac
     @Override
     public void serverTick() {
         if (level.getGameTime() % 20 == 0) MachineBlock.setStatus(this, online() > 0 ? Status.ON : Status.OFF);
+        for (var it = replies.iterator(); it.hasNext(); ) {
+            Reply r = it.next();
+            if (level.getGameTime() < r.at) continue;
+            it.remove();
+            Player p = level.getPlayerByUUID(r.to);
+            if (p != null) talk(p, r.text);
+        }
+        if (order != null && left <= 0) deliver();
         if (progress < JOB) return;
         ItemStack left = HopperBlockEntity.addItem(null, this, new ItemStack(coin()), null);
         if (!left.isEmpty()) {
@@ -80,19 +99,88 @@ public class TerminalBlockEntity extends BaseContainerBlockEntity implements Mac
         level.playSound(null, worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.6F, 1.2F);
     }
 
+    /** Terminal w promieniu 64 blokow, najlepiej taki z dzialajacymi serwerami. */
+    @Nullable
+    static TerminalBlockEntity around(Level level, BlockPos at) {
+        TerminalBlockEntity best = null;
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) {
+            var c = level.getChunkSource().getChunkNow((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
+            if (c == null) continue;
+            for (var be : c.getBlockEntities().values()) {
+                if (!(be instanceof TerminalBlockEntity t) || !t.getBlockPos().closerThan(at, 64)) continue;
+                if (best == null || t.online() > 0 && best.online() == 0
+                        || t.online() > 0 == best.online() > 0 && t.getBlockPos().distSqr(at) < best.getBlockPos().distSqr(at)) best = t;
+            }
+        }
+        return best;
+    }
+
+    static void talk(Player p, String text) {
+        p.sendSystemMessage(Component.literal("§b[AI] §f" + text));
+    }
+
+    void ask(Player p, String question) {
+        p.sendSystemMessage(Component.literal("§7[" + p.getName().getString() + "] " + question));
+        int n = online();
+        if (n == 0) {
+            talk(p, "§7Zzz... Serwery nie działają. Sprawdź prąd, wodę i awarie.");
+            return;
+        }
+        Order o = Ai.order(question);
+        if (o != null) {
+            request(p, o, question);
+            return;
+        }
+        progress = Math.max(0, progress - 40); // myslenie tez kosztuje moc
+        p.displayClientMessage(Component.literal("§bAI myśli..."), true);
+        replies.add(new Reply(p.getUUID(), Ai.answer(question, level.random), level.getGameTime() + Math.max(10, 60 / n)));
+    }
+
+    void request(Player p, Order o, String topic) {
+        if (online() == 0) talk(p, "§7Zzz... Serwery nie działają. Sprawdź prąd, wodę i awarie.");
+        else if (order != null) talk(p, "Chwila, kończę jeszcze: " + order.label + " dla " + clientName + ".");
+        else {
+            order = o;
+            left = o.cost;
+            this.topic = topic;
+            client = p.getUUID();
+            clientName = p.getName().getString();
+            setChanged();
+            talk(p, "Przyjęte: " + o.label + ". Zajmie mi to około " + Math.max(1, o.cost / 20 / online()) + " s.");
+        }
+    }
+
+    private void deliver() {
+        Order o = order;
+        order = null;
+        left = 0;
+        Player p = client == null ? null : level.getPlayerByUUID(client);
+        Order.Result r = o.finish((net.minecraft.server.level.ServerLevel) level, p == null ? worldPosition : p.blockPosition(), clientName, topic);
+        if (p != null) talk(p, r.text());
+        if (!r.item().isEmpty()) {
+            if (p != null) ItemHandlerHelper.giveItemToPlayer(p, r.item());
+            else {
+                ItemStack rest = HopperBlockEntity.addItem(null, this, r.item(), null); // klient wyszedl, praca czeka w terminalu
+                if (!rest.isEmpty()) net.minecraft.world.level.block.Block.popResource(level, worldPosition.above(), rest);
+            }
+        }
+        level.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.8F, 1.5F);
+        setChanged();
+    }
+
     @Override
     public void clicked(Player p) {
         int n = online();
         DataCenter.say(p, "Serwery online: " + (n == 0 ? "§c0" : "§a" + n) + "§f | zlecenie " + (done + 1) + ": " + progress * 100 / JOB + "%");
         DataCenter.say(p, n == 0 ? "§7AI śpi. Sprawdź prąd, wodę i awarie serwerów." : "§b" + JOBS[done % JOBS.length] + "...");
-        int gems = 0;
+        int gems = Wages.count(this);
         for (int i = 0; i < items.size(); i++) {
             ItemStack s = removeItemNoUpdate(i);
-            gems += s.getCount();
             if (!s.isEmpty()) ItemHandlerHelper.giveItemToPlayer(p, s);
         }
         if (gems > 0) DataCenter.say(p, "§aZarobek AI: " + gems + (coin() == Items.EMERALD ? " szmaragdów." : " zł."));
         setChanged();
+        p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, pl) -> new OrderMenu(id, inv, this), getDefaultName()));
     }
 
     @Override
@@ -101,6 +189,12 @@ public class TerminalBlockEntity extends BaseContainerBlockEntity implements Mac
         ContainerHelper.saveAllItems(t, items, r);
         t.putInt("postep", progress);
         t.putInt("zlecenia", done);
+        if (order == null) return;
+        t.putString("zlecenie", order.name());
+        t.putInt("zostalo", left);
+        t.putString("temat", topic);
+        t.putString("klient_nazwa", clientName);
+        if (client != null) t.putUUID("klient", client);
     }
 
     @Override
@@ -110,6 +204,12 @@ public class TerminalBlockEntity extends BaseContainerBlockEntity implements Mac
         ContainerHelper.loadAllItems(t, items, r);
         progress = t.getInt("postep");
         done = t.getInt("zlecenia");
+        order = null;
+        for (Order o : Order.values()) if (o.name().equals(t.getString("zlecenie"))) order = o;
+        left = t.getInt("zostalo");
+        topic = t.getString("temat");
+        clientName = t.getString("klient_nazwa");
+        client = t.hasUUID("klient") ? t.getUUID("klient") : null;
     }
 
     @Override

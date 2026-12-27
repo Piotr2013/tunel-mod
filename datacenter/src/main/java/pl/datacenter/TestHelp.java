@@ -38,6 +38,22 @@ public final class TestHelp {
         return Technician.hire(v);
     }
 
+    public static Technician loader(ServerLevel l, BlockPos at) {
+        Villager v = EntityType.VILLAGER.create(l);
+        v.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
+        l.addFreshEntity(v);
+        return Technician.hire(v, true);
+    }
+
+    /** Klik terminala i od razu gotowy obraz do reki. */
+    public static void terminal(ServerLevel l, BlockPos p, net.minecraft.world.entity.player.Player who) {
+        ((TerminalBlockEntity) l.getBlockEntity(p)).clicked(who);
+    }
+
+    public static ItemStack picture(ServerLevel l, String topic) {
+        return Order.PICTURE.finish(l, BlockPos.ZERO, "Test", topic).item();
+    }
+
     public static void fail(ServerLevel l, BlockPos p) {
         if (l.getBlockEntity(p) instanceof RackBlockEntity r) r.fail();
     }

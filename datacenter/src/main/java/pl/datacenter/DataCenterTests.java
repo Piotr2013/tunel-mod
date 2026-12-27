@@ -96,4 +96,54 @@ public final class DataCenterTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = EMPTY, batch = "magazynier", timeoutTicks = 2400)
+    public static void magazynierDokladaDoPieca(GameTestHelper h) {
+        setup(h, true, 60);
+        BlockPos oven = O.offset(0, 0, 9);
+        h.setBlock(oven, Blocks.FURNACE);
+        var f = (net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(oven));
+        f.setItem(0, new ItemStack(Items.RAW_IRON, 2));
+        Technician m = TestHelp.loader(h.getLevel(), h.absolutePos(O.offset(5, 0, 2)));
+        Technician t = TestHelp.technician(h.getLevel(), h.absolutePos(O.offset(6, 0, 2)));
+        h.onEachTick(() -> h.assertTrue(t.coal.isEmpty(), "technik nosi wegiel mimo magazyniera"));
+        h.succeedWhen(() -> {
+            GeneratorBlockEntity g = be(h, 2, 6);
+            h.assertTrue(f.getItem(2).getCount() == 2 && g.coal() > 20 && m.loader(), "zelazo " + f.getItem(2) + ", generator " + g.coal() + ", " + m.status);
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "ai")
+    public static void aiOdpowiadaIRobiZlecenia(GameTestHelper h) {
+        setup(h, true, 0);
+        var r = h.getLevel().random;
+        h.assertTrue(Ai.answer("ile to 2 + 2*(3-1)?", r).equals("To będzie 6."), Ai.answer("ile to 2 + 2*(3-1)?", r));
+        h.assertTrue(Ai.answer("ile to 7:2", r).equals("To będzie 3,500."), Ai.answer("ile to 7:2", r));
+        h.assertTrue(!Ai.answer("ile to 5/0", r).contains("To będzie"), "dzieli przez zero");
+        h.assertTrue(Ai.answer("Cześć!", r).matches("(Cześć|Hej|Siema).*") && Ai.order("Narysuj mi kota") == Order.PICTURE
+                && Ai.order("gdzie są diamenty?") == Order.ORES && Ai.order("opowiedz żart") == null, "zle rozumie");
+        TerminalBlockEntity t = be(h, 8, 2);
+        var p = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        t.request(p, Order.PICTURE, "kot");
+        h.assertTrue(t.order == null, "robi zlecenia bez serwerow");
+        for (Order o : Order.values()) {
+            t.compute(BlockPos.ZERO, 0);
+            int before = t.progress;
+            t.request(p, o, "kot");
+            h.assertTrue(t.order == o, "nie przyjal zlecenia " + o);
+            CompoundTag tag = t.saveWithoutMetadata(h.getLevel().registryAccess());
+            h.assertTrue(tag.getString("zlecenie").equals(o.name()), "zapis gubi zlecenie");
+            t.compute(BlockPos.ZERO, o.cost);
+            t.serverTick();
+            h.assertTrue(t.order == null && t.progress == before, "nie skonczyl " + o);
+        }
+        h.assertTrue(t.countItem(Items.WRITTEN_BOOK) == 1 && t.countItem(Items.FILLED_MAP) == 1, "brak ksiazki albo obrazu");
+        for (int i = 0; i < 9; i++) {
+            var id = t.getItem(i).get(net.minecraft.core.component.DataComponents.MAP_ID);
+            if (id == null) continue;
+            var map = h.getLevel().getMapData(id);
+            h.assertTrue(map != null && map.locked && map.colors[64 * 128 + 64] != 0, "pusty obraz");
+        }
+        h.succeed();
+    }
 }

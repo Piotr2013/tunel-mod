@@ -46,6 +46,7 @@ final class Wages {
             Sprzedawca aut: §a7 zł§f na dzień
             Mechanik: §a7 zł§f na dzień
             Technik data center: §a5 zł§f na dzień
+            Magazynier data center: §a4 zł§f na dzień
             Kierowca: §a4 zł§f za kurs + paliwo i bramki
             Konwojent: §a2 zł§f za kurs, bank płaci sam
             Policjant: §a0 zł§f, płaci mu państwo

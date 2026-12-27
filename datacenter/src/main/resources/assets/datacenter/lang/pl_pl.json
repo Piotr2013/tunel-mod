@@ -9,5 +9,7 @@
  "item.datacenter.identyfikator": "Identyfikator technika",
  "item.datacenter.klucz_serwisowy": "Klucz serwisowy",
  "entity.datacenter.technik": "Technik",
- "tooltip.datacenter.identyfikator": "Kliknij villagera, żeby został technikiem"
+ "tooltip.datacenter.identyfikator": "Kliknij villagera, żeby został technikiem",
+ "item.datacenter.kamizelka": "Kamizelka magazyniera",
+ "tooltip.datacenter.kamizelka": "Kliknij villagera, żeby nosił węgiel ze skrzyń do generatorów i pieców"
 }

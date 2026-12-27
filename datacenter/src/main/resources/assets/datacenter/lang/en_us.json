@@ -9,5 +9,7 @@
  "item.datacenter.identyfikator": "Technician Badge",
  "item.datacenter.klucz_serwisowy": "Service Wrench",
  "entity.datacenter.technik": "Technician",
- "tooltip.datacenter.identyfikator": "Click a villager to make them a technician"
+ "tooltip.datacenter.identyfikator": "Click a villager to make them a technician",
+ "item.datacenter.kamizelka": "Loader Vest",
+ "tooltip.datacenter.kamizelka": "Click a villager to make them carry coal to generators and furnaces"
 }
