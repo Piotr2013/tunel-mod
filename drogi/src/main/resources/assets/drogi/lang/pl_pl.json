@@ -58,5 +58,7 @@
  "item.drogi.rozdzka_wyplat": "Różdżka wypłat",
  "tooltip.drogi.rozdzka_wyplat": "Kliknij skrzynię z pieniędzmi, a potem pracowników",
  "block.drogi.szyld": "Szyld na budynek",
- "block.drogi.tablica_kablowo": "Tablica miasta Kablowo"
+ "block.drogi.tablica_kablowo": "Tablica miasta Kablowo",
+ "item.drogi.plan_komisariatu": "Plan: komisariat",
+ "tooltip.drogi.plan": "Kliknij równą ziemię, żeby postawić budynek"
 }

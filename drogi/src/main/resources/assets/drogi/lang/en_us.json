@@ -58,5 +58,7 @@
  "item.drogi.rozdzka_wyplat": "Payday Wand",
  "tooltip.drogi.rozdzka_wyplat": "Click a money chest, then workers",
  "block.drogi.szyld": "Building Sign",
- "block.drogi.tablica_kablowo": "Kablowo Town Sign"
+ "block.drogi.tablica_kablowo": "Kablowo Town Sign",
+ "item.drogi.plan_komisariatu": "Plan: Police Station",
+ "tooltip.drogi.plan": "Click flat ground to place the building"
 }

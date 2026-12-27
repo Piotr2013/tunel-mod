@@ -135,6 +135,12 @@ public class Technician extends PathfinderMob {
         return t;
     }
 
+    /** Na przerwie tez nie spaceruje po serwerach. */
+    @Override
+    public float getWalkTargetValue(BlockPos p, net.minecraft.world.level.LevelReader l) {
+        return l.getBlockState(p.below()).getBlock() instanceof MachineBlock ? -10 : 0;
+    }
+
     @Override
     protected InteractionResult mobInteract(Player p, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
@@ -182,6 +188,7 @@ public class Technician extends PathfinderMob {
             target = p.immutable();
             working = 0;
             walking = 0;
+            stand = null;
             return true;
         }
 
@@ -291,6 +298,23 @@ public class Technician extends PathfinderMob {
             task = null;
         }
 
+        @Nullable private BlockPos stand;
+
+        private boolean free(BlockPos q) {
+            return level().getBlockState(q.below()).isFaceSturdy(level(), q.below(), Direction.UP) && !(level().getBlockState(q.below()).getBlock() instanceof MachineBlock)
+                    && level().getBlockState(q).getCollisionShape(level(), q).isEmpty() && level().getBlockState(q.above()).getCollisionShape(level(), q.above()).isEmpty();
+        }
+
+        /** Staje na podlodze przed serwerem, a gdy tam nie ma miejsca, to z boku. Na serwery nie wchodzi. */
+        private BlockPos spot(BlockPos p) {
+            var s = level().getBlockState(p);
+            Direction front = s.hasProperty(MachineBlock.FACING) ? s.getValue(MachineBlock.FACING) : Direction.NORTH;
+            for (int away = 1; away <= 2; away++) for (Direction d : new Direction[] {front, front.getClockWise(), front.getCounterClockWise(), front.getOpposite()}) {
+                for (int down = 0; down <= 4; down++) if (free(p.relative(d, away).below(down))) return p.relative(d, away).below(down);
+            }
+            return p.above();
+        }
+
         private boolean walkTo(BlockPos p) {
             status = switch (task) {
                 case REPAIR -> "Naprawia serwer";
@@ -298,22 +322,19 @@ public class Technician extends PathfinderMob {
                 case REFUEL -> loader() ? "Niesie opał do pieca" : "Niesie węgiel do generatora";
                 case INSPECT -> "Robi przegląd serwera";
             };
-            Vec3 to = Vec3.atBottomCenterOf(p);
-            if (to.subtract(position()).horizontalDistance() < 2.3 && Math.abs(to.y - getY()) < 3) {
+            if (stand == null || walking % 100 == 0) stand = spot(p);
+            Vec3 to = Vec3.atBottomCenterOf(stand);
+            if (to.subtract(position()).horizontalDistance() < 0.8 && Math.abs(to.y - getY()) < 1.1) {
                 getNavigation().stop();
                 return true;
             }
-            if (getNavigation().isDone() && walking % 10 == 0) getNavigation().moveTo(to.x, to.y, to.z, 0.6);
-            if (++walking > 600) { // utknal: przenosi sie obok
+            if (getNavigation().isDone() && walking % 10 == 0) {
+                if (to.distanceToSqr(position()) < 4) getMoveControl().setWantedPosition(to.x, to.y, to.z, 0.6); // ostatni krok dokladnie na miejsce
+                else getNavigation().moveTo(to.x, to.y, to.z, 0.6);
+            }
+            if (++walking > 400) { // utknal: przenosi sie na miejsce
                 walking = 0;
-                for (BlockPos q : BlockPos.betweenClosed(p.offset(-2, -1, -2), p.offset(2, 1, 2))) {
-                    if (level().getBlockState(q.below()).isFaceSturdy(level(), q.below(), Direction.UP)
-                            && level().getBlockState(q).getCollisionShape(level(), q).isEmpty()
-                            && level().getBlockState(q.above()).getCollisionShape(level(), q.above()).isEmpty()) {
-                        teleportTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5);
-                        break;
-                    }
-                }
+                teleportTo(to.x, to.y, to.z);
             }
             return false;
         }

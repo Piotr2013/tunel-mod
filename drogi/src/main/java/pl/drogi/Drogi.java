@@ -77,6 +77,7 @@ public final class Drogi {
     public static final DeferredItem<ContractItem> CONTRACT = ITEMS.register("umowa", () -> new ContractItem(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<LogisticsWandItem> WAND = ITEMS.register("rozdzka", () -> new LogisticsWandItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<PayWandItem> PAY_WAND = ITEMS.register("rozdzka_wyplat", () -> new PayWandItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<BuildingItem> POLICE_PLAN = ITEMS.register("plan_komisariatu", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.POLICE));
     public static final DeferredItem<PoliceBadgeItem> BADGE = ITEMS.register("odznaka", () -> new PoliceBadgeItem(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<RollerItem> ROLLER = ITEMS.register("walec", () -> new RollerItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<LicenseItem> LICENSE = ITEMS.register("prawo_jazdy", () -> new LicenseItem(new Item.Properties().stacksTo(1)));

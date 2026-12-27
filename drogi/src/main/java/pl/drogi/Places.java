@@ -23,5 +23,18 @@ final class Places {
         return best;
     }
 
+    /** Wszystkie w zasiegu, od najblizszego. */
+    static <T extends BlockEntity> java.util.List<T> all(Level level, BlockPos at, int range, Class<T> type) {
+        java.util.List<T> out = new java.util.ArrayList<>();
+        int r = (range >> 4) + 1;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            LevelChunk c = level.getChunkSource().getChunkNow((at.getX() >> 4) + x, (at.getZ() >> 4) + z);
+            if (c == null) continue;
+            for (BlockEntity be : c.getBlockEntities().values()) if (type.isInstance(be) && be.getBlockPos().closerThan(at, range)) out.add(type.cast(be));
+        }
+        out.sort(java.util.Comparator.comparingDouble(b -> b.getBlockPos().distSqr(at)));
+        return out;
+    }
+
     private Places() {}
 }

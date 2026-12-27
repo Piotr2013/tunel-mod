@@ -172,4 +172,21 @@ public final class DataCenterTests {
         for (String q : new String[] {"cześć", "jak się masz", "gdzie są zombie", "co zbudować", "ile to 3*4", "bla bla xyz"}) h.assertTrue(!Ai.answer(q, me, r).contains("%s"), "surowy tekst: " + q);
         h.succeed();
     }
+
+    /** Szafa z trzech serwerow jeden na drugim: technik stoi na podlodze przed nia. */
+    @GameTest(template = EMPTY, batch = "przed_serwerem", timeoutTicks = 1500)
+    public static void technikStoiPrzedSerwerem(GameTestHelper h) {
+        setup(h, true, 0);
+        for (int y = 1; y <= 2; y++) h.setBlock(O.offset(8, y, 6), DataCenter.RACK.get());
+        RackBlockEntity top = (RackBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(O.offset(8, 2, 6)));
+        top.fail();
+        Technician t = TestHelp.technician(h.getLevel(), h.absolutePos(O.offset(12, 0, 2)));
+        boolean[] seen = {false};
+        h.onEachTick(() -> {
+            if (!t.status.startsWith("Naprawia") || !t.swinging) return;
+            seen[0] = true;
+            h.assertTrue(t.blockPosition().equals(h.absolutePos(O.offset(8, 0, 5))), "stoi w zlym miejscu: " + h.relativePos(t.blockPosition()).subtract(O));
+        });
+        h.succeedWhen(() -> h.assertTrue(seen[0] && !top.broken, "nie naprawil, " + t.status + " " + h.relativePos(t.blockPosition()).subtract(O)));
+    }
 }

@@ -77,4 +77,15 @@ public final class LicenseHelp {
             be.changed();
         }
     }
+
+    public static void police(ServerLevel l, BlockPos g) {
+        Building.POLICE.build(l, g, net.minecraft.core.Direction.SOUTH);
+        for (int i = 0; i < 2; i++) {
+            Staff s = Drogi.STAFF.get().create(l);
+            s.moveTo(g.getX() + 8 + i, g.getY() + 1, g.getZ() - 4);
+            s.become(Staff.Role.THIEF, g);
+            l.addFreshEntity(s);
+            Robbery.jail(s);
+        }
+    }
 }

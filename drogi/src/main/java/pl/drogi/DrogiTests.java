@@ -212,7 +212,10 @@ public final class DrogiTests {
         h.setBlock(post, Drogi.TOLL.get().defaultBlockState().setValue(GatePostBlock.FACING, Direction.SOUTH));
         GatePostBlock.growArm(h.getLevel(), h.absolutePos(post), h.getBlockState(post));
         PressBlockEntity f = (PressBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(press));
-        f.setItem(0, new ItemStack(Items.PAPER, 5));
+        f.printed = 40; // dwie prasy razem maja dosc na kurs
+        h.setBlock(new BlockPos(1, 2, 9), Drogi.PRESS.get());
+        ((PressBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(new BlockPos(1, 2, 9)))).printed = 40;
+        f.setItem(0, new ItemStack(Items.PAPER, 1));
         Staff.hire(h.spawn(EntityType.VILLAGER, new BlockPos(4, 2, 10)), h.absolutePos(press));
         Vehicle van = vehicle(h, Kind.VAN, new BlockPos(7, 2, 4), -90);
         van.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 9)));
@@ -424,6 +427,37 @@ public final class DrogiTests {
         BoardBlockEntity copy = new BoardBlockEntity(BlockPos.ZERO, Drogi.BOARD.get().defaultBlockState());
         copy.loadWithComponents(be.saveWithoutMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
         h.assertTrue(copy.text.equals(be.text) && copy.lit, "zapis gubi napis");
+        h.succeed();
+    }
+
+    /** Komisariat w kazda strone: cele, garaz z radiowozem i droga na podjazd. */
+    @GameTest(template = EMPTY, batch = "komisariat", timeoutTicks = 400)
+    public static void komisariatGotowyDoUzycia(GameTestHelper h) {
+        var level = h.getLevel();
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            BlockPos g = h.absolutePos(new BlockPos(12, 1, 12)).above(50);
+            var plan = Building.POLICE.plan(g, dir);
+            h.assertTrue(Building.canBuild(level, g, plan), "nie da sie zbudowac " + dir);
+            Building.POLICE.build(level, g, dir);
+            for (var e : plan.entrySet()) h.assertTrue(level.getBlockState(e.getKey()).is(e.getValue().getBlock()), "zly blok " + dir + " " + e.getValue());
+            h.assertTrue(!Building.canBuild(level, g, plan), "zniszczylby inny budynek");
+            BoardBlockEntity b = (BoardBlockEntity) level.getBlockEntity(Building.local(g, dir, 0, 4, -1));
+            h.assertTrue(b.text.equals("Komisariat Kablowo"), "szyld");
+            Vehicle car = level.getEntitiesOfClass(Vehicle.class, new net.minecraft.world.phys.AABB(Building.local(g, dir, 8, 1, 5)).inflate(2), v -> v.kind == Kind.POLICE).getFirst();
+            h.assertTrue(level.noCollision(car, car.getBoundingBox().deflate(0.05)), "radiowoz stoi w scianie " + dir);
+            h.assertTrue(RoadPath.find(level, car.blockPosition(), Building.local(g, dir, 8, 0, -2)) != null, "radiowoz nie wyjedzie z garazu " + dir);
+            Staff thief = Drogi.STAFF.get().create(level);
+            thief.moveTo(Building.local(g, dir, 0, 1, -3).getBottomCenter());
+            thief.become(Staff.Role.THIEF, g);
+            level.addFreshEntity(thief);
+            Robbery.jail(thief);
+            BlockPos in = null;
+            for (int x = -4; x <= 4; x++) for (int z = 7; z <= 10; z++) if (Building.local(g, dir, x, 1, z).equals(thief.blockPosition())) in = thief.blockPosition();
+            h.assertTrue(in != null && thief.role() == Staff.Role.JAILED, "zlodziej nie trafil do celi " + dir + ": " + thief.blockPosition().subtract(g));
+            thief.discard();
+            car.discard();
+            plan.keySet().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16));
+        }
         h.succeed();
     }
 }

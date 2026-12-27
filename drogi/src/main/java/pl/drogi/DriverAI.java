@@ -13,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
 /** Villager za kierownica: trasa po przystankach, a w radiowozie patrol i poscig. */
 final class DriverAI {
     private static final int COURIER_RANGE = 96;
+    private static final int FACTORY = 16;
     static final int MIN_LOAD = 100;
     private static final int MAX_LOAD = 1000;
     private final Vehicle v;
@@ -105,26 +106,36 @@ final class DriverAI {
         else nextStop();
     }
 
+    /** Ile gotowki czeka razem we wszystkich prasach jednej fabryki. */
+    private int ready(BlockPos press) {
+        return Places.all(v.level(), press, FACTORY, PressBlockEntity.class).stream().mapToInt(x -> x.printed).sum();
+    }
+
     /** Furgonetka: z fabryki pieniedzy do skarbca i z powrotem. */
     private void courier() {
         boolean loaded = v.cash > 0;
         if (path == null) {
             goal = null;
-            if (loaded) {
-                VaultBlockEntity vault = Places.nearest(v.level(), v.blockPosition(), COURIER_RANGE, VaultBlockEntity.class);
-                if (vault != null) goal = vault.getBlockPos();
-            } else {
-                PressBlockEntity press = Places.nearest(v.level(), v.blockPosition(), COURIER_RANGE, PressBlockEntity.class);
-                if (press != null) goal = press.getBlockPos();
+            List<BlockPos> options = new java.util.ArrayList<>();
+            if (loaded) Places.all(v.level(), v.blockPosition(), COURIER_RANGE, VaultBlockEntity.class).forEach(x -> options.add(x.getBlockPos()));
+            else {
+                // najpierw fabryki, w ktorych czeka juz gotowka na caly kurs
+                List<PressBlockEntity> all = Places.all(v.level(), v.blockPosition(), COURIER_RANGE, PressBlockEntity.class);
+                all.stream().filter(x -> ready(x.getBlockPos()) >= MIN_LOAD).forEach(x -> options.add(x.getBlockPos()));
+                all.stream().filter(x -> !options.contains(x.getBlockPos())).forEach(x -> options.add(x.getBlockPos()));
             }
-            if (goal == null) {
-                status = loaded ? "Nie widzi skarbca" : "Nie widzi fabryki pieniędzy";
+            if (options.isEmpty()) {
+                status = loaded ? "Nie widzi skarbca w promieniu " + COURIER_RANGE + " bloków" : "Nie widzi fabryki pieniędzy w promieniu " + COURIER_RANGE + " bloków";
                 wait = 100;
                 return;
             }
-            setPath(RoadPath.find(v.level(), v.blockPosition(), goal, 10));
+            for (int i = 0; i < Math.min(5, options.size()) && path == null; i++) {
+                goal = options.get(i);
+                setPath(RoadPath.find(v.level(), v.blockPosition(), goal, 10));
+            }
             if (path == null) {
-                status = "Nie ma drogi do " + (loaded ? "banku" : "fabryki");
+                status = RoadPath.nearest(v.level(), v.blockPosition(), 6) == null ? "Furgonetka stoi za daleko od drogi"
+                        : "Nie ma drogi do " + (loaded ? "skarbca" : "fabryki") + ". Droga musi dochodzić do 10 bloków od niej i nie może mieć przerw";
                 wait = 100;
                 return;
             }
@@ -136,15 +147,21 @@ final class DriverAI {
             v.cash = 0;
             path = null;
             wait = 100;
-        } else if (!loaded && v.level().getBlockEntity(goal) instanceof PressBlockEntity press) {
-            if (press.printed < MIN_LOAD) {
-                status = "Czeka, aż fabryka wydrukuje " + MIN_LOAD + " zł";
+        } else if (!loaded && v.level().getBlockEntity(goal) instanceof PressBlockEntity) {
+            if (ready(goal) < MIN_LOAD) {
+                status = "Czeka pod fabryką. Gotowe jest " + ready(goal) + " zł z " + MIN_LOAD + ". Sprawdź papier i drukarzy";
                 wait = 40;
+                BlockPos here = goal;
+                if (Places.all(v.level(), v.blockPosition(), COURIER_RANGE, PressBlockEntity.class).stream()
+                        .anyMatch(x -> !x.getBlockPos().closerThan(here, FACTORY) && ready(x.getBlockPos()) >= MIN_LOAD)) path = null; // inna fabryka ma juz pieniadze
                 return;
             }
-            v.cash = Math.min(MAX_LOAD, press.printed);
-            press.printed -= v.cash;
-            press.setChanged();
+            for (PressBlockEntity x : Places.all(v.level(), goal, FACTORY, PressBlockEntity.class)) { // zbiera ze wszystkich pras w fabryce
+                int n = Math.min(MAX_LOAD - v.cash, x.printed);
+                x.printed -= n;
+                v.cash += n;
+                x.setChanged();
+            }
             path = null;
             wait = 100;
         } else {

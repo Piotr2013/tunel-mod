@@ -79,7 +79,16 @@ public final class Fotki {
         if (t == 1120) shot("15-szyldy-noc");
         if (t == 1125) mc.setScreen(new BoardScreen((BoardBlockEntity) mc.level.getBlockEntity(new BlockPos(-86, G + 2, -31))));
         if (t == 1140) shot("16-okno-szyldu");
-        if (t == 1150) mc.stop();
+        if (t == 1150) server((l, p) -> { l.setDayTime(3000); p.closeContainer(); p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); LicenseHelp.police(l, new BlockPos(-150, G, -30)); p.teleportTo(l, -147, G + 5.5, -46, 0, 14); });
+        if (t == 1152) mc.setScreen(null);
+        if (t == 1240) shot("17-komisariat");
+        if (t == 1245) server((l, p) -> p.teleportTo(l, -148.5, G + 2.2, -28.5, 25, 18));
+        if (t == 1290) shot("18-biuro-i-cele");
+        if (t == 1295) server((l, p) -> p.teleportTo(l, -146.4, G + 2.2, -25.2, 30, 25));
+        if (t == 1340) shot("19-cela");
+        if (t == 1345) server((l, p) -> { p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Drogi.POLICE_PLAN.get())); p.teleportTo(l, -190.5, G + 1, -40, 0, 26); });
+        if (t == 1400) shot("20-podglad");
+        if (t == 1410) mc.stop();
     }
 
     private Vehicle car;

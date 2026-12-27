@@ -59,6 +59,11 @@ public class GarageDoorBlock extends Block {
     }
 
     @Override
+    protected BlockState rotate(BlockState s, net.minecraft.world.level.block.Rotation r) {
+        return s.setValue(FACING, r.rotate(s.getValue(FACING)));
+    }
+
+    @Override
     protected RenderShape getRenderShape(BlockState s) {
         return s.getValue(OPEN) && !s.getValue(TOP) ? RenderShape.INVISIBLE : RenderShape.MODEL;
     }

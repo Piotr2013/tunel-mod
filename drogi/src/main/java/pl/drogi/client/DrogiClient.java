@@ -10,6 +10,7 @@ import pl.drogi.Kind;
 @Mod(value = Drogi.ID, dist = Dist.CLIENT)
 public final class DrogiClient {
     public DrogiClient(IEventBus modBus) {
+        new BuildingPreview();
         pl.drogi.BoardBlock.editor = be -> net.minecraft.client.Minecraft.getInstance().setScreen(new BoardScreen(be));
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerBlockEntityRenderer(Drogi.BOARD_BE.get(), BoardRenderer::new);
