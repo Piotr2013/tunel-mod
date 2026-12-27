@@ -48,6 +48,9 @@ final class WorkerGoal extends Goal {
     private int housePause;
     @Nullable private BlockPos shop;
     @Nullable private Garage garage;
+    /** Ma garaz bez auta, wiec najpierw odklada na auto, a dopiero potem na remont. */
+    private boolean saving;
+    private boolean noRoom;
     @Nullable private BlockPos rim;
     private int layer = Integer.MAX_VALUE;
     private boolean searching;
@@ -86,11 +89,13 @@ final class WorkerGoal extends Goal {
             if (shop != null) return begin(Task.SELL);
         }
         if (w.tickCount >= w.nextDrive && w.bed != null) {
-            w.nextDrive = w.tickCount + 1200;
+            w.nextDrive = w.tickCount + 200;
             garage = Garage.of(level(), w.bed);
-            if (garage != null && (garage.car(level()) != null || w.wallet >= Garage.PRICE)) return begin(Task.DRIVE);
+            boolean car = garage != null && garage.car(level()) != null;
+            saving = garage != null && !car && !noRoom;
+            if (car || saving && w.wallet >= Garage.PRICE) return begin(Task.DRIVE);
         }
-        if (w.wallet >= HouseUpgrade.COST[0] * 100 && w.bed != null && w.entrance != null && w.tickCount >= housePause) {
+        if (!saving && w.wallet >= HouseUpgrade.COST[0] * 100 && w.bed != null && w.entrance != null && w.tickCount >= housePause) {
             housePause = w.tickCount + 1200;
             HouseUpgrade u = HouseUpgrade.find(level(), w.entrance);
             if (u != null && !u.max() && w.wallet >= HouseUpgrade.COST[u.level()] * 100) return begin(Task.UPGRADE);
@@ -404,11 +409,14 @@ final class WorkerGoal extends Goal {
         if (garage == null || w.isNight() || !level().getBlockState(garage.marker()).is(Wioska.GARAGE.get())) return true;
         w.status = "Idzie do garażu";
         if (!w.goTo(garage.marker(), 2.2, 400)) return false;
+        w.nextDrive = w.tickCount + 1200;
         net.minecraft.world.entity.Entity car = garage.car(level());
         if (car == null) {
             if (w.wallet < Garage.PRICE) return true;
             car = garage.buy(level());
-            if (car == null) return true;
+            noRoom = car == null;
+            if (noRoom) return true;
+            saving = false;
             w.wallet -= Garage.PRICE;
             for (var p : level().players()) {
                 if (p.blockPosition().closerThan(garage.marker(), 64)) WandItem.say(p, "§a" + w.getName().getString() + " kupił sobie auto!");

@@ -283,6 +283,7 @@ public class Worker extends PathfinderMob {
 
     private String houseInfo() {
         if (entrance == null || bed == null) return "Zbiera na dom.";
+        if (level() instanceof ServerLevel l && Garage.of(l, bed) instanceof Garage g && g.car(l) == null && wallet < Garage.PRICE) return "Zbiera na auto (" + Garage.PRICE / 100 + " zł).";
         HouseUpgrade u = HouseUpgrade.find(level(), entrance);
         if (u == null) return "Dom Custom ulepszasz Ty.";
         return u.max() ? "Dom ma najwyższy poziom!" : "Zbiera na " + HouseUpgrade.WHAT[u.level()] + " (" + HouseUpgrade.COST[u.level()] + " zł).";
