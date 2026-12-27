@@ -25,6 +25,7 @@ final class DriverAI {
     private Vec3 lastPos = Vec3.ZERO;
     @Nullable private Vehicle suspect;
     private int caught;
+    private int pass;
     @Nullable private BlockPos station;
     @Nullable private BlockPos lastToll;
     private int noStation;
@@ -510,8 +511,9 @@ final class DriverAI {
         if (next < path.size() - 1) to = keepRight(to, path.get(Math.max(0, next - 1)), path.get(next));
         double left = path.size() - at;
         double target = Math.min(max, 0.12 + Math.min(left, straight()) * 0.05);
+        if (pass > 0) pass--;
         if (obstacle()) {
-            blocked++;
+            if (++blocked > (v.siren() ? 40 : 200)) pass = 50; // omija stojace auto lewa strona
             brake();
             still = 0;
             return false;
@@ -550,7 +552,7 @@ final class DriverAI {
         if (dx != 0 && dz != 0 || dx == 0 && dz == 0) return to;
         BlockPos road = b.below();
         boolean wide = RoadPath.isRoad(v.level(), road.offset(-dz, 0, dx)) && RoadPath.isRoad(v.level(), road.offset(-dz * 2, 0, dx * 2));
-        return wide ? to.add(-dz, 0, dx) : to;
+        return !wide ? to : pass > 0 ? to.add(dz, 0, -dx) : to.add(-dz, 0, dx);
     }
 
     private void steerTo(Vec3 to, double target) {
@@ -582,7 +584,7 @@ final class DriverAI {
                 }
             }
         }
-        if (stop || blocked > (v.siren() ? 40 : 200)) return stop;
+        if (stop || pass > 0) return stop;
         double reach = v.kind == Kind.TRUCK ? 3.4 : 2.8;
         AABB front = AABB.ofSize(v.position().add(f.x * reach, 0.9, f.z * reach), 1.8, 1.4, 1.8);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, front)) if (e.getVehicle() == null) return true;

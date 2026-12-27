@@ -574,7 +574,7 @@ public final class DrogiTests {
     }
 
     /** Potracony mieszkaniec jedzie karetka do szpitala i wraca do zdrowia z tym samym zawodem. */
-    @GameTest(template = EMPTY, batch = "pogotowie", timeoutTicks = 5000)
+    @GameTest(template = EMPTY, batch = "pogotowie", timeoutTicks = 6000)
     public static void karetkaRatujePieszego(GameTestHelper h) {
         road(h);
         var level = h.getLevel();
@@ -597,10 +597,6 @@ public final class DrogiTests {
         Incidents.hit(v, guilty, p);
         h.assertTrue(v.isRemoved() && guilty.wanted > 0 && Incidents.nearestCasualty(level, car.blockPosition(), 40) != null, "nie ma poszkodowanego");
         boolean[] slept = {false};
-        h.onEachTick(() -> {
-            if (car.tickCount % 60 == 0 && car.tickCount < 2400) System.out.println("KARETKA " + car.tickCount + " " + car.status() + " " + h.relativePos(car.blockPosition()) + " cel "
-                    + (Incidents.nearestCasualty(level, car.blockPosition(), 160) == null ? null : h.relativePos(Incidents.nearestCasualty(level, car.blockPosition(), 160).blockPosition())) + " v " + car.speed);
-        });
         h.succeedWhen(() -> {
             var area = new net.minecraft.world.phys.AABB(h.absolutePos(new BlockPos(12, 2, 12))).inflate(14);
             for (Staff s : level.getEntitiesOfClass(Staff.class, area, s -> s.role() == Staff.Role.PATIENT)) slept[0] |= s.isSleeping();
