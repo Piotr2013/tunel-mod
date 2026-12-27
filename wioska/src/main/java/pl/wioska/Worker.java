@@ -304,6 +304,10 @@ public class Worker extends PathfinderMob {
 
     /** Idzie do celu, zwraca true na miejscu. Gdy dlugo nie moze dojsc, przenosi sie. */
     boolean goTo(BlockPos target, double reach) {
+        return goTo(target, reach, 800);
+    }
+
+    boolean goTo(BlockPos target, double reach, int patience) {
         if (!target.equals(goal)) {
             goal = target.immutable();
             goalTicks = 0;
@@ -324,7 +328,7 @@ public class Worker extends PathfinderMob {
             }
             getNavigation().moveTo(to.x, to.y, to.z, SPEED);
         }
-        if (goalTicks > 800 + dist * 10) {
+        if (goalTicks > patience + dist * 10) {
             goalTicks = 0;
             teleportNear(target);
         }

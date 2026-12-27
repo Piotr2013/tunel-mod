@@ -325,7 +325,7 @@ final class WorkerGoal extends Goal {
     private boolean mine() {
         if (w.isNight() || w.job() != Worker.Job.MINER) return true;
         w.status = "Kopie na głębokości " + target.getY();
-        if (delay == 0 && !w.goTo(rim, 1.8)) return false;
+        if (delay == 0 && !w.goTo(rim, 1.8, 200)) return false;
         lookAt(target);
         BlockState s = level().getBlockState(target);
         if (!canDig(target)) {
