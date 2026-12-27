@@ -85,15 +85,15 @@ final class WorkerGoal extends Goal {
             shop = Market.find(level(), w.blockPosition());
             if (shop != null) return begin(Task.SELL);
         }
-        if (w.wallet >= HouseUpgrade.COST[0] * 100 && w.bed != null && w.entrance != null && w.tickCount >= housePause) {
-            housePause = w.tickCount + 1200;
-            HouseUpgrade u = HouseUpgrade.find(level(), w.entrance);
-            if (u != null && !u.max() && w.wallet >= HouseUpgrade.COST[u.level()] * 100) return begin(Task.UPGRADE);
-        }
         if (w.tickCount >= w.nextDrive && w.bed != null) {
             w.nextDrive = w.tickCount + 1200;
             garage = Garage.of(level(), w.bed);
             if (garage != null && (garage.car(level()) != null || w.wallet >= Garage.PRICE)) return begin(Task.DRIVE);
+        }
+        if (w.wallet >= HouseUpgrade.COST[0] * 100 && w.bed != null && w.entrance != null && w.tickCount >= housePause) {
+            housePause = w.tickCount + 1200;
+            HouseUpgrade u = HouseUpgrade.find(level(), w.entrance);
+            if (u != null && !u.max() && w.wallet >= HouseUpgrade.COST[u.level()] * 100) return begin(Task.UPGRADE);
         }
         if (usedSlots() >= w.bag.getContainerSize() - 3) {
             w.status = w.chest == null ? "Torba pełna, a nie ma skrzyni" : "Skrzynia jest pełna";
