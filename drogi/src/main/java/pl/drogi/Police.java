@@ -32,7 +32,7 @@ final class Police {
                 if (o.kmh() > limit + MARGIN) report(o, "jazda " + o.kmh() + " km/h przy ograniczeniu do " + limit);
             }
             if (o.wanted > 0 && (best == null || o.distanceToSqr(police) < best.distanceToSqr(police))) best = o;
-            if (best == o) Drogi.say(p, "§9🚓 Policja! §fZatrzymaj się: " + o.crime + ".");
+            if (best == o) Drogi.say(p, "§9Policja! §fZatrzymaj się: " + o.crime + ".");
         }
         return best;
     }
@@ -62,7 +62,7 @@ final class Police {
             p.getInventory().clearOrCountMatchingItems(i -> i.is(Items.EMERALD), paid, p.inventoryMenu.getCraftSlots());
         }
         data(p).putInt(DEBT, due - paid);
-        Drogi.say(p, "§9🚓 Mandat: " + due + " szmaragdów§f za: " + v.crime + "."
+        Drogi.say(p, "§9Mandat: " + due + " szmaragdów§f za: " + v.crime + "."
                 + (paid < due ? " §cBrakuje " + (due - paid) + ", policja doliczy je następnym razem." : " Zapłacono, możesz jechać."));
     }
 
@@ -70,7 +70,7 @@ final class Police {
     static void escaped(Vehicle v) {
         if (v.getControllingPassenger() instanceof Player p) {
             data(p).putInt(DEBT, debt(p) + FINE * 2);
-            Drogi.say(p, "§9🚓 Policja zapisała Twoje numery. §fPrzy następnym zatrzymaniu zapłacisz podwójnie.");
+            Drogi.say(p, "§9Policja zapisała Twoje numery. §fPrzy następnym zatrzymaniu zapłacisz podwójnie.");
         }
     }
 

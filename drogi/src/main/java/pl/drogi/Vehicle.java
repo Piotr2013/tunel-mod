@@ -163,7 +163,7 @@ public class Vehicle extends VehicleEntity {
 
     private void steer(Player p) {
         double max = kind.speed * (onRoad() ? 1 : 0.35);
-        if (p.zza > 0) speed = speed < 0 ? speed + 0.06 : speed + 0.022;
+        if (p.zza > 0) speed = speed < 0 ? speed + 0.06 : speed < max ? Math.min(max, speed + 0.022) : speed;
         else if (p.zza < 0) speed = speed > 0 ? speed - 0.06 : Math.max(-0.22, speed - 0.015);
         else speed *= 0.97;
         if (speed > max) speed += (max - speed) * 0.2;
@@ -240,7 +240,8 @@ public class Vehicle extends VehicleEntity {
         int i = Math.max(0, getPassengers().indexOf(e));
         double side = i % 2 == 0 ? 0.42 : -0.42;
         double front = kind == Kind.TRUCK ? 1.45 : i < 2 ? 0.15 : -0.75;
-        double up = kind == Kind.TRUCK ? 1.35 : 0.75;
+        double up = kind == Kind.TRUCK ? 0.9 : 0.38;
+        if (!(e instanceof Player)) up -= kind == Kind.TRUCK ? 0.4 : 0.63; // villager nie zgina nog, wiec siedzi nizej
         return new Vec3(side, up, front).yRot(-getYRot() * Mth.DEG_TO_RAD);
     }
 
