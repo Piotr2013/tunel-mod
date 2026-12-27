@@ -27,6 +27,7 @@ final class DriverAI {
     @Nullable private BlockPos station;
     @Nullable private BlockPos lastToll;
     private int noStation;
+    @Nullable private BlockPos goal;
     String status = "Czeka na trasę";
 
     DriverAI(Vehicle v) {
@@ -102,20 +103,20 @@ final class DriverAI {
     /** Furgonetka: z fabryki pieniedzy do skarbca i z powrotem. */
     private void courier() {
         boolean loaded = v.cash > 0;
-        BlockPos goal = null;
-        if (loaded) {
-            VaultBlockEntity vault = Places.nearest(v.level(), v.blockPosition(), COURIER_RANGE, VaultBlockEntity.class);
-            if (vault != null) goal = vault.getBlockPos();
-        } else {
-            PressBlockEntity press = Places.nearest(v.level(), v.blockPosition(), COURIER_RANGE, PressBlockEntity.class);
-            if (press != null) goal = press.getBlockPos();
-        }
-        if (goal == null) {
-            status = loaded ? "Nie widzi skarbca" : "Nie widzi fabryki pieniędzy";
-            wait = 100;
-            return;
-        }
         if (path == null) {
+            goal = null;
+            if (loaded) {
+                VaultBlockEntity vault = Places.nearest(v.level(), v.blockPosition(), COURIER_RANGE, VaultBlockEntity.class);
+                if (vault != null) goal = vault.getBlockPos();
+            } else {
+                PressBlockEntity press = Places.nearest(v.level(), v.blockPosition(), COURIER_RANGE, PressBlockEntity.class);
+                if (press != null) goal = press.getBlockPos();
+            }
+            if (goal == null) {
+                status = loaded ? "Nie widzi skarbca" : "Nie widzi fabryki pieniędzy";
+                wait = 100;
+                return;
+            }
             setPath(RoadPath.find(v.level(), v.blockPosition(), goal, 10));
             if (path == null) {
                 status = "Nie ma drogi do " + (loaded ? "banku" : "fabryki");
@@ -141,6 +142,9 @@ final class DriverAI {
             press.setChanged();
             path = null;
             wait = 100;
+        } else {
+            path = null; // cel zniknal w trakcie kursu
+            wait = 40;
         }
     }
 

@@ -95,8 +95,8 @@ public final class DrogiTests {
         var cop = h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 9));
         PoliceBadgeItem.hire(cop);
         h.assertTrue(PoliceBadgeItem.board(cop) == police, "policjant nie wsiadl");
-        h.succeedWhen(() -> h.assertTrue(Money.count(p.getInventory()) == 3 && car.wanted == 0,
-                "szmaragdow " + Money.count(p.getInventory()) + ", radiowoz na " + h.relativePos(police.blockPosition())));
+        h.succeedWhen(() -> h.assertTrue(Money.count(p.getInventory()) == 5 && car.wanted == 0,
+                "zlotych " + Money.count(p.getInventory()) + ", radiowoz na " + h.relativePos(police.blockPosition())));
     }
 
     @GameTest(template = EMPTY, batch = "rozne")
