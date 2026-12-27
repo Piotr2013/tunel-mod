@@ -6,11 +6,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 public class TollBlockEntity extends BlockEntity {
     private static final int[] PRICES = {1, 2, 4, 8, 16};
@@ -47,16 +44,13 @@ public class TollBlockEntity extends BlockEntity {
     void nextPrice(Player p) {
         price = (price + 1) % PRICES.length;
         setChanged();
-        Drogi.say(p, "Cena przejazdu: " + price() + " szmaragdów. W kasie: " + bank + ".");
+        Drogi.say(p, "Cena przejazdu: " + price() + " zł. W kasie: " + bank + " zł.");
     }
 
     void collect(Player p) {
-        Drogi.say(p, bank == 0 ? "Kasa jest pusta." : "Zabrano z kasy " + bank + " szmaragdów.");
-        while (bank > 0) {
-            int n = Math.min(64, bank);
-            bank -= n;
-            ItemHandlerHelper.giveItemToPlayer(p, new ItemStack(Items.EMERALD, n));
-        }
+        Drogi.say(p, bank == 0 ? "Kasa jest pusta." : "Zabrano z kasy " + bank + " zł.");
+        Money.give(p, bank);
+        bank = 0;
         setChanged();
     }
 

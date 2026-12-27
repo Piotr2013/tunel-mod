@@ -18,4 +18,15 @@ public final class LicenseHelp {
     public static void arm(ServerLevel l, BlockPos p, BlockState s) {
         GatePostBlock.growArm(l, p, s);
     }
+
+    public static void staff(ServerLevel l, BlockPos post, BlockPos at) {
+        var m = EntityType.VILLAGER.create(l);
+        m.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
+        l.addFreshEntity(m);
+        Staff.hire(m, post);
+    }
+
+    public static int money(net.minecraft.world.entity.player.Player p) {
+        return Money.count(p.getInventory());
+    }
 }

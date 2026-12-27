@@ -26,6 +26,7 @@ public class VehicleItem extends Item {
         if (v == null) return InteractionResult.FAIL;
         Vec3 at = Vec3.atBottomCenterOf(c.getClickedPos().relative(c.getClickedFace()));
         v.moveTo(at.x, at.y, at.z, c.getHorizontalDirection().toYRot(), 0);
+        if (kind == Kind.VAN) v.setColor(0x2B3A4A);
         if (kind == Kind.TRUCK) v.setColor(0x2F6FB5);
         if (!level.noCollision(v, v.getBoundingBox().deflate(0.05))) {
             if (c.getPlayer() != null) c.getPlayer().displayClientMessage(Component.literal("§cZa mało miejsca na pojazd"), true);

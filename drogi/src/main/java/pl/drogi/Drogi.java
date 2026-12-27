@@ -48,6 +48,15 @@ public final class Drogi {
 
     public static final DeferredBlock<FuelBlock> FUEL = BLOCKS.register("dystrybutor", () -> new FuelBlock(metal()));
 
+    public static final DeferredBlock<CityBlock> COUNTER = BLOCKS.register("okienko", () -> new CityBlock(stone(), CityBlock.Kind.COUNTER));
+    public static final DeferredBlock<CityBlock> VAULT = BLOCKS.register("skarbiec",
+            () -> new CityBlock(BlockBehaviour.Properties.of().strength(50F, 1200F).sound(SoundType.NETHERITE_BLOCK), CityBlock.Kind.VAULT));
+    public static final DeferredBlock<CityBlock> PRESS = BLOCKS.register("prasa", () -> new CityBlock(stone(), CityBlock.Kind.PRESS));
+
+    /** Od 1 do 200 zl, w kolejnosci Money.VALUES. */
+    public static final java.util.List<DeferredItem<Money>> MONEY = java.util.Arrays.stream(Money.VALUES)
+            .mapToObj(v -> ITEMS.register("zl_" + v, () -> new Money(new Item.Properties(), v))).toList();
+    public static final DeferredItem<ContractItem> CONTRACT = ITEMS.register("umowa", () -> new ContractItem(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<LogisticsWandItem> WAND = ITEMS.register("rozdzka", () -> new LogisticsWandItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<PoliceBadgeItem> BADGE = ITEMS.register("odznaka", () -> new PoliceBadgeItem(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<RollerItem> ROLLER = ITEMS.register("walec", () -> new RollerItem(new Item.Properties().stacksTo(1)));
@@ -57,6 +66,14 @@ public final class Drogi {
     public static final DeferredItem<VehicleItem> TRUCK_ITEM = vehicleItem("ciezarowka", Kind.TRUCK);
     public static final DeferredItem<VehicleItem> POLICE_ITEM = vehicleItem("radiowoz", Kind.POLICE);
 
+    public static final DeferredItem<VehicleItem> VAN_ITEM = vehicleItem("furgonetka", Kind.VAN);
+    public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> VAN = vehicle("furgonetka", Kind.VAN, 2.2F, 2.3F);
+    public static final DeferredHolder<EntityType<?>, EntityType<Staff>> STAFF = ENTITIES.register("pracownik",
+            () -> EntityType.Builder.of(Staff::new, MobCategory.MISC).sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(10).build("pracownik"));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VaultBlockEntity>> VAULT_BE = BLOCK_ENTITIES.register("skarbiec",
+            () -> BlockEntityType.Builder.of(VaultBlockEntity::new, VAULT.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PressBlockEntity>> PRESS_BE = BLOCK_ENTITIES.register("prasa",
+            () -> BlockEntityType.Builder.of(PressBlockEntity::new, PRESS.get()).build(null));
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> CAR = vehicle("auto", Kind.CAR, 2.0F, 1.6F);
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> TRUCK = vehicle("ciezarowka", Kind.TRUCK, 2.4F, 2.9F);
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> POLICE = vehicle("radiowoz", Kind.POLICE, 2.0F, 1.6F);
@@ -67,13 +84,13 @@ public final class Drogi {
             () -> BlockEntityType.Builder.of(StopBlockEntity::new, STOP.get()).build(null));
 
     static {
-        for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, STOP, FUEL}) ITEMS.registerSimpleBlockItem(b);
+        for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, STOP, FUEL, COUNTER, VAULT, PRESS}) ITEMS.registerSimpleBlockItem(b);
         TABS.register("drogi", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.drogi"))
                 .icon(() -> new ItemStack(CAR_ITEM.get()))
                 .displayItems((params, out) -> {
                     ITEMS.getEntries().forEach(i -> out.accept(i.get()));
                     out.accept(Items.VILLAGER_SPAWN_EGG);
-                    out.accept(Items.EMERALD);
+                    out.accept(Items.PAPER);
                 }).build());
     }
 
@@ -83,6 +100,11 @@ public final class Drogi {
         ENTITIES.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         TABS.register(modBus);
+        modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) -> e.put(STAFF.get(), Staff.attributes().build()));
+        modBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> e.registerBlockEntity(
+                net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, PRESS_BE.get(), (be, side) -> new net.neoforged.neoforge.items.wrapper.InvWrapper(be)));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> Bank.register(e.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> ContractItem.click(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> LicenseItem.pick(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> PoliceBadgeItem.click(e));
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> Payroll.opened(e));

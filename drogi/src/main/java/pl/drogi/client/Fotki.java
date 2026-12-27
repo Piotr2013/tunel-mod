@@ -52,8 +52,10 @@ public final class Fotki {
         if (t == 215) shot("2-pojazdy");
         if (t == 220) server((l, p) -> p.teleportTo(l, 12.5, G + 2.5, 8.5, 0, 8));
         if (t == 270) shot("3-garaz");
-        if (t == 275) server((l, p) -> { p.teleportTo(l, 30.5, G + 1, -30.5, 0, 0); p.setGameMode(GameType.SURVIVAL); p.getInventory().add(new ItemStack(Items.EMERALD, 9)); });
-        if (t == 300) server((l, p) -> { car = spawn(l, Kind.CAR, 30.5, -28.5, 0); p.startRiding(car, true); });
+        if (t == 271) server((l, p) -> { for (int i = 0; i < 8; i++) p.getInventory().setItem(i, new ItemStack(Drogi.MONEY.get(i).get(), i + 1)); p.teleportTo(l, 21.5, G + 2, -10.5, 0, 12); });
+        if (t == 298) shot("8-bank");
+        if (t == 299) server((l, p) -> { p.teleportTo(l, 30.5, G + 1, -30.5, 0, 0); p.getInventory().clearContent(); p.setGameMode(GameType.SURVIVAL); p.getInventory().add(new ItemStack(Drogi.MONEY.get(3).get(), 2)); });
+        if (t == 310) server((l, p) -> { car = spawn(l, Kind.CAR, 30.5, -28.5, 0); p.startRiding(car, true); });
         if (t == 320) mc.options.keyUp.setDown(true);
         if (t == 385) { log("jazda"); shot("4-za-kierownica"); mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); }
         if (t > 385 && t < 800 && t % 20 == 0) log("poscig");
@@ -68,7 +70,7 @@ public final class Fotki {
 
     private void log(String what) {
         var p = Minecraft.getInstance().player;
-        System.out.println("FOTKI " + t + " " + what + " z=" + p.getZ() + " jedzie=" + (p.getVehicle() instanceof Vehicle) + " szmaragdy=" + p.getInventory().countItem(Items.EMERALD));
+        System.out.println("FOTKI " + t + " " + what + " z=" + p.getZ() + " jedzie=" + (p.getVehicle() instanceof Vehicle) + " szmaragdy=" + LicenseHelp.money(p));
     }
 
     private static Vehicle spawn(ServerLevel l, Kind k, double x, double z, float yaw) {
@@ -98,6 +100,12 @@ public final class Fotki {
         p.teleportTo(l, 11.5, G + 8, -20.5, 35, 28);
         for (int z = -40; z <= 40; z++) for (int x = -2; x <= 2; x++) place(l, x, 0, z, (x == 0 ? Drogi.LINE : Drogi.ASPHALT).get().defaultBlockState());
         for (int z = -40; z <= 160; z++) for (int x = 28; x <= 32; x++) place(l, x, 0, z, (x == 30 ? Drogi.LINE : Drogi.ASPHALT).get().defaultBlockState());
+        place(l, 19, 1, -6, Drogi.PRESS.get().defaultBlockState());
+        place(l, 21, 1, -6, Drogi.COUNTER.get().defaultBlockState());
+        place(l, 23, 1, -6, Drogi.VAULT.get().defaultBlockState());
+        spawn(l, Kind.VAN, 25.8, -3, 150).setColor(0x2B3A4A);
+        LicenseHelp.staff(l, new BlockPos(19, G + 1, -6), new BlockPos(18, G + 1, -7));
+        LicenseHelp.staff(l, new BlockPos(21, G + 1, -6), new BlockPos(21, G + 1, -5));
         gate(l, new BlockPos(3, G + 1, 2), Drogi.BARRIER.get());
         gate(l, new BlockPos(3, G + 1, 9), Drogi.TOLL.get());
         place(l, 3, 1, -4, Drogi.SIGN.get().defaultBlockState());

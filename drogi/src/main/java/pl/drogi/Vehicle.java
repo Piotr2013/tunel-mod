@@ -53,6 +53,8 @@ public class Vehicle extends VehicleEntity {
     int tolls;
     int fuelCost;
     boolean unpaid;
+    /** Gotowka w furgonetce bankowej. */
+    int cash;
     private double used;
     private int limit = LimitSignBlock.DEFAULT;
     private int limitTick = -100;
@@ -217,7 +219,7 @@ public class Vehicle extends VehicleEntity {
         double d = lastPos == null ? 0 : now.subtract(lastPos).horizontalDistance();
         lastPos = now;
         measured += (Math.min(d, 3) - measured) * 0.15;
-        if (kind != Kind.POLICE || mobDriver() == null) used += Math.min(d, 3); // policja tankuje na koszt panstwa
+        if (kind != Kind.POLICE && kind != Kind.VAN || mobDriver() == null) used += Math.min(d, 3); // policja tankuje na koszt panstwa
         if (used >= 1) {
             setFuel(fuel() - (int) used);
             used -= (int) used;
@@ -234,6 +236,11 @@ public class Vehicle extends VehicleEntity {
             BlockPos at = BlockPos.containing(getX() + f.x * i, getY() + 0.5, getZ() + f.z * i);
             BlockState s = level().getBlockState(at);
             if (s.getBlock() instanceof GarageDoorBlock && !s.getValue(GarageDoorBlock.OPEN)) GarageDoorBlock.openFor(level(), at, 40);
+            if (kind == Kind.VAN && s.getBlock() instanceof GateArmBlock && !s.getValue(GateArmBlock.OPEN)) {
+                BlockPos post = GateArmBlock.post(level(), at);
+                if (post != null) GatePostBlock.openFor(level(), post, 40); // furgonetka banku nie placi
+                return;
+            }
             if (i <= 2 && measured > 0.3 && s.getBlock() instanceof GateArmBlock && !s.getValue(GateArmBlock.OPEN)) {
                 BlockPos post = GateArmBlock.post(level(), at);
                 if (post != null && level().getBlockEntity(post) instanceof TollBlockEntity be && !be.isOwner(p)) {
@@ -275,9 +282,9 @@ public class Vehicle extends VehicleEntity {
     protected Vec3 getPassengerAttachmentPoint(Entity e, EntityDimensions d, float scale) {
         int i = Math.max(0, getPassengers().indexOf(e));
         double side = i % 2 == 0 ? 0.42 : -0.42;
-        double front = kind == Kind.TRUCK ? 1.45 : i < 2 ? 0.15 : -0.75;
-        double up = kind == Kind.TRUCK ? 0.9 : 0.38;
-        if (!(e instanceof Player)) up -= kind == Kind.TRUCK ? 0.4 : 0.63; // villager nie zgina nog, wiec siedzi nizej
+        double front = kind == Kind.TRUCK ? 1.45 : kind == Kind.VAN ? 0.85 : i < 2 ? 0.15 : -0.75;
+        double up = kind == Kind.TRUCK ? 0.9 : kind == Kind.VAN ? 0.65 : 0.38;
+        if (!(e instanceof Player)) up -= kind == Kind.TRUCK ? 0.4 : kind == Kind.VAN ? 0.5 : 0.63; // villager nie zgina nog, wiec siedzi nizej
         return new Vec3(side, up, front).yRot(-getYRot() * Mth.DEG_TO_RAD);
     }
 
@@ -329,7 +336,7 @@ public class Vehicle extends VehicleEntity {
                     : ChestMenu.threeRows(id, inv, trunk), getDisplayName()));
             return InteractionResult.CONSUME;
         }
-        if (held.getItem() instanceof DyeItem dye && kind != Kind.POLICE) {
+        if (held.getItem() instanceof DyeItem dye && kind != Kind.POLICE && kind != Kind.VAN) {
             setColor(dye.getDyeColor().getTextureDiffuseColor());
             held.consume(1, p);
             return InteractionResult.CONSUME;
@@ -341,7 +348,11 @@ public class Vehicle extends VehicleEntity {
 
     @Override
     public void remove(RemovalReason r) {
-        if (!level().isClientSide && r.shouldDestroy()) Containers.dropContents(level(), this, trunk);
+        if (!level().isClientSide && r.shouldDestroy()) {
+            Containers.dropContents(level(), this, trunk);
+            Money.stacks(cash).forEach(this::spawnAtLocation);
+            cash = 0;
+        }
         super.remove(r);
     }
 
@@ -352,6 +363,7 @@ public class Vehicle extends VehicleEntity {
         t.put("trasa", new LongArrayTag(route.stream().mapToLong(BlockPos::asLong).toArray()));
         t.putInt("przystanek", stop);
         t.putInt("paliwo", fuel());
+        t.putInt("gotowka", cash);
         t.putInt("rachunek_przejazdy", tolls);
         t.putInt("rachunek_paliwo", fuelCost);
         t.putBoolean("czeka_na_wyplate", unpaid);
@@ -367,6 +379,7 @@ public class Vehicle extends VehicleEntity {
         if (t.contains("trasa", Tag.TAG_LONG_ARRAY)) for (long l : t.getLongArray("trasa")) route.add(BlockPos.of(l));
         stop = t.getInt("przystanek");
         setFuel(t.contains("paliwo") ? t.getInt("paliwo") : kind.tank);
+        cash = t.getInt("gotowka");
         tolls = t.getInt("rachunek_przejazdy");
         fuelCost = t.getInt("rachunek_paliwo");
         unpaid = t.getBoolean("czeka_na_wyplate");

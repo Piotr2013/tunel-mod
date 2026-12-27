@@ -5,7 +5,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Items;
 
 /** Zasady policji: kogo lapie i ile kosztuje mandat. */
 final class Police {
@@ -57,13 +56,11 @@ final class Police {
         v.wanted = 0;
         if (!(v.getControllingPassenger() instanceof Player p)) return;
         int due = FINE + debt(p);
-        int paid = p.hasInfiniteMaterials() ? due : Math.min(due, p.getInventory().countItem(Items.EMERALD));
-        if (!p.hasInfiniteMaterials() && paid > 0) {
-            p.getInventory().clearOrCountMatchingItems(i -> i.is(Items.EMERALD), paid, p.inventoryMenu.getCraftSlots());
-        }
+        int paid = p.hasInfiniteMaterials() ? due : Math.min(due, Money.count(p.getInventory()));
+        Money.pay(p, paid);
         data(p).putInt(DEBT, due - paid);
-        Drogi.say(p, "§9Mandat: " + due + " szmaragdów§f za: " + v.crime + "."
-                + (paid < due ? " §cBrakuje " + (due - paid) + ", policja doliczy je następnym razem." : " Zapłacono, możesz jechać."));
+        Drogi.say(p, "§9Mandat: " + due + " zł§f za: " + v.crime + "."
+                + (paid < due ? " §cBrakuje " + (due - paid) + " zł, policja doliczy je następnym razem." : " Zapłacono, możesz jechać."));
     }
 
     /** Ucieczka nic nie daje: mandat czeka podwojony. */

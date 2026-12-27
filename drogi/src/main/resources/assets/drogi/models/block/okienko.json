@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/orientable",
+ "textures": {
+  "front": "drogi:block/okienko_przod",
+  "side": "drogi:block/okienko_bok",
+  "top": "drogi:block/okienko_bok"
+ }
+}

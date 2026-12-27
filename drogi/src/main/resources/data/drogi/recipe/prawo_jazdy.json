@@ -2,14 +2,14 @@
  "type": "minecraft:crafting_shaped",
  "category": "misc",
  "pattern": [
-  "PE"
+  "PG"
  ],
  "key": {
   "P": {
    "item": "minecraft:paper"
   },
-  "E": {
-   "item": "minecraft:emerald"
+  "G": {
+   "item": "minecraft:gold_nugget"
   }
  },
  "result": {

@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "III",
+  "IGI",
+  "III"
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:iron_block"
+  },
+  "G": {
+   "item": "minecraft:gold_block"
+  }
+ },
+ "result": {
+  "id": "drogi:skarbiec",
+  "count": 1
+ }
+}

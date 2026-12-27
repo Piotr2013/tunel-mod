@@ -12,6 +12,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Villager za kierownica: trasa po przystankach, a w radiowozie patrol i poscig. */
 final class DriverAI {
+    private static final int COURIER_RANGE = 96;
+    static final int MIN_LOAD = 100;
+    private static final int MAX_LOAD = 1000;
     private final Vehicle v;
     @Nullable private List<BlockPos> path;
     private int at;
@@ -38,7 +41,8 @@ final class DriverAI {
             brake();
             return;
         }
-        if (!v.route.isEmpty()) deliver();
+        if (v.kind == Kind.VAN) courier();
+        else if (!v.route.isEmpty()) deliver();
         else if (v.kind == Kind.POLICE) patrol();
         else brake();
     }
@@ -95,6 +99,51 @@ final class DriverAI {
         else nextStop();
     }
 
+    /** Furgonetka: z fabryki pieniedzy do skarbca i z powrotem. */
+    private void courier() {
+        boolean loaded = v.cash > 0;
+        BlockPos goal = null;
+        if (loaded) {
+            VaultBlockEntity vault = Places.nearest(v.level(), v.blockPosition(), COURIER_RANGE, VaultBlockEntity.class);
+            if (vault != null) goal = vault.getBlockPos();
+        } else {
+            PressBlockEntity press = Places.nearest(v.level(), v.blockPosition(), COURIER_RANGE, PressBlockEntity.class);
+            if (press != null) goal = press.getBlockPos();
+        }
+        if (goal == null) {
+            status = loaded ? "Nie widzi skarbca" : "Nie widzi fabryki pieniędzy";
+            wait = 100;
+            return;
+        }
+        if (path == null) {
+            setPath(RoadPath.find(v.level(), v.blockPosition(), goal, 10));
+            if (path == null) {
+                status = "Nie ma drogi do " + (loaded ? "banku" : "fabryki");
+                wait = 100;
+                return;
+            }
+        }
+        status = loaded ? "Wiezie " + v.cash + " zł do banku" : "Jedzie po pieniądze do fabryki";
+        if (!follow(v.kind.speed * 0.7)) return;
+        if (loaded && v.level().getBlockEntity(goal) instanceof VaultBlockEntity vault) {
+            vault.add(v.cash);
+            v.cash = 0;
+            path = null;
+            wait = 100;
+        } else if (!loaded && v.level().getBlockEntity(goal) instanceof PressBlockEntity press) {
+            if (press.printed < MIN_LOAD) {
+                status = "Czeka, aż fabryka wydrukuje " + MIN_LOAD + " zł";
+                wait = 40;
+                return;
+            }
+            v.cash = Math.min(MAX_LOAD, press.printed);
+            press.printed -= v.cash;
+            press.setChanged();
+            path = null;
+            wait = 100;
+        }
+    }
+
     private void nextStop() {
         v.unpaid = false;
         v.stop = (v.stop + 1) % v.route.size();
@@ -102,7 +151,7 @@ final class DriverAI {
 
     /** Za kazdy przejazd przez bramke placi sie raz. */
     private void toll(BlockPos post) {
-        if (post.equals(lastToll) || v.kind == Kind.POLICE || !(v.level().getBlockEntity(post) instanceof TollBlockEntity be)) return;
+        if (post.equals(lastToll) || v.kind == Kind.POLICE || v.kind == Kind.VAN || !(v.level().getBlockEntity(post) instanceof TollBlockEntity be)) return;
         lastToll = post;
         v.tolls += be.price();
         be.add(be.price());

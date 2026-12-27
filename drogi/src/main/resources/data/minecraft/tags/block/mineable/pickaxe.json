@@ -8,6 +8,9 @@
   "drogi:znak_predkosci",
   "drogi:przystanek",
   "drogi:ramie",
-  "drogi:dystrybutor"
+  "drogi:dystrybutor",
+  "drogi:okienko",
+  "drogi:skarbiec",
+  "drogi:prasa"
  ]
 }

@@ -56,6 +56,11 @@ public class TerminalBlockEntity extends BaseContainerBlockEntity implements Mac
         setChanged();
     }
 
+    /** Zlotowka z moda Drogi, a bez niego szmaragd. */
+    private static net.minecraft.world.item.Item coin() {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("drogi", "zl_1")).orElse(Items.EMERALD);
+    }
+
     int online() {
         racks.values().removeIf(t -> level.getGameTime() - t > 40);
         return racks.size();
@@ -65,7 +70,7 @@ public class TerminalBlockEntity extends BaseContainerBlockEntity implements Mac
     public void serverTick() {
         if (level.getGameTime() % 20 == 0) MachineBlock.setStatus(this, online() > 0 ? Status.ON : Status.OFF);
         if (progress < JOB) return;
-        ItemStack left = HopperBlockEntity.addItem(null, this, new ItemStack(Items.EMERALD), null);
+        ItemStack left = HopperBlockEntity.addItem(null, this, new ItemStack(coin()), null);
         if (!left.isEmpty()) {
             progress = JOB; // kasa pelna, czeka na odbior
             return;
@@ -86,7 +91,7 @@ public class TerminalBlockEntity extends BaseContainerBlockEntity implements Mac
             gems += s.getCount();
             if (!s.isEmpty()) ItemHandlerHelper.giveItemToPlayer(p, s);
         }
-        if (gems > 0) DataCenter.say(p, "§aZarobek AI: " + gems + " szmaragdów.");
+        if (gems > 0) DataCenter.say(p, "§aZarobek AI: " + gems + (coin() == Items.EMERALD ? " szmaragdów." : " zł."));
         setChanged();
     }
 

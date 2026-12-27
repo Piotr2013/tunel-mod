@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "PF"
+ ],
+ "key": {
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "F": {
+   "item": "minecraft:feather"
+  }
+ },
+ "result": {
+  "id": "drogi:umowa",
+  "count": 1
+ }
+}

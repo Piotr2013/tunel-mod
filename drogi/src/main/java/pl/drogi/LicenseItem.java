@@ -66,7 +66,7 @@ public class LicenseItem extends Item {
         else {
             s.remove(DataComponents.CUSTOM_DATA);
             if (!m.hasCustomName()) m.setCustomName(Component.literal("Kierowca " + NAMES[m.getRandom().nextInt(NAMES.length)]));
-            Drogi.say(p, v.route.isEmpty() ? "§aKierowca siedzi za kółkiem. Daj mu jeszcze rozkład jazdy." : "§aKierowca rusza w trasę!");
+            Drogi.say(p, v.kind == Kind.VAN ? "§aKonwojent będzie woził pieniądze z fabryki do banku!" : v.route.isEmpty() ? "§aKierowca siedzi za kółkiem. Daj mu jeszcze rozkład jazdy." : "§aKierowca rusza w trasę!");
         }
         return InteractionResult.CONSUME;
     }

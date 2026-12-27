@@ -11,10 +11,12 @@ import pl.drogi.Kind;
 public final class DrogiClient {
     public DrogiClient(IEventBus modBus) {
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
+            e.registerEntityRenderer(Drogi.STAFF.get(), StaffRenderer::new);
             for (Kind k : Kind.values()) e.registerEntityRenderer(k.type(), c -> new VehicleRenderer(c, k));
         });
         modBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> {
             e.registerLayerDefinition(VehicleModel.CAR, VehicleModel::car);
+            e.registerLayerDefinition(VehicleModel.VAN, VehicleModel::van);
             e.registerLayerDefinition(VehicleModel.TRUCK, VehicleModel::truck);
         });
         if (Boolean.getBoolean("drogi.fotki")) { // tylko przy budowaniu na GitHubie

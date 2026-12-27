@@ -8,7 +8,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -22,9 +21,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Dystrybutor paliwa. Jeden szmaragd to 500 jednostek, czyli ok. 500 blokow jazdy. */
+/** Dystrybutor paliwa. Jeden zloty to 500 jednostek, czyli ok. 500 blokow jazdy. */
 public class FuelBlock extends Block {
-    static final int PER_EMERALD = 500;
+    static final int PER_ZLOTY = 500;
     private static final int RANGE = 48;
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
@@ -49,7 +48,7 @@ public class FuelBlock extends Block {
     }
 
     static int price(int units) {
-        return (units + PER_EMERALD - 1) / PER_EMERALD;
+        return (units + PER_ZLOTY - 1) / PER_ZLOTY;
     }
 
     @Nullable
@@ -75,15 +74,15 @@ public class FuelBlock extends Block {
             return;
         }
         int price = price(missing);
-        int pays = p.hasInfiniteMaterials() ? price : Math.min(price, p.getInventory().countItem(Items.EMERALD));
+        int pays = p.hasInfiniteMaterials() ? price : Math.min(price, Money.count(p.getInventory()));
         if (pays == 0) {
-            Drogi.say(p, "§cPotrzebujesz szmaragdów. 1 szmaragd = " + PER_EMERALD + " jednostek paliwa.");
+            Drogi.say(p, "§cNie masz pieniędzy. 1 zł = " + PER_ZLOTY + " jednostek paliwa.");
             return;
         }
-        if (!p.hasInfiniteMaterials()) p.getInventory().clearOrCountMatchingItems(i -> i.is(Items.EMERALD), pays, p.inventoryMenu.getCraftSlots());
-        v.setFuel(Math.min(v.kind.tank, v.fuel() + pays * PER_EMERALD));
+        Money.pay(p, pays);
+        v.setFuel(Math.min(v.kind.tank, v.fuel() + pays * PER_ZLOTY));
         v.level().playSound(null, v, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 0.8F);
-        Drogi.say(p, "§aZatankowano za " + pays + " szmaragdów. Bak: " + v.fuel() * 100 / v.kind.tank + "%.");
+        Drogi.say(p, "§aZatankowano za " + pays + " zł. Bak: " + v.fuel() * 100 / v.kind.tank + "%.");
     }
 
     @Override
@@ -91,7 +90,7 @@ public class FuelBlock extends Block {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         Vehicle v = p.getVehicle() instanceof Vehicle own ? own : level.getEntitiesOfClass(Vehicle.class, new AABB(pos).inflate(6), x -> x.mobDriver() == null)
                 .stream().min(Comparator.comparingDouble(x -> x.distanceToSqr(pos.getCenter()))).orElse(null);
-        if (v == null) Drogi.say(p, "Podjedź autem do dystrybutora. 1 szmaragd = " + PER_EMERALD + " jednostek paliwa.");
+        if (v == null) Drogi.say(p, "Podjedź autem do dystrybutora. 1 zł = " + PER_ZLOTY + " jednostek paliwa.");
         else sell(v, p);
         return InteractionResult.CONSUME;
     }

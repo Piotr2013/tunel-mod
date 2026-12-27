@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "IGI",
+  " A "
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:iron_block"
+  },
+  "G": {
+   "item": "minecraft:gold_ingot"
+  },
+  "A": {
+   "item": "drogi:auto"
+  }
+ },
+ "result": {
+  "id": "drogi:furgonetka",
+  "count": 1
+ }
+}

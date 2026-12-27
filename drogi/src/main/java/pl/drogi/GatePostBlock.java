@@ -10,7 +10,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -148,15 +147,12 @@ public class GatePostBlock extends BaseEntityBlock {
     static boolean pay(Level level, BlockPos pos, TollBlockEntity be, Player player) {
         int price = be.price();
         if (level.getBlockState(pos).getValue(OPEN)) return false;
-        if (!player.hasInfiniteMaterials()) {
-            if (player.getInventory().countItem(Items.EMERALD) < price) {
-                Drogi.say(player, "§cPrzejazd kosztuje " + price + " szmaragdów, a tyle nie masz.");
-                return false;
-            }
-            player.getInventory().clearOrCountMatchingItems(i -> i.is(Items.EMERALD), price, player.inventoryMenu.getCraftSlots());
-            be.add(price);
+        if (!Money.pay(player, price)) {
+            Drogi.say(player, "§cPrzejazd kosztuje " + price + " zł, a tyle nie masz.");
+            return false;
         }
-        Drogi.say(player, "§aZapłacono " + price + " szmaragdów. Szerokiej drogi!");
+        if (!player.hasInfiniteMaterials()) be.add(price);
+        Drogi.say(player, "§aZapłacono " + price + " zł. Szerokiej drogi!");
         openFor(level, pos, 100);
         return true;
     }

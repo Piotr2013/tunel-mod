@@ -25,5 +25,21 @@
  "item.drogi.rozdzka": "Różdżka logistyki",
  "item.drogi.odznaka": "Odznaka policyjna",
  "tooltip.drogi.rozdzka": "Kliknij przystanek rozładunku, skrzynię wypłat, a potem skrzynię na towar",
- "tooltip.drogi.odznaka": "Kliknij villagera, żeby zatrudnić go w policji"
+ "tooltip.drogi.odznaka": "Kliknij villagera, żeby zatrudnić go w policji",
+ "item.drogi.zl_1": "Moneta 1 zł",
+ "item.drogi.zl_2": "Moneta 2 zł",
+ "item.drogi.zl_5": "Moneta 5 zł",
+ "item.drogi.zl_10": "Banknot 10 zł",
+ "item.drogi.zl_20": "Banknot 20 zł",
+ "item.drogi.zl_50": "Banknot 50 zł",
+ "item.drogi.zl_100": "Banknot 100 zł",
+ "item.drogi.zl_200": "Banknot 200 zł",
+ "item.drogi.umowa": "Umowa o pracę",
+ "item.drogi.furgonetka": "Furgonetka bankowa",
+ "entity.drogi.furgonetka": "Furgonetka bankowa",
+ "entity.drogi.pracownik": "Pracownik",
+ "block.drogi.okienko": "Okienko bankowe",
+ "block.drogi.skarbiec": "Skarbiec",
+ "block.drogi.prasa": "Prasa do banknotów",
+ "tooltip.drogi.umowa": "Kliknij villagera obok okienka albo prasy"
 }

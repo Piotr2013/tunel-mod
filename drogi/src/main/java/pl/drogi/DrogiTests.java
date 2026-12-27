@@ -20,6 +20,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class DrogiTests {
     private static final String EMPTY = "pusty";
 
+    private static ItemStack zl(int index, int count) {
+        return new ItemStack(Drogi.MONEY.get(index).get(), count);
+    }
+
     /** Droga w ksztalcie L, szeroka na 5. */
     private static void road(GameTestHelper h) {
         for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) {
@@ -69,9 +73,9 @@ public final class DrogiTests {
         TollBlockEntity be = (TollBlockEntity) h.getLevel().getBlockEntity(abs);
         Player p = h.makeMockPlayer(GameType.SURVIVAL);
         h.assertTrue(!GatePostBlock.pay(h.getLevel(), abs, be, p), "wpuscilo bez pieniedzy");
-        p.getInventory().add(new ItemStack(Items.EMERALD, 3));
+        p.getInventory().add(zl(0, 3));
         h.assertTrue(GatePostBlock.pay(h.getLevel(), abs, be, p), "nie przyjelo zaplaty");
-        h.assertTrue(p.getInventory().countItem(Items.EMERALD) == 2 && be.bank() == 1, "zla kwota");
+        Money.count(h.assertTrue(p.getInventory()) == 2 && be.bank() == 1, "zla kwota");
         h.assertTrue(h.getBlockState(new BlockPos(10, 2, 4)).getValue(GateArmBlock.OPEN), "ramie sie nie podnioslo");
         h.setBlock(post, Blocks.AIR);
         h.assertBlockNotPresent(Drogi.ARM.get(), new BlockPos(10, 2, 6));
@@ -84,15 +88,15 @@ public final class DrogiTests {
         Vehicle car = vehicle(h, Kind.CAR, new BlockPos(20, 2, 20), 0);
         Player p = h.makeMockPlayer(GameType.SURVIVAL);
         p.setPos(car.position());
-        p.getInventory().add(new ItemStack(Items.EMERALD, 8));
+        p.getInventory().add(zl(3, 1));
         h.assertTrue(p.startRiding(car, true), "gracz nie wsiadl");
         Police.report(car, "test");
         Vehicle police = vehicle(h, Kind.POLICE, new BlockPos(3, 2, 4), -90);
         var cop = h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 9));
         PoliceBadgeItem.hire(cop);
         h.assertTrue(PoliceBadgeItem.board(cop) == police, "policjant nie wsiadl");
-        h.succeedWhen(() -> h.assertTrue(p.getInventory().countItem(Items.EMERALD) == 3 && car.wanted == 0,
-                "szmaragdow " + p.getInventory().countItem(Items.EMERALD) + ", radiowoz na " + h.relativePos(police.blockPosition())));
+        h.succeedWhen(() -> Money.count(h.assertTrue(p.getInventory()) == 3 && car.wanted == 0,
+                "szmaragdow " + Money.count(p.getInventory()) + ", radiowoz na " + h.relativePos(police.blockPosition())));
     }
 
     @GameTest(template = EMPTY, batch = "rozne")
@@ -113,9 +117,9 @@ public final class DrogiTests {
         h.assertTrue(Police.findSuspect(cop) == fast && fast.crime.contains("30"), "nie lapie przy ograniczeniu do 30");
         p.stopRiding();
         fast.setFuel(200);
-        p.getInventory().add(new ItemStack(Items.EMERALD, 1));
+        p.getInventory().add(zl(0, 1));
         FuelBlock.sell(fast, p);
-        h.assertTrue(fast.fuel() == 700 && p.getInventory().countItem(Items.EMERALD) == 0, "zle tankowanie: " + fast.fuel());
+        h.assertTrue(fast.fuel() == 700 && Money.count(p.getInventory()) == 0, "zle tankowanie: " + fast.fuel());
         Vehicle v = vehicle(h, Kind.TRUCK, new BlockPos(5, 2, 15), 0);
         v.setColor(0x123456);
         v.trunk.setItem(53, new ItemStack(Items.DIAMOND, 7));
@@ -143,7 +147,7 @@ public final class DrogiTests {
         be.goods = h.absolutePos(goods);
         h.assertTrue(Payroll.stopFor(h.getLevel(), h.absolutePos(pay)) == be, "skrzynia nie zna przystanku");
         Container money = (Container) h.getLevel().getBlockEntity(h.absolutePos(pay));
-        money.setItem(0, new ItemStack(Items.EMERALD, 5));
+        money.setItem(0, zl(2, 1));
         Vehicle v = vehicle(h, Kind.TRUCK, new BlockPos(4, 2, 4), -90);
         v.trunk.setItem(0, new ItemStack(Items.COAL, 20));
         v.setFuel(300);
@@ -155,15 +159,63 @@ public final class DrogiTests {
             if (!waited[0] && be.due > 0) {
                 waited[0] = true;
                 h.assertTrue(be.tolls == 1 && be.fuel == 3 && be.due == 8, "zly rachunek: " + be.tolls + " + " + be.fuel + " = " + be.due);
-                h.assertTrue(money.countItem(Items.EMERALD) == 5, "zabral za wczesnie");
-                money.setItem(5, new ItemStack(Items.EMERALD, 10));
+                Money.count(h.assertTrue(money) == 5, "zabral za wczesnie");
+                money.setItem(5, zl(3, 1));
             }
         });
         h.succeedWhen(() -> {
             h.assertTrue(waited[0] && be.due == 0 && !v.unpaid, "czekal " + waited[0] + ", rachunek " + be.due + ", " + v.status() + ", paliwo " + v.fuel());
-            h.assertTrue(money.countItem(Items.EMERALD) == 7, "w kasie " + money.countItem(Items.EMERALD));
+            Money.count(h.assertTrue(money) == 7, "w kasie " + Money.count(money));
             h.assertTrue(((Container) h.getLevel().getBlockEntity(h.absolutePos(goods))).countItem(Items.COAL) == 20, "towar nie w tej skrzyni");
             h.assertTrue(((TollBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(post))).bank() == 1, "bramka nie dostala pieniedzy");
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "bank")
+    public static void bankIReszta(GameTestHelper h) {
+        road(h);
+        BlockPos counter = new BlockPos(10, 2, 12), vault = new BlockPos(6, 2, 12);
+        h.setBlock(counter, Drogi.COUNTER.get());
+        h.setBlock(vault, Drogi.VAULT.get());
+        VaultBlockEntity v = (VaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(vault));
+        h.assertTrue(Bank.vault(h.getLevel(), h.absolutePos(counter)) == v && v.cash == VaultBlockEntity.START, "okienko nie widzi skarbca");
+        var villager = h.spawn(EntityType.VILLAGER, new BlockPos(11, 2, 12));
+        h.assertTrue(!Staff.works(h.getLevel(), h.absolutePos(counter)), "dziala bez kasjera");
+        BlockPos post = Staff.vacancy(h.getLevel(), villager.blockPosition());
+        h.assertTrue(h.absolutePos(counter).equals(post), "zle miejsce pracy");
+        Staff s = Staff.hire(villager, post);
+        h.assertTrue(s != null && s.role() == Staff.Role.CLERK && Staff.works(h.getLevel(), post), "kasjer nie pracuje");
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.getInventory().add(new ItemStack(Items.EMERALD, 37));
+        Bank.exchange(p, v);
+        h.assertTrue(Money.count(p.getInventory()) == 37 && p.getInventory().countItem(Items.EMERALD) == 0 && v.cash == 463, "zla wymiana");
+        h.assertTrue(Money.pay(p, 8) && Money.count(p.getInventory()) == 29 && !Money.pay(p, 30), "zla reszta: " + Money.count(p.getInventory()));
+        Bank.deposit(p, v);
+        h.assertTrue(Money.count(p.getInventory()) == 0 && BankData.get(h.getLevel()).balance(p.getUUID()) == 29 && v.cash == 492, "zla wplata");
+        Bank.withdraw(p, v, 20);
+        h.assertTrue(Money.count(p.getInventory()) == 20 && BankData.get(h.getLevel()).balance(p.getUUID()) == 9, "zla wyplata");
+        for (int i = 0; i < Money.VALUES.length; i++) h.assertTrue(Money.value(zl(i, 2)) == Money.VALUES[i] * 2, "nominal " + i);
+        h.succeed();
+    }
+
+    /** Drukarz drukuje, a furgonetka wiezie pieniadze przez platna bramke i nie placi. */
+    @GameTest(template = EMPTY, batch = "furgonetka", timeoutTicks = 3500)
+    public static void furgonetkaWieziePieniadze(GameTestHelper h) {
+        road(h);
+        BlockPos press = new BlockPos(3, 2, 9), vault = new BlockPos(16, 2, 20), post = new BlockPos(11, 2, 1);
+        h.setBlock(press, Drogi.PRESS.get());
+        h.setBlock(vault, Drogi.VAULT.get());
+        h.setBlock(post, Drogi.TOLL.get().defaultBlockState().setValue(GatePostBlock.FACING, Direction.SOUTH));
+        GatePostBlock.growArm(h.getLevel(), h.absolutePos(post), h.getBlockState(post));
+        PressBlockEntity f = (PressBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(press));
+        f.setItem(0, new ItemStack(Items.PAPER, 5));
+        Staff.hire(h.spawn(EntityType.VILLAGER, new BlockPos(4, 2, 10)), h.absolutePos(press));
+        Vehicle van = vehicle(h, Kind.VAN, new BlockPos(7, 2, 4), -90);
+        van.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 9)));
+        VaultBlockEntity v = (VaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(vault));
+        h.succeedWhen(() -> {
+            h.assertTrue(v.cash == VaultBlockEntity.START + 100, "skarbiec " + v.cash + ", fabryka " + f.printed + ", furgonetka " + van.cash + ", " + van.status());
+            h.assertTrue(((TollBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(post))).bank() == 0 && van.tolls == 0, "furgonetka zaplacila");
         });
     }
 }

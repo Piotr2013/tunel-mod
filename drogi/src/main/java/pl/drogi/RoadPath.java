@@ -35,7 +35,12 @@ final class RoadPath {
     /** Zwraca punkty na wysokosci kol albo null, gdy drogi nie ma. */
     @Nullable
     static List<BlockPos> find(Level level, BlockPos from, BlockPos to) {
-        BlockPos start = nearest(level, from, 6), end = nearest(level, to, 5);
+        return find(level, from, to, 5);
+    }
+
+    @Nullable
+    static List<BlockPos> find(Level level, BlockPos from, BlockPos to, int reach) {
+        BlockPos start = nearest(level, from, 6), end = nearest(level, to, reach);
         if (start == null || end == null) return null;
         Map<Long, Double> cost = new HashMap<>();
         Map<Long, Long> prev = new HashMap<>();

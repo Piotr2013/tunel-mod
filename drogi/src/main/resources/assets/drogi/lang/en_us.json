@@ -25,5 +25,21 @@
  "item.drogi.rozdzka": "Logistics Wand",
  "item.drogi.odznaka": "Police Badge",
  "tooltip.drogi.rozdzka": "Click an unloading stop, the payroll chest, then the goods chest",
- "tooltip.drogi.odznaka": "Click a villager to hire them as police"
+ "tooltip.drogi.odznaka": "Click a villager to hire them as police",
+ "item.drogi.zl_1": "1 zł Coin",
+ "item.drogi.zl_2": "2 zł Coin",
+ "item.drogi.zl_5": "5 zł Coin",
+ "item.drogi.zl_10": "10 zł Banknote",
+ "item.drogi.zl_20": "20 zł Banknote",
+ "item.drogi.zl_50": "50 zł Banknote",
+ "item.drogi.zl_100": "100 zł Banknote",
+ "item.drogi.zl_200": "200 zł Banknote",
+ "item.drogi.umowa": "Work Contract",
+ "item.drogi.furgonetka": "Bank Van",
+ "entity.drogi.furgonetka": "Bank Van",
+ "entity.drogi.pracownik": "Worker",
+ "block.drogi.okienko": "Bank Counter",
+ "block.drogi.skarbiec": "Vault",
+ "block.drogi.prasa": "Money Press",
+ "tooltip.drogi.umowa": "Click a villager near a counter or press"
 }
