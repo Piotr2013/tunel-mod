@@ -50,6 +50,7 @@ public class Technician extends PathfinderMob {
     String status = "Pije kawę";
     /** Ile tickow minelo od wyplaty. */
     int wage;
+    private boolean advance = true;
     ItemStack coal = ItemStack.EMPTY;
 
     public Technician(EntityType<? extends Technician> type, Level level) {
@@ -101,8 +102,12 @@ public class Technician extends PathfinderMob {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (tickCount % 100 == 1) restrictTo(work, 10); // na przerwie nie odchodzi daleko
-        if (++wage < Wages.DAY || wage % 200 != 0) return;
-        if (Wages.pay(level(), work, pay())) wage = 0;
+        if (++wage < Wages.DAY && !advance || wage % 100 != 0) return;
+        if (Wages.pay(level(), work, pay())) {
+            wage = 0;
+            advance = false;
+            Wages.remind(level(), work, "§a" + getName().getString() + " wziął wypłatę: " + pay() + (TerminalBlockEntity.coin() == net.minecraft.world.item.Items.EMERALD ? " szmaragdów." : " zł."));
+        } else if (wage < Wages.DAY) return;
         else if ((wage - Wages.DAY) % 6000 == 0) {
             Wages.remind(level(), work, "§e" + getName().getString() + " strajkuje! §fWłóż " + pay() + " zł do terminala albo skrzyni do 8 bloków od niego.");
         }
@@ -142,7 +147,8 @@ public class Technician extends PathfinderMob {
             convertTo(EntityType.VILLAGER, false);
         } else {
             DataCenter.say(p, getName().getString() + (loader() ? " (magazynier): " : " (technik): ") + (strike() ? "§eStrajk! §fCzekam na " + pay() + " zł w terminalu albo skrzyni obok."
-                    : status + ". Wypłata: " + pay() + " zł za " + Math.max(1, (Wages.DAY - wage) / 1200) + " min."));
+                    : status + ". Wypłata: " + pay() + " zł za " + Math.max(1, (Wages.DAY - wage) / 1200) + " min."
+                    + (Wages.ready(level(), work, pay()) ? "" : " §eNie widzę " + pay() + " zł w terminalu ani w skrzyni do 8 bloków od niego.")));
         }
         return InteractionResult.SUCCESS;
     }
@@ -338,6 +344,7 @@ public class Technician extends PathfinderMob {
         super.addAdditionalSaveData(t);
         t.putBoolean("magazynier", loader());
         t.putInt("od_wyplaty", wage);
+        t.putBoolean("wzial_wyplate", !advance);
         t.put("praca", NbtUtils.writeBlockPos(work));
         if (!coal.isEmpty()) t.put("wegiel", coal.save(registryAccess()));
     }
@@ -347,6 +354,7 @@ public class Technician extends PathfinderMob {
         super.readAdditionalSaveData(t);
         entityData.set(LOADER, t.getBoolean("magazynier"));
         wage = t.getInt("od_wyplaty");
+        advance = !t.getBoolean("wzial_wyplate");
         work = NbtUtils.readBlockPos(t, "praca").orElse(blockPosition());
         coal = ItemStack.parseOptional(registryAccess(), t.getCompound("wegiel"));
     }

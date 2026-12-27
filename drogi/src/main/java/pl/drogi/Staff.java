@@ -135,10 +135,13 @@ public class Staff extends PathfinderMob {
         setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0);
         sentence = 0;
         wage = 0;
+        advance = true;
     }
 
     /** Ile tickow minelo od wyplaty. */
     int wage;
+    /** Pierwsza wyplate bierze od razu, gdy tylko lezy w skrzyni. */
+    private boolean advance = true;
 
     boolean strike() {
         return wage > Wages.DAY;
@@ -149,10 +152,19 @@ public class Staff extends PathfinderMob {
         return s != null && s.strike();
     }
 
+    private String missing() {
+        int due = Wages.of(role());
+        return due == 0 || Wages.ready(level(), post, due) ? "" : " §eNie widzę " + due + " zł w skrzyni do 8 bloków od miejsca pracy.";
+    }
+
     private void payday() {
         int due = Wages.of(role());
-        if (due == 0 || ++wage < Wages.DAY || wage % 200 != 0) return;
-        if (Wages.pay(level(), post, due)) wage = 0;
+        if (due == 0 || ++wage < Wages.DAY && !advance || wage % 100 != 0) return;
+        if (Wages.pay(level(), post, due)) {
+            wage = 0;
+            advance = false;
+            Wages.remind(level(), post, "§a" + getName().getString() + " wziął wypłatę: " + due + " zł.");
+        } else if (wage < Wages.DAY) return;
         else if ((wage - Wages.DAY) % 6000 == 0) {
             Wages.remind(level(), post, "§e" + getName().getString() + " strajkuje! §fWłóż " + due + " zł do skrzyni do 8 bloków od miejsca pracy.");
         }
@@ -228,12 +240,14 @@ public class Staff extends PathfinderMob {
             convertTo(EntityType.VILLAGER, false);
         } else if (strike()) {
             Drogi.say(p, "§e" + getName().getString() + ": Strajk! §fCzekam na " + Wages.of(role()) + " zł w skrzyni obok.");
+        } else if ((role() == Role.CLERK || role() == Role.SELLER || role() == Role.DEALER || role() == Role.MECHANIC) && !missing().isEmpty() && p.isSecondaryUseActive()) {
+            Drogi.say(p, getName().getString() + ":" + missing());
         } else if (role() == Role.CLERK && level().getBlockState(post).is(Drogi.COUNTER.get())) {
             Bank.open(level(), post, p);
         } else if (level().getBlockEntity(post) instanceof ShopBlockEntity shop && Role.of(level().getBlockState(post)) == role()) {
             shop.open(p);
         } else {
-            Drogi.say(p, getName().getString() + ": " + (Role.of(level().getBlockState(post)) == role() ? "Pracuję tutaj. Wypłata: " + Wages.of(role()) + " zł za " + Math.max(1, (Wages.DAY - wage) / 1200) + " min." : "Moje miejsce pracy zniknęło."));
+            Drogi.say(p, getName().getString() + ": " + (Role.of(level().getBlockState(post)) == role() ? "Pracuję tutaj. Wypłata: " + Wages.of(role()) + " zł za " + Math.max(1, (Wages.DAY - wage) / 1200) + " min." + missing() : "Moje miejsce pracy zniknęło."));
         }
         return InteractionResult.SUCCESS;
     }
@@ -297,6 +311,7 @@ public class Staff extends PathfinderMob {
         t.putInt("zawod", entityData.get(ROLE));
         t.putInt("odsiadka", sentence);
         t.putInt("od_wyplaty", wage);
+        t.putBoolean("wzial_wyplate", !advance);
         t.put("praca", NbtUtils.writeBlockPos(post));
     }
 
@@ -306,6 +321,7 @@ public class Staff extends PathfinderMob {
         entityData.set(ROLE, t.getInt("zawod"));
         sentence = t.getInt("odsiadka");
         wage = t.getInt("od_wyplaty");
+        advance = !t.getBoolean("wzial_wyplate");
         post = NbtUtils.readBlockPos(t, "praca").orElse(BlockPos.ZERO);
     }
 }

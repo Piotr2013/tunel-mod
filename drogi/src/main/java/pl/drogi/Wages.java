@@ -24,11 +24,30 @@ final class Wages {
         };
     }
 
+    /** Podwojna skrzynia liczy sie jako jedna. */
+    private static Container box(Level level, BlockPos p, Container c) {
+        var s = level.getBlockState(p);
+        if (!(s.getBlock() instanceof net.minecraft.world.level.block.ChestBlock chest)) return c;
+        Container both = net.minecraft.world.level.block.ChestBlock.getContainer(chest, s, level, p, true);
+        return both == null ? c : both;
+    }
+
     static boolean pay(Level level, BlockPos post, int amount) {
+        return look(level, post, amount, true);
+    }
+
+    /** Czy w zasiegu lezy cala wyplata. */
+    static boolean ready(Level level, BlockPos post, int amount) {
+        return look(level, post, amount, false);
+    }
+
+    private static boolean look(Level level, BlockPos post, int amount, boolean take) {
         for (BlockPos p : BlockPos.betweenClosed(post.offset(-RANGE, -3, -RANGE), post.offset(RANGE, 3, RANGE))) {
             if (!level.getBlockState(p).hasBlockEntity()) continue;
             BlockEntity be = level.getBlockEntity(p);
-            if (be instanceof Container c && !(be instanceof PressBlockEntity) && Money.take(level, p.immutable(), c, amount)) return true;
+            if (!(be instanceof Container c) || be instanceof PressBlockEntity) continue;
+            c = box(level, p, c);
+            if (take ? Money.take(level, p.immutable(), c, amount) : Money.count(c) >= amount) return true;
         }
         return false;
     }

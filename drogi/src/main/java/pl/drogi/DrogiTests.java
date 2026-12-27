@@ -363,4 +363,24 @@ public final class DrogiTests {
         own.garage = g.getBlockPos();
         h.succeedWhen(() -> h.assertTrue(own.engine() == 1 && s.till == 22000, "mieszkaniec: " + own.status() + " " + own.blockPosition()));
     }
+
+    /** Nowy pracownik bierze pierwsza wyplate od razu, takze z drugiej polowy podwojnej skrzyni, i tylko raz. */
+    @GameTest(template = EMPTY, batch = "zaliczka", timeoutTicks = 600)
+    public static void pierwszaWyplataOdRazu(GameTestHelper h) {
+        road(h);
+        h.setBlock(new BlockPos(8, 2, 12), Drogi.VAULT.get());
+        var chest = Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, Direction.SOUTH);
+        var type = net.minecraft.world.level.block.ChestBlock.TYPE;
+        h.setBlock(new BlockPos(11, 2, 12), chest.setValue(type, net.minecraft.world.level.block.state.properties.ChestType.LEFT));
+        h.setBlock(new BlockPos(12, 2, 12), chest.setValue(type, net.minecraft.world.level.block.state.properties.ChestType.RIGHT));
+        var left = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(new BlockPos(11, 2, 12)));
+        var right = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(new BlockPos(12, 2, 12)));
+        left.setItem(0, zl(2, 1));
+        right.setItem(0, zl(2, 1));
+        Staff s = Staff.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 13)), h.absolutePos(new BlockPos(8, 2, 12)));
+        h.runAfterDelay(450, () -> {
+            h.assertTrue(Money.count(left) + Money.count(right) == 2 && !s.strike(), "w skrzyni " + (Money.count(left) + Money.count(right)));
+            h.succeed();
+        });
+    }
 }
