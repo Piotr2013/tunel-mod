@@ -76,7 +76,14 @@ public final class Fotki {
         if (t == 700) mc.getConnection().sendCommand("ai ile to 12*7");
         if (t == 720) mc.getConnection().sendCommand("ai opowiedz mi żart");
         if (t == 850) shot("5-obrazy-i-czat");
-        if (t == 860) mc.stop();
+        if (t == 860) server((l, p) -> {
+            p.teleportTo(l, 24.5, G + 1.6, -6.5, 0, 8);
+            TestHelp.loader(l, new BlockPos(23, G + 1, -2)).setNoAi(true);
+            TestHelp.technician(l, new BlockPos(25, G + 1, -2)).setNoAi(true);
+        });
+        if (t % 100 == 0) mc.level.entitiesForRendering().forEach(x -> { if (x instanceof Technician w) System.out.println("FOTKI " + t + " magazynier=" + w.loader() + " " + w.blockPosition()); });
+        if (t == 920) shot("6-pracownicy");
+        if (t == 930) mc.stop();
     }
 
     private interface Scene { void run(ServerLevel l, ServerPlayer p); }
