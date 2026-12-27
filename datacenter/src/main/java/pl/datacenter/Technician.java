@@ -187,7 +187,7 @@ public class Technician extends PathfinderMob {
         public boolean canUse() {
             if (strike() || tickCount < nextScan) return false;
             nextScan = tickCount + 40;
-            BlockPos broken = null, old = null, gen = null, box = null;
+            BlockPos broken = null, old = null, gen = null, box = null, oven = null;
             long now = level().getGameTime();
             boolean carries = !helped();
             for (BlockPos p : BlockPos.betweenClosed(work.offset(-RANGE, -6, -RANGE), work.offset(RANGE, 6, RANGE))) {
@@ -201,7 +201,7 @@ public class Technician extends PathfinderMob {
                 } else if (be instanceof GeneratorBlockEntity g) {
                     if (g.coal() < (loader() ? LOW_COAL * 4 : LOW_COAL)) gen = closer(gen, p);
                 } else if (be instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity f) {
-                    if (loader() && hungry(f)) gen = closer(gen, p);
+                    if (loader() && hungry(f)) oven = closer(oven, p);
                 } else if (be instanceof Container c && !(be instanceof TerminalBlockEntity) && coalSlot(c) >= 0) {
                     box = closer(box, p);
                 }
@@ -210,6 +210,7 @@ public class Technician extends PathfinderMob {
                 claim(broken, now);
                 return begin(Task.REPAIR, broken);
             }
+            if (oven != null) gen = oven; // piec potrzebuje malo, wiec ma pierwszenstwo
             if (!carries) gen = null;
             if (gen != null && !coal.isEmpty()) return begin(Task.REFUEL, gen);
             if (gen != null && box != null) return begin(Task.FETCH, box);
