@@ -407,4 +407,23 @@ public final class DrogiTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = EMPTY, batch = "szyldy")
+    public static void szyldZWlasnaNazwa(GameTestHelper h) {
+        BlockPos at = new BlockPos(5, 2, 5), town = new BlockPos(9, 2, 5);
+        h.setBlock(at, Drogi.BOARD.get());
+        h.setBlock(town, Drogi.CITY_BOARD.get());
+        BoardBlockEntity be = (BoardBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(at));
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.setPos(h.absolutePos(new BlockPos(5, 2, 8)).getBottomCenter());
+        h.assertTrue(new BoardPayload(h.absolutePos(at), "  Żółta Łódź Piotra ", 1, false).apply(p) && be.text.equals("Żółta Łódź Piotra") && be.style == 1 && !be.lit, "zly napis: " + be.text);
+        h.assertTrue(new BoardPayload(h.absolutePos(at), "x".repeat(90), 999, true).apply(p) && be.text.length() == BoardBlockEntity.MAX && be.style < BoardStyle.values().length, "za dlugi napis");
+        h.assertTrue(!new BoardPayload(h.absolutePos(town), "Inne miasto", 0, true).apply(p), "da sie zmienic nazwe miasta");
+        p.setPos(p.getX() + 40, p.getY(), p.getZ());
+        h.assertTrue(!new BoardPayload(h.absolutePos(at), "z daleka", 0, true).apply(p), "zmiana z daleka");
+        BoardBlockEntity copy = new BoardBlockEntity(BlockPos.ZERO, Drogi.BOARD.get().defaultBlockState());
+        copy.loadWithComponents(be.saveWithoutMetadata(h.getLevel().registryAccess()), h.getLevel().registryAccess());
+        h.assertTrue(copy.text.equals(be.text) && copy.lit, "zapis gubi napis");
+        h.succeed();
+    }
 }

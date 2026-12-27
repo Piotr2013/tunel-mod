@@ -10,7 +10,9 @@ import pl.drogi.Kind;
 @Mod(value = Drogi.ID, dist = Dist.CLIENT)
 public final class DrogiClient {
     public DrogiClient(IEventBus modBus) {
+        pl.drogi.BoardBlock.editor = be -> net.minecraft.client.Minecraft.getInstance().setScreen(new BoardScreen(be));
         modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
+            e.registerBlockEntityRenderer(Drogi.BOARD_BE.get(), BoardRenderer::new);
             e.registerEntityRenderer(Drogi.STAFF.get(), StaffRenderer::new);
             for (Kind k : Kind.values()) e.registerEntityRenderer(k.type(), c -> new VehicleRenderer(c, k));
         });

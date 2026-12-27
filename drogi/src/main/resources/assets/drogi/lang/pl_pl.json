@@ -56,5 +56,7 @@
  "entity.drogi.auto_sportowe": "Auto sportowe",
  "entity.drogi.auto_terenowe": "Auto terenowe",
  "item.drogi.rozdzka_wyplat": "Różdżka wypłat",
- "tooltip.drogi.rozdzka_wyplat": "Kliknij skrzynię z pieniędzmi, a potem pracowników"
+ "tooltip.drogi.rozdzka_wyplat": "Kliknij skrzynię z pieniędzmi, a potem pracowników",
+ "block.drogi.szyld": "Szyld na budynek",
+ "block.drogi.tablica_kablowo": "Tablica miasta Kablowo"
 }

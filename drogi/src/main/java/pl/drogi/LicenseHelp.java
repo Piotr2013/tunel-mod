@@ -58,4 +58,23 @@ public final class LicenseHelp {
             if (back == 1) i++;
         }
     }
+
+    /** Sciana ze wszystkimi stylami szyldow i dwie tablice miasta. */
+    public static void boards(ServerLevel l, BlockPos o) {
+        for (int x = 0; x < 22; x++) for (int y = 0; y < 7; y++) l.setBlock(o.offset(x, y, 0), net.minecraft.world.level.block.Blocks.WHITE_CONCRETE.defaultBlockState(), 3);
+        int i = 0;
+        for (BoardStyle s : BoardStyle.values()) {
+            BlockPos at = o.offset(i % 2 == 0 ? 5 : 14, 1 + i / 2, -1);
+            l.setBlock(at, Drogi.BOARD.get().defaultBlockState(), 3);
+            ((BoardBlockEntity) l.getBlockEntity(at)).set(s.name.isEmpty() ? "Własna nazwa: Żabi Staw" : s.name, i, i != 9);
+            i++;
+        }
+        for (int n = 0; n < 2; n++) {
+            BlockPos at = o.offset(8 + n * 5, 0, -7);
+            l.setBlock(at, Drogi.CITY_BOARD.get().defaultBlockState(), 3);
+            BoardBlockEntity be = (BoardBlockEntity) l.getBlockEntity(at);
+            be.end = n == 1;
+            be.changed();
+        }
+    }
 }
