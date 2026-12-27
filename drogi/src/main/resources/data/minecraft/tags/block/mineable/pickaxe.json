@@ -7,6 +7,7 @@
   "drogi:brama_garazowa",
   "drogi:znak_predkosci",
   "drogi:przystanek",
-  "drogi:ramie"
+  "drogi:ramie",
+  "drogi:dystrybutor"
  ]
 }

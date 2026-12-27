@@ -48,7 +48,7 @@ public final class Fotki {
         t++;
         if (t == 40) server(this::scene);
         if (t == 160) shot("1-droga");
-        if (t == 165) server((l, p) -> p.teleportTo(l, -4.5, G + 1.2, -11.5, -40, 0));
+        if (t == 165) server((l, p) -> p.teleportTo(l, 2.2, G + 2.2, -16.5, 40, 14));
         if (t == 215) shot("2-pojazdy");
         if (t == 220) server((l, p) -> p.teleportTo(l, 12.5, G + 2.5, 8.5, 0, 8));
         if (t == 270) shot("3-garaz");
@@ -104,6 +104,7 @@ public final class Fotki {
         place(l, 33, 1, -20, Drogi.SIGN.get().defaultBlockState());
         place(l, 3, 1, -9, Drogi.STOP.get().defaultBlockState());
         place(l, 4, 1, -9, Blocks.BARREL.defaultBlockState());
+        place(l, -4, 1, -12, Drogi.FUEL.get().defaultBlockState().setValue(FuelBlock.FACING, Direction.EAST));
         for (int x = 9; x <= 16; x++) for (int y = 1; y <= 4; y++) for (int z = 14; z <= 20; z++) {
             boolean door = z == 14 && x >= 11 && x <= 14 && y <= 3;
             boolean wall = z == 14 || z == 20 || x == 9 || x == 16 || y == 4;

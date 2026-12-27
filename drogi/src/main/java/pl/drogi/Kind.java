@@ -5,16 +5,19 @@ import net.minecraft.world.item.Item;
 
 /** speed w blokach na tick; razy 72 daje km/h. */
 public enum Kind {
-    CAR(27, 4, 1.0), TRUCK(54, 2, 0.65), POLICE(27, 4, 1.2);
+    CAR(27, 4, 1.0, 1000), TRUCK(54, 2, 0.65, 1500), POLICE(27, 4, 1.2, 1000);
 
     final int slots;
     final int seats;
     final double speed;
+    /** Pojemnosc baku, jednostka starcza na blok jazdy. */
+    final int tank;
 
-    Kind(int slots, int seats, double speed) {
+    Kind(int slots, int seats, double speed, int tank) {
         this.slots = slots;
         this.seats = seats;
         this.speed = speed;
+        this.tank = tank;
     }
 
     Item item() {

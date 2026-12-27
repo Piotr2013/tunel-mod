@@ -88,7 +88,9 @@ public final class DrogiTests {
         h.assertTrue(p.startRiding(car, true), "gracz nie wsiadl");
         Police.report(car, "test");
         Vehicle police = vehicle(h, Kind.POLICE, new BlockPos(3, 2, 4), -90);
-        police.hire(h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 9)));
+        var cop = h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 9));
+        PoliceBadgeItem.hire(cop);
+        h.assertTrue(PoliceBadgeItem.board(cop) == police, "policjant nie wsiadl");
         h.succeedWhen(() -> h.assertTrue(p.getInventory().countItem(Items.EMERALD) == 3 && car.wanted == 0,
                 "szmaragdow " + p.getInventory().countItem(Items.EMERALD) + ", radiowoz na " + h.relativePos(police.blockPosition())));
     }
@@ -101,6 +103,19 @@ public final class DrogiTests {
         h.assertTrue(plan.size() == 40, "blokow drogi: " + plan.size());
         h.setBlock(new BlockPos(8, 2, 8), Drogi.SIGN.get().defaultBlockState().setValue(LimitSignBlock.LIMIT, 3));
         h.assertTrue(LimitSignBlock.limitAt(h.getLevel(), from) == 90, "znak nie dziala");
+        Vehicle fast = vehicle(h, Kind.CAR, new BlockPos(12, 2, 12), 0), cop = vehicle(h, Kind.POLICE, new BlockPos(18, 2, 12), 0);
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.startRiding(fast, true);
+        fast.measured = 1.0; // 72 km/h
+        h.assertTrue(Police.findSuspect(cop) == null, "lapie mimo ograniczenia do 90");
+        h.setBlock(new BlockPos(8, 2, 8), Drogi.SIGN.get().defaultBlockState().setValue(LimitSignBlock.LIMIT, 0));
+        fast.tickCount += 100;
+        h.assertTrue(Police.findSuspect(cop) == fast && fast.crime.contains("30"), "nie lapie przy ograniczeniu do 30");
+        p.stopRiding();
+        fast.setFuel(200);
+        p.getInventory().add(new ItemStack(Items.EMERALD, 1));
+        FuelBlock.sell(fast, p);
+        h.assertTrue(fast.fuel() == 700 && p.getInventory().countItem(Items.EMERALD) == 0, "zle tankowanie: " + fast.fuel());
         Vehicle v = vehicle(h, Kind.TRUCK, new BlockPos(5, 2, 15), 0);
         v.setColor(0x123456);
         v.trunk.setItem(53, new ItemStack(Items.DIAMOND, 7));
@@ -110,5 +125,45 @@ public final class DrogiTests {
         copy.load(t);
         h.assertTrue(copy.color() == 0x123456 && copy.trunk.getItem(53).getCount() == 7 && copy.route.equals(v.route), "zapis gubi dane");
         h.succeed();
+    }
+
+    /** Kierowca placi za bramke, tankuje i czeka, az w skrzyni bedzie dosc pieniedzy. */
+    @GameTest(template = EMPTY, batch = "wyplata", timeoutTicks = 2500)
+    public static void kierowcaTankujePlaciICzekaNaWyplate(GameTestHelper h) {
+        road(h);
+        BlockPos post = new BlockPos(9, 2, 1), stop = new BlockPos(17, 2, 21), pay = new BlockPos(14, 2, 21), goods = new BlockPos(14, 2, 18);
+        h.setBlock(post, Drogi.TOLL.get().defaultBlockState().setValue(GatePostBlock.FACING, Direction.SOUTH));
+        GatePostBlock.growArm(h.getLevel(), h.absolutePos(post), h.getBlockState(post));
+        h.setBlock(new BlockPos(15, 2, 7), Drogi.FUEL.get());
+        h.setBlock(stop, Drogi.STOP.get().defaultBlockState().setValue(StopBlock.UNLOAD, true));
+        h.setBlock(pay, Blocks.CHEST);
+        h.setBlock(goods, Blocks.CHEST);
+        StopBlockEntity be = (StopBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(stop));
+        be.pay = h.absolutePos(pay);
+        be.goods = h.absolutePos(goods);
+        h.assertTrue(Payroll.stopFor(h.getLevel(), h.absolutePos(pay)) == be, "skrzynia nie zna przystanku");
+        Container money = (Container) h.getLevel().getBlockEntity(h.absolutePos(pay));
+        money.setItem(0, new ItemStack(Items.EMERALD, 5));
+        Vehicle v = vehicle(h, Kind.TRUCK, new BlockPos(4, 2, 4), -90);
+        v.trunk.setItem(0, new ItemStack(Items.COAL, 20));
+        v.setFuel(300);
+        v.route.add(h.absolutePos(stop));
+        v.route.add(h.absolutePos(new BlockPos(2, 2, 7)));
+        v.hire(h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 9)));
+        boolean[] waited = {false};
+        h.onEachTick(() -> {
+            if (!waited[0] && be.due > 0) {
+                waited[0] = true;
+                h.assertTrue(be.tolls == 1 && be.fuel == 3 && be.due == 8, "zly rachunek: " + be.tolls + " + " + be.fuel + " = " + be.due);
+                h.assertTrue(money.countItem(Items.EMERALD) == 5, "zabral za wczesnie");
+                money.setItem(5, new ItemStack(Items.EMERALD, 10));
+            }
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(waited[0] && be.due == 0 && !v.unpaid, "czekal " + waited[0] + ", rachunek " + be.due + ", " + v.status() + ", paliwo " + v.fuel());
+            h.assertTrue(money.countItem(Items.EMERALD) == 7, "w kasie " + money.countItem(Items.EMERALD));
+            h.assertTrue(((Container) h.getLevel().getBlockEntity(h.absolutePos(goods))).countItem(Items.COAL) == 20, "towar nie w tej skrzyni");
+            h.assertTrue(((TollBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(post))).bank() == 1, "bramka nie dostala pieniedzy");
+        });
     }
 }

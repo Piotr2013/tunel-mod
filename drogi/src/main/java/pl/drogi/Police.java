@@ -10,7 +10,7 @@ import net.minecraft.world.item.Items;
 /** Zasady policji: kogo lapie i ile kosztuje mandat. */
 final class Police {
     static final int FINE = 5;
-    private static final int RANGE = 40;
+    private static final int RANGE = 64;
     private static final int MARGIN = 5;
     private static final int CHASE_TICKS = 1200;
     private static final String DEBT = "drogi_mandaty";
@@ -25,10 +25,10 @@ final class Police {
     @Nullable
     static Vehicle findSuspect(Vehicle police) {
         Vehicle best = null;
-        for (Vehicle o : police.level().getEntitiesOfClass(Vehicle.class, police.getBoundingBox().inflate(RANGE, 12, RANGE), o -> o != police)) {
+        for (Vehicle o : police.level().getEntitiesOfClass(Vehicle.class, police.getBoundingBox().inflate(RANGE, 24, RANGE), o -> o != police)) {
             if (!(o.getControllingPassenger() instanceof Player p)) continue;
             if (o.wanted <= 0 && o.kmh() > 30) {
-                int limit = LimitSignBlock.limitAt(o.level(), o.blockPosition());
+                int limit = o.limit();
                 if (o.kmh() > limit + MARGIN) report(o, "jazda " + o.kmh() + " km/h przy ograniczeniu do " + limit);
             }
             if (o.wanted > 0 && (best == null || o.distanceToSqr(police) < best.distanceToSqr(police))) best = o;

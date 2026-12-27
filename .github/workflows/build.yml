@@ -37,9 +37,9 @@ jobs:
         run: sh ./gradlew runGameTestServer --stacktrace
       - name: Zrzuty ekranu z gry
         if: contains(github.event.head_commit.message, '[foto]')
-        working-directory: datacenter
+        working-directory: drogi
         env:
-          DC_FOTKI: '1'
+          DROGI_FOTKI: '1'
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 > /dev/null

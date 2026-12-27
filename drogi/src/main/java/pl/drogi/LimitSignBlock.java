@@ -23,7 +23,7 @@ public class LimitSignBlock extends Block {
     public static final IntegerProperty LIMIT = IntegerProperty.create("limit", 0, 3);
     static final int[] KMH = {30, 50, 70, 90};
     static final int DEFAULT = 50;
-    private static final int RANGE = 24;
+    private static final int RANGE = 40;
 
     public LimitSignBlock(Properties p) {
         super(p);
@@ -64,9 +64,9 @@ public class LimitSignBlock extends Block {
     static int limitAt(Level level, BlockPos at) {
         double best = Double.MAX_VALUE;
         int limit = DEFAULT;
-        for (BlockPos p : BlockPos.betweenClosed(at.offset(-RANGE, -4, -RANGE), at.offset(RANGE, 4, RANGE))) {
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-RANGE, -6, -RANGE), at.offset(RANGE, 6, RANGE))) {
             BlockState s = level.getBlockState(p);
-            if (s.getBlock() instanceof LimitSignBlock && p.distSqr(at) < best) {
+            if (s.getBlock() instanceof LimitSignBlock && p.distSqr(at) < best && level.isLoaded(p)) {
                 best = p.distSqr(at);
                 limit = KMH[s.getValue(LIMIT)];
             }

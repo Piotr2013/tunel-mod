@@ -21,12 +21,17 @@ final class DriverAI {
     private Vec3 lastPos = Vec3.ZERO;
     @Nullable private Vehicle suspect;
     private int caught;
+    @Nullable private BlockPos station;
+    @Nullable private BlockPos lastToll;
+    private int noStation;
+    String status = "Czeka na trasę";
 
     DriverAI(Vehicle v) {
         this.v = v;
     }
 
     void tick() {
+        if (lastToll != null && !lastToll.closerThan(v.blockPosition(), 14)) lastToll = null;
         if (v.kind == Kind.POLICE && chase()) return;
         if (wait > 0) {
             wait--;
@@ -51,19 +56,56 @@ final class DriverAI {
     private void deliver() {
         v.stop = Math.floorMod(v.stop, v.route.size());
         BlockPos stop = v.route.get(v.stop);
+        if (v.unpaid) {
+            status = "Czeka na wypłatę";
+            brake();
+            if (v.tickCount % 20 == 0 && Payroll.settle(v, stop)) nextStop();
+            return;
+        }
+        if (station == null && v.fuel() < v.kind.tank * 0.35 && v.tickCount >= noStation) {
+            station = FuelBlock.nearest(v.level(), v.blockPosition());
+            noStation = v.tickCount + 600;
+            if (station != null) path = null;
+            else if (v.fuel() < v.kind.tank * 0.15) {
+                Payroll.near(v.level(), v.blockPosition(), "§eKierowcy kończy się paliwo, a w pobliżu nie ma dystrybutora!");
+                noStation = v.tickCount + 1200;
+            }
+        }
         if (path == null) {
-            setPath(RoadPath.find(v.level(), v.blockPosition(), stop));
+            setPath(RoadPath.find(v.level(), v.blockPosition(), station != null ? station : stop));
             if (path == null) {
+                status = station != null ? "Nie ma drogi do dystrybutora" : "Nie ma drogi do przystanku " + stop.toShortString();
+                station = null;
                 wait = 100; // brak drogi albo mapa nie jest wczytana
                 return;
             }
         }
-        if (follow(v.kind.speed * 0.6)) {
-            StopBlock.transfer(v.level(), stop, v.trunk);
-            path = null;
-            v.stop = (v.stop + 1) % v.route.size();
-            wait = 40;
+        status = station != null ? "Jedzie zatankować" : "Jedzie na przystanek " + (v.stop + 1);
+        if (!follow(v.fuel() == 0 ? 0.08 : v.kind.speed * 0.6)) return;
+        path = null;
+        wait = 40;
+        if (station != null) {
+            FuelBlock.fillOnBill(v);
+            station = null;
+            return;
         }
+        StopBlock.transfer(v.level(), stop, v.trunk);
+        BlockState s = v.level().getBlockState(stop);
+        if (s.getBlock() instanceof StopBlock && s.getValue(StopBlock.UNLOAD)) v.unpaid = true;
+        else nextStop();
+    }
+
+    private void nextStop() {
+        v.unpaid = false;
+        v.stop = (v.stop + 1) % v.route.size();
+    }
+
+    /** Za kazdy przejazd przez bramke placi sie raz. */
+    private void toll(BlockPos post) {
+        if (post.equals(lastToll) || v.kind == Kind.POLICE || !(v.level().getBlockEntity(post) instanceof TollBlockEntity be)) return;
+        lastToll = post;
+        v.tolls += be.price();
+        be.add(be.price());
     }
 
     private void patrol() {
@@ -74,6 +116,7 @@ final class DriverAI {
                 BlockPos road = v.level().isLoaded(p) ? RoadPath.nearest(v.level(), p, 4) : null;
                 if (road != null && road.distSqr(c) > 100) setPath(RoadPath.find(v.level(), c, road));
             }
+            status = path == null ? "Nie widzi drogi do patrolowania" : "Patroluje";
             if (path == null) {
                 wait = 60;
                 return;
@@ -97,6 +140,7 @@ final class DriverAI {
             return false;
         }
         v.setSiren(true);
+        status = "Ściga: " + suspect.crime;
         Police.siren(v);
         double dist = Math.sqrt(suspect.distanceToSqr(v));
         if (dist < 7 && suspect.measured < 0.06) {
@@ -173,9 +217,11 @@ final class DriverAI {
             for (int w = -1; w <= 1; w++) {
                 BlockPos p = BlockPos.containing(v.getX() + f.x * i - f.z * w, v.getY() + 0.5, v.getZ() + f.z * i + f.x * w);
                 BlockState s = level.getBlockState(p);
-                if (s.getBlock() instanceof GateArmBlock && !s.getValue(GateArmBlock.OPEN)) {
+                if (s.getBlock() instanceof GateArmBlock) {
                     BlockPos post = GateArmBlock.post(level, p);
-                    if (post != null) GatePostBlock.openFor(level, post, 40); // kierowcy maja abonament
+                    if (post != null && i <= 4) toll(post);
+                    if (s.getValue(GateArmBlock.OPEN)) continue;
+                    if (post != null) GatePostBlock.openFor(level, post, 40);
                     stop |= i <= 4;
                 } else if (s.getBlock() instanceof GarageDoorBlock && !s.getValue(GarageDoorBlock.OPEN)) {
                     GarageDoorBlock.openFor(level, p, 40);

@@ -38,6 +38,7 @@ import net.minecraft.world.phys.Vec3;
 public class Vehicle extends VehicleEntity {
     private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(Vehicle.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> SIREN = SynchedEntityData.defineId(Vehicle.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> FUEL = SynchedEntityData.defineId(Vehicle.class, EntityDataSerializers.INT);
     public static final int KMH = 72;
 
     public final Kind kind;
@@ -48,6 +49,13 @@ public class Vehicle extends VehicleEntity {
     /** Srednia predkosc zmierzona na serwerze. */
     double measured;
     int wanted;
+    /** Rachunki kierowcy, ktore pokryje skrzynia wyplat. */
+    int tolls;
+    int fuelCost;
+    boolean unpaid;
+    private double used;
+    private int limit = LimitSignBlock.DEFAULT;
+    private int limitTick = -100;
     String crime = "";
     public float wheels;
     private Vec3 lastPos;
@@ -61,6 +69,7 @@ public class Vehicle extends VehicleEntity {
         this.kind = kind;
         this.trunk = new SimpleContainer(kind.slots);
         this.blocksBuilding = true;
+        setFuel(kind.tank);
     }
 
     @Override
@@ -68,6 +77,7 @@ public class Vehicle extends VehicleEntity {
         super.defineSynchedData(b);
         b.define(COLOR, 0xC83232);
         b.define(SIREN, false);
+        b.define(FUEL, 1500);
     }
 
     public int color() {
@@ -76,6 +86,27 @@ public class Vehicle extends VehicleEntity {
 
     public void setColor(int rgb) {
         entityData.set(COLOR, rgb & 0xFFFFFF);
+    }
+
+    public int fuel() {
+        return entityData.get(FUEL);
+    }
+
+    void setFuel(int n) {
+        entityData.set(FUEL, Mth.clamp(n, 0, kind.tank));
+    }
+
+    String status() {
+        return ai.status;
+    }
+
+    /** Ograniczenie w tym miejscu, sprawdzane co 2 sekundy. */
+    int limit() {
+        if (tickCount - limitTick >= 40) {
+            limitTick = tickCount;
+            limit = LimitSignBlock.limitAt(level(), blockPosition());
+        }
+        return limit;
     }
 
     public boolean siren() {
@@ -162,7 +193,7 @@ public class Vehicle extends VehicleEntity {
     }
 
     private void steer(Player p) {
-        double max = kind.speed * (onRoad() ? 1 : 0.35);
+        double max = fuel() == 0 ? 0.08 : kind.speed * (onRoad() ? 1 : 0.35); // na pustym baku ledwo sie toczy
         if (p.zza > 0) speed = speed < 0 ? speed + 0.06 : speed < max ? Math.min(max, speed + 0.022) : speed;
         else if (p.zza < 0) speed = speed > 0 ? speed - 0.06 : Math.max(-0.22, speed - 0.015);
         else speed *= 0.97;
@@ -177,7 +208,7 @@ public class Vehicle extends VehicleEntity {
 
     private void hud() {
         if (tickCount % 4 == 0 && isControlledByLocalInstance() && getControllingPassenger() instanceof Player p) {
-            p.displayClientMessage(Component.literal(Math.round(Math.abs(speed) * KMH) + " km/h"), true);
+            p.displayClientMessage(Component.literal(Math.round(Math.abs(speed) * KMH) + " km/h  |  paliwo " + fuel() * 100 / kind.tank + "%" + (fuel() == 0 ? " §c- zatankuj!" : "")), true);
         }
     }
 
@@ -186,6 +217,11 @@ public class Vehicle extends VehicleEntity {
         double d = lastPos == null ? 0 : now.subtract(lastPos).horizontalDistance();
         lastPos = now;
         measured += (Math.min(d, 3) - measured) * 0.15;
+        if (kind != Kind.POLICE || mobDriver() == null) used += Math.min(d, 3); // policja tankuje na koszt panstwa
+        if (used >= 1) {
+            setFuel(fuel() - (int) used);
+            used -= (int) used;
+        }
         if (wanted > 0 && --wanted == 0) Police.escaped(this);
         if (getControllingPassenger() instanceof Player p) gates(p);
         if (mobDriver() == null) setSiren(false);
@@ -286,6 +322,7 @@ public class Vehicle extends VehicleEntity {
         ItemStack held = p.getItemInHand(hand);
         if (level().isClientSide) return InteractionResult.SUCCESS;
         if (held.getItem() instanceof LicenseItem) return LicenseItem.use(held, this, p);
+        if (held.getItem() instanceof PoliceBadgeItem) return PoliceBadgeItem.use(this, p);
         if (held.getItem() instanceof ScheduleItem) return ScheduleItem.use(held, this, p);
         if (p.isSecondaryUseActive()) {
             p.openMenu(new SimpleMenuProvider((id, inv, pl) -> kind.slots == 54 ? ChestMenu.sixRows(id, inv, trunk)
@@ -314,6 +351,10 @@ public class Vehicle extends VehicleEntity {
         t.put("bagaznik", saveTrunk());
         t.put("trasa", new LongArrayTag(route.stream().mapToLong(BlockPos::asLong).toArray()));
         t.putInt("przystanek", stop);
+        t.putInt("paliwo", fuel());
+        t.putInt("rachunek_przejazdy", tolls);
+        t.putInt("rachunek_paliwo", fuelCost);
+        t.putBoolean("czeka_na_wyplate", unpaid);
     }
 
     @Override
@@ -325,6 +366,10 @@ public class Vehicle extends VehicleEntity {
         route.clear();
         if (t.contains("trasa", Tag.TAG_LONG_ARRAY)) for (long l : t.getLongArray("trasa")) route.add(BlockPos.of(l));
         stop = t.getInt("przystanek");
+        setFuel(t.contains("paliwo") ? t.getInt("paliwo") : kind.tank);
+        tolls = t.getInt("rachunek_przejazdy");
+        fuelCost = t.getInt("rachunek_paliwo");
+        unpaid = t.getBoolean("czeka_na_wyplate");
     }
 
     private CompoundTag saveTrunk() {

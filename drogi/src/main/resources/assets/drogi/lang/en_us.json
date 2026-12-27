@@ -20,5 +20,10 @@
  "tooltip.drogi.pojazd": "Click to ride. Sneak-click for the trunk",
  "tooltip.drogi.prawo_jazdy": "Click a villager, then a vehicle",
  "tooltip.drogi.rozklad": "Click stops in order, then a vehicle",
- "tooltip.drogi.walec": "Lays 8 blocks of road ahead (uses asphalt)"
+ "tooltip.drogi.walec": "Lays 8 blocks of road ahead (uses asphalt)",
+ "block.drogi.dystrybutor": "Fuel Pump",
+ "item.drogi.rozdzka": "Logistics Wand",
+ "item.drogi.odznaka": "Police Badge",
+ "tooltip.drogi.rozdzka": "Click an unloading stop, the payroll chest, then the goods chest",
+ "tooltip.drogi.odznaka": "Click a villager to hire them as police"
 }

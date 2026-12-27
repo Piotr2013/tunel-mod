@@ -11,6 +11,7 @@ public final class LicenseHelp {
         var m = EntityType.VILLAGER.create(l);
         m.moveTo(v.getX(), v.getY(), v.getZ(), 0, 0);
         l.addFreshEntity(m);
+        if (v.kind == Kind.POLICE) PoliceBadgeItem.hire(m);
         v.hire(m);
     }
 

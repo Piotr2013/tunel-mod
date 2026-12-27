@@ -20,5 +20,10 @@
  "tooltip.drogi.pojazd": "Kliknij: wsiądź. Kucnij i kliknij: bagażnik",
  "tooltip.drogi.prawo_jazdy": "Kliknij villagera, a potem pojazd",
  "tooltip.drogi.rozklad": "Kliknij przystanki po kolei, a potem pojazd",
- "tooltip.drogi.walec": "Kładzie 8 bloków drogi przed Tobą (zużywa asfalt)"
+ "tooltip.drogi.walec": "Kładzie 8 bloków drogi przed Tobą (zużywa asfalt)",
+ "block.drogi.dystrybutor": "Dystrybutor paliwa",
+ "item.drogi.rozdzka": "Różdżka logistyki",
+ "item.drogi.odznaka": "Odznaka policyjna",
+ "tooltip.drogi.rozdzka": "Kliknij przystanek rozładunku, skrzynię wypłat, a potem skrzynię na towar",
+ "tooltip.drogi.odznaka": "Kliknij villagera, żeby zatrudnić go w policji"
 }

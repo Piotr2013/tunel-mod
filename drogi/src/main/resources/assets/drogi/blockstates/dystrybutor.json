@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "drogi:block/dystrybutor",
+   "y": 0
+  },
+  "facing=east": {
+   "model": "drogi:block/dystrybutor",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "drogi:block/dystrybutor",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "drogi:block/dystrybutor",
+   "y": 270
+  }
+ }
+}

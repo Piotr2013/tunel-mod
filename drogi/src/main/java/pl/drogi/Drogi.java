@@ -46,6 +46,10 @@ public final class Drogi {
     public static final DeferredBlock<LimitSignBlock> SIGN = BLOCKS.register("znak_predkosci", () -> new LimitSignBlock(metal()));
     public static final DeferredBlock<StopBlock> STOP = BLOCKS.register("przystanek", () -> new StopBlock(metal()));
 
+    public static final DeferredBlock<FuelBlock> FUEL = BLOCKS.register("dystrybutor", () -> new FuelBlock(metal()));
+
+    public static final DeferredItem<LogisticsWandItem> WAND = ITEMS.register("rozdzka", () -> new LogisticsWandItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<PoliceBadgeItem> BADGE = ITEMS.register("odznaka", () -> new PoliceBadgeItem(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<RollerItem> ROLLER = ITEMS.register("walec", () -> new RollerItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<LicenseItem> LICENSE = ITEMS.register("prawo_jazdy", () -> new LicenseItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<ScheduleItem> SCHEDULE = ITEMS.register("rozklad", () -> new ScheduleItem(new Item.Properties().stacksTo(1)));
@@ -59,8 +63,11 @@ public final class Drogi {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TollBlockEntity>> TOLL_BE = BLOCK_ENTITIES.register("bramka",
             () -> BlockEntityType.Builder.of(TollBlockEntity::new, TOLL.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StopBlockEntity>> STOP_BE = BLOCK_ENTITIES.register("przystanek",
+            () -> BlockEntityType.Builder.of(StopBlockEntity::new, STOP.get()).build(null));
+
     static {
-        for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, STOP}) ITEMS.registerSimpleBlockItem(b);
+        for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, STOP, FUEL}) ITEMS.registerSimpleBlockItem(b);
         TABS.register("drogi", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.drogi"))
                 .icon(() -> new ItemStack(CAR_ITEM.get()))
                 .displayItems((params, out) -> {
@@ -77,6 +84,8 @@ public final class Drogi {
         BLOCK_ENTITIES.register(modBus);
         TABS.register(modBus);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> LicenseItem.pick(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> PoliceBadgeItem.click(e));
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> Payroll.opened(e));
     }
 
     private static BlockBehaviour.Properties stone() {

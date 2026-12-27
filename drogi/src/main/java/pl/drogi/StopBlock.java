@@ -20,7 +20,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Przystanek przy drodze. Skrzynia ma stac tuz obok niego (tez pod nim). */
-public class StopBlock extends Block {
+public class StopBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
     public static final BooleanProperty UNLOAD = BooleanProperty.create("rozladunek");
 
     public StopBlock(Properties p) {
@@ -31,6 +31,11 @@ public class StopBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         b.add(UNLOAD);
+    }
+
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos p, BlockState s) {
+        return new StopBlockEntity(p, s);
     }
 
     @Override
@@ -52,8 +57,12 @@ public class StopBlock extends Block {
     static void transfer(Level level, BlockPos stop, SimpleContainer trunk) {
         BlockState s = level.getBlockState(stop);
         if (!(s.getBlock() instanceof StopBlock)) return;
-        for (Direction d : Direction.values()) {
-            Container chest = HopperBlockEntity.getContainerAt(level, stop.relative(d));
+        StopBlockEntity be = level.getBlockEntity(stop) instanceof StopBlockEntity b ? b : null;
+        java.util.List<BlockPos> chests = new java.util.ArrayList<>();
+        if (be != null && be.goods != null) chests.add(be.goods);
+        else for (Direction d : Direction.values()) if (be == null || !stop.relative(d).equals(be.pay)) chests.add(stop.relative(d));
+        for (BlockPos at : chests) {
+            Container chest = HopperBlockEntity.getContainerAt(level, at);
             if (chest == null) continue;
             Container from = s.getValue(UNLOAD) ? trunk : chest, to = s.getValue(UNLOAD) ? chest : trunk;
             for (int i = 0; i < from.getContainerSize(); i++) {
