@@ -478,7 +478,7 @@ public enum Building {
         for (int x : new int[] {-6, -5, -3, -2, 2, 3, 5, 6}) for (int y = 2; y <= 4; y++) d.set(x, y, 0, Blocks.LIGHT_BLUE_STAINED_GLASS);
         for (int z : new int[] {3, 4, 6, 7, 10, 11}) for (int y = 2; y <= 4; y++) for (int x : new int[] {-8, 8}) d.set(x, y, z, Blocks.LIGHT_BLUE_STAINED_GLASS);
         // publicznosc i barierka
-        d.fill(0, 1, 1, 0, 1, 9, Blocks.RED_CARPET);
+        d.fill(0, 1, 1, 0, 1, 8, Blocks.RED_CARPET);
         for (int z = 2; z <= 6; z += 2) for (int x = 2; x <= 6; x++) for (int side : new int[] {-1, 1}) d.stair(side * x, 1, z, Blocks.DARK_OAK_STAIRS, Direction.NORTH);
         for (int x = 2; x <= 7; x++) for (int side : new int[] {-1, 1}) d.set(side * x, 1, 8, Blocks.DARK_OAK_FENCE);
         // stoly policjanta i obroncy
