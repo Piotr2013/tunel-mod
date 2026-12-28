@@ -57,6 +57,29 @@ final class Uniforms {
         });
     }
 
+    private static final Map<Villager, net.minecraft.world.item.ItemStack> SIGNS = new IdentityHashMap<>();
+
+    /** Transparent widac nad glowa, a nie w zalozonych rekach. */
+    static void initSigns() {
+        NeoForge.EVENT_BUS.addListener((RenderLivingEvent.Pre<?, ?> e) -> {
+            if (!(e.getEntity() instanceof Villager v) || !v.getMainHandItem().is(Drogi.BANNER.get())) return;
+            SIGNS.put(v, v.getMainHandItem());
+            v.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        });
+        NeoForge.EVENT_BUS.addListener((RenderLivingEvent.Post<?, ?> e) -> {
+            if (!(e.getEntity() instanceof Villager v) || !(SIGNS.remove(v) instanceof net.minecraft.world.item.ItemStack s)) return;
+            v.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, s);
+            var pose = e.getPoseStack();
+            pose.pushPose();
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180 - v.yBodyRot));
+            pose.translate(0, 2.35 + net.minecraft.util.Mth.sin((v.tickCount + e.getPartialTick()) * 0.25F + v.getId()) * 0.06, -0.28);
+            pose.scale(1.35F, 1.35F, 1.35F);
+            net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(s, net.minecraft.world.item.ItemDisplayContext.FIXED, e.getPackedLight(),
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, pose, e.getMultiBufferSource(), v.level(), v.getId());
+            pose.popPose();
+        });
+    }
+
     @SuppressWarnings({"unchecked", "rawtypes"})
     static void addLayers(EntityRenderersEvent.AddLayers e) {
         add(e, EntityType.VILLAGER);

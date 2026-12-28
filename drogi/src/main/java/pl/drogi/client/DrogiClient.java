@@ -12,6 +12,7 @@ public final class DrogiClient {
     public DrogiClient(IEventBus modBus) {
         new BuildingPreview();
         Uniforms.init();
+        Uniforms.initSigns();
         modBus.addListener(Uniforms::addLayers);
         CameraView.init();
         pl.drogi.LetterItem.screen = (s, h) -> net.minecraft.client.Minecraft.getInstance().setScreen(new LetterScreen(s, h));

@@ -258,9 +258,9 @@ public final class Fotki {
         if (t == 290) shot("n3-menu");
         if (t == 295) { mc.setScreen(null); server((l, p) -> { LicenseHelp.protest(l, a); p.teleportTo(l, -292, G + 3.4, -20, 38, 10); }); }
         if (t == 560) shot("n4-protest");
-        if (t == 565) server((l, p) -> p.teleportTo(l, -299, G + 1.2, -2.5, 180, 0));
+        if (t == 565) server((l, p) -> p.teleportTo(l, -299, G + 2.2, 0.8, 180, 4));
         if (t == 600) shot("n5-protest-przod");
-        if (t == 605) server((l, p) -> { LicenseHelp.race(l, new BlockPos(-340, G, 0)); p.teleportTo(l, -334.5, G + 2.2, -5, 40, 14); });
+        if (t == 605) server((l, p) -> { LicenseHelp.race(l, new BlockPos(-340, G, 0)); p.teleportTo(l, -334.8, G + 3, 1, 145, 16); });
         if (t == 660) shot("n6-wyscig");
         if (t == 670) mc.stop();
     }
