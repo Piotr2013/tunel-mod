@@ -87,7 +87,7 @@ final class MountainJob extends TunnelJob {
         for (int x = 0; x < w; x++) for (int z = 0; z < l; z++) {
             int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0 + x, z0 + z) - 1;
             BlockState b = level.getBlockState(p.set(x0 + x, h, z0 + z));
-            while (h > level.getMinBuildHeight() && (b.canBeReplaced() || b.is(BlockTags.LOGS) || b.is(BlockTags.LEAVES))) b = level.getBlockState(p.set(x0 + x, --h, z0 + z)); // drzewa i woda nie licza sie jako ziemia
+            while (h > level.getMinBuildHeight() && (b.canBeReplaced() || b.is(Blocks.BARRIER) || b.is(BlockTags.LOGS) || b.is(BlockTags.LEAVES))) b = level.getBlockState(p.set(x0 + x, --h, z0 + z)); // drzewa i woda nie licza sie jako ziemia
             int n = i(x, z);
             ground[n] = h;
             near[n] = band[n] = NONE;
