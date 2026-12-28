@@ -96,7 +96,7 @@ public final class TunelTests {
                 int x = n[0] + d.getStepX(), z = n[2] + d.getStepZ(), y = n[1] + dy;
                 double feet = y / 2.0;
                 var box = new net.minecraft.world.phys.AABB(x + 0.2, feet + 0.01, z + 0.2, x + 0.8, feet + 1.8, z + 0.8);
-                if (!l.noCollision(box)) break; // sciana
+                if (!l.noCollision(box)) continue; // sciana
                 if (l.noCollision(box.move(0, -0.1, 0).setMaxY(feet))) continue; // nie ma na czym stanac
                 if (seen.add(BlockPos.asLong(x, y, z))) open.add(new int[] {x, y, z});
                 break;
