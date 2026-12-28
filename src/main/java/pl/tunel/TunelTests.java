@@ -60,7 +60,14 @@ public final class TunelTests {
         for (int y = 2; y < 6; y++) h.setBlock(new BlockPos(12, y, 12), Blocks.OAK_PLANKS);
         for (Mountains.Kind k : Mountains.Kind.values()) {
             h.assertTrue(job(h.getLevel(), h.absolutePos(new BlockPos(0, 1, 0)), h.absolutePos(new BlockPos(23, 1, 23)), k, Mountains.Tunnel.BRAK).refuse() != null, "zakopalaby dom");
-            h.assertTrue(job(h.getLevel(), h.absolutePos(new BlockPos(0, 1, 0)), h.absolutePos(new BlockPos(11, 1, 23)), k, Mountains.Tunnel.BRAK).refuse() == null, "odmowa na pustym terenie");
+            MountainJob free = job(h.getLevel(), h.absolutePos(new BlockPos(0, 1, 0)), h.absolutePos(new BlockPos(11, 1, 23)), k, Mountains.Tunnel.BRAK);
+            h.assertTrue(free.refuse() == null, "odmowa na pustym terenie");
+            while (!free.tick()) { }
+            int peak = 0;
+            for (int y = 2; y < 16; y++) if (h.getBlockState(new BlockPos(6, y, 12)).isSolid()) peak = y;
+            h.assertTrue(peak >= 8, k + ": gora ma tylko " + peak);
+            UndoJob undo = new UndoJob(free.history, new UUID(0, 1));
+            while (!undo.tick()) { }
         }
         h.succeed();
     }
@@ -68,7 +75,7 @@ public final class TunelTests {
     /** Wszystkie rodzaje dla zdjec. */
     public static void show(ServerLevel l, int g) {
         int i = 0;
-        for (Mountains.Kind k : Mountains.Kind.values()) {
+        for (Mountains.Kind k : new Mountains.Kind[] {Mountains.Kind.TRAWA, Mountains.Kind.PUSTYNIA, Mountains.Kind.SNIEG, Mountains.Kind.SKALA}) {
             Mountains.Selection s = new Mountains.Selection();
             s.a = new BlockPos(i * 90 - 40, g, 30);
             s.b = new BlockPos(i * 90 + 40, g, 110);
