@@ -21,7 +21,7 @@ final class UndoJob extends TunnelJob {
 
     @Override
     boolean tick() {
-        int budget = TunelConfig.BLOCKS_PER_TICK.get();
+        int budget = history.fast ? TunelConfig.MOUNTAIN_PER_TICK.get() * 2 : TunelConfig.BLOCKS_PER_TICK.get();
         while (budget-- > 0 && it.hasNext()) {
             Map.Entry<BlockPos, BlockState> e = it.next();
             BlockPos p = e.getKey();
@@ -35,7 +35,7 @@ final class UndoJob extends TunnelJob {
                     Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
         }
         if (it.hasNext()) return false;
-        say("Gora wrocila na miejsce.");
+        say(history.fast ? "Góry już nie ma, teren wrócił." : "Gora wrocila na miejsce.");
         return true;
     }
 }

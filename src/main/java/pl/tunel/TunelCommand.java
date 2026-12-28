@@ -63,7 +63,7 @@ final class TunelCommand {
         return ok(c, "Zaczynam kopac " + plan.length() + " blokow. Przerwiesz przez /tunel stop");
     }
 
-    private static int stop(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+    static int stop(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         TunnelJob job = TunnelManager.JOBS.get(c.getSource().getPlayerOrException().getUUID());
         if (job == null) return fail(c, "Nic teraz nie kopie.");
         if (job instanceof UndoJob) return fail(c, "Cofania nie da sie przerwac, poczekaj chwile.");
@@ -72,20 +72,24 @@ final class TunelCommand {
         return ok(c, "Zatrzymane.");
     }
 
-    private static int undo(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+    static int undo(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         if (busy(c, p)) return 0;
         TunnelHistory h = TunnelManager.HISTORY.get(p.getUUID());
         if (h == null) return fail(c, "Nie mam czego cofnac (po restarcie serwera cofanie znika).");
         for (ServerPlayer other : h.level.players()) {
             BlockPos at = other.blockPosition();
+            if (h.fast) { // kto stoi na gorze, spadnie lagodnie
+                if (other.distanceToSqr(p) < 256 * 256) other.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 1200));
+                continue;
+            }
             if (h.original.containsKey(at) || h.original.containsKey(at.above())) {
                 return fail(c, "Ktos stoi w tunelu: " + other.getGameProfile().getName() + ". Niech najpierw wyjdzie.");
             }
         }
         TunnelManager.HISTORY.remove(p.getUUID());
         TunnelManager.JOBS.put(p.getUUID(), new UndoJob(h, p.getUUID()));
-        return ok(c, "Cofam ostatni tunel...");
+        return ok(c, h.fast ? "Cofam gore..." : "Cofam ostatni tunel...");
     }
 
     private static boolean busy(CommandContext<CommandSourceStack> c, ServerPlayer p) {

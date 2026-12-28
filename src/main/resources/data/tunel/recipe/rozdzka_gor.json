@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " SE",
+  " TS",
+  "T  "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stone"
+  },
+  "E": {
+   "item": "minecraft:emerald"
+  },
+  "T": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "tunel:rozdzka_gor",
+  "count": 1
+ }
+}

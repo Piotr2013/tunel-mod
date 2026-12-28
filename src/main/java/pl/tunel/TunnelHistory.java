@@ -14,6 +14,9 @@ final class TunnelHistory {
     final Map<BlockPos, BlockState> original = new LinkedHashMap<>();
     final Set<BlockPos> barrels = new HashSet<>();
 
+    /** Gora: cofa sie szybko. */
+    boolean fast;
+
     TunnelHistory(ServerLevel level) {
         this.level = level;
     }
