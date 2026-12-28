@@ -3,6 +3,7 @@ package pl.drogi;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Pomoc dla Fotki. Nie trafia do gotowego .jar. */
