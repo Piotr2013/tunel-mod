@@ -25,7 +25,7 @@ final class Police {
     static Vehicle findSuspect(Vehicle police) {
         Vehicle best = null;
         for (Vehicle o : police.level().getEntitiesOfClass(Vehicle.class, police.getBoundingBox().inflate(RANGE, 24, RANGE), o -> o != police)) {
-            if (o.heist != 0 && o.wanted > 0) return o; // zlodzieje maja pierwszenstwo
+            if ((o.heist != 0 || o.racing()) && o.wanted > 0) return o; // zlodzieje maja pierwszenstwo
             if (!(o.getControllingPassenger() instanceof Player p)) continue;
             if (o.wanted <= 0 && o.kmh() > 30) {
                 int limit = o.limit();
@@ -57,6 +57,10 @@ final class Police {
         v.wanted = 0;
         if (v.heist != 0) {
             Robbery.arrest(v);
+            return;
+        }
+        if (v.racing()) {
+            Race.arrest(v);
             return;
         }
         if (!(v.getControllingPassenger() instanceof Player p)) return;

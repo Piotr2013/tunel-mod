@@ -309,4 +309,34 @@ public final class LicenseHelp {
         l.setBlock(at.offset(12, 0, 0), Drogi.ALARM_LIGHT.get().defaultBlockState(), 3);
         l.setBlock(at.offset(12, -1, 0), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
     }
+
+    public static void hall(ServerLevel l, BlockPos g) {
+        staff(l, g.offset(0, 1, 8), g.offset(0, 1, 9));
+        for (int i = 0; i < 8; i++) {
+            var v = EntityType.VILLAGER.create(l);
+            v.moveTo(g.getX() - 8 + i * 2, g.getY() + 1, g.getZ() - 8.5, 0, 0);
+            l.addFreshEntity(v);
+        }
+    }
+
+    private static TownHallBlockEntity office(ServerLevel l, BlockPos g) {
+        return (TownHallBlockEntity) l.getBlockEntity(g.offset(0, 1, 8));
+    }
+
+    public static void openHall(ServerLevel l, BlockPos g, net.minecraft.world.entity.player.Player p) {
+        office(l, g).budget = 86;
+        office(l, g).open(p);
+    }
+
+    public static void protest(ServerLevel l, BlockPos g) {
+        office(l, g).tax = 3;
+        office(l, g).startProtest();
+    }
+
+    public static void race(ServerLevel l, BlockPos g) {
+        java.util.List<BlockPos> track = new java.util.ArrayList<>();
+        for (int x = -4; x <= 4; x++) for (int z = -20; z <= 40; z++) l.setBlock(g.offset(x, 0, z), Drogi.ASPHALT.get().defaultBlockState(), 2);
+        for (int z = 0; z < 40; z++) track.add(g.offset(0, 1, z));
+        Race.begin(l, track, 3, 4000);
+    }
 }

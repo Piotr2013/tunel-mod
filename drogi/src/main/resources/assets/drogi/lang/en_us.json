@@ -153,5 +153,13 @@
  "block.drogi.znak_parking": "Parking Sign",
  "tooltip.drogi.znak_parking": "Information for drivers",
  "block.drogi.sygnalizator_strazy": "Fire Station Traffic Light",
- "tooltip.drogi.sygnalizator_strazy": "Green, but red when a vehicle with a siren is near. Redstone turns it red too"
+ "tooltip.drogi.sygnalizator_strazy": "Green, but red when a vehicle with a siren is near. Redstone turns it red too",
+ "itemGroup.drogi.urzad": "Roads: Town Hall",
+ "itemGroup.drogi.wyscigi": "Roads: Racing",
+ "block.drogi.urzad": "Town Hall Counter",
+ "item.drogi.plan_urzedu": "Plan: Town Hall",
+ "item.drogi.dowod_osobisty": "ID Card",
+ "item.drogi.transparent": "Protest Sign",
+ "item.drogi.flaga_wyscigu": "Race Flag",
+ "tooltip.drogi.flaga_wyscigu": "Sit in a car on a road and use it in the air. Stake: 10 zl"
 }

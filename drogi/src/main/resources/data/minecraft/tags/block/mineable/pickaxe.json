@@ -47,6 +47,7 @@
   "drogi:znak_roboty",
   "drogi:znak_slepa_ulica",
   "drogi:znak_parking",
-  "drogi:sygnalizator_strazy"
+  "drogi:sygnalizator_strazy",
+  "drogi:urzad"
  ]
 }

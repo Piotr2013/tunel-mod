@@ -38,7 +38,7 @@ public class Staff extends PathfinderMob {
     public enum Role {
         CLERK("Kasjer"), PRINTER("Drukarz"), GUARD("Ochroniarz"), THIEF("Złodziej"), JAILED("Aresztowany"),
         SELLER("Sprzedawca"), DEALER("Sprzedawca aut"), MECHANIC("Mechanik"),
-        DOCTOR("Lekarz"), INJURED("Poszkodowany"), PATIENT("Pacjent"), POSTAL("Pocztowiec"), TEACHER("Nauczyciel"), COOK("Kucharz");
+        DOCTOR("Lekarz"), INJURED("Poszkodowany"), PATIENT("Pacjent"), POSTAL("Pocztowiec"), TEACHER("Nauczyciel"), COOK("Kucharz"), OFFICIAL("Urzędnik"), RACER("Rajdowiec");
 
         final String label;
 
@@ -55,6 +55,7 @@ public class Staff extends PathfinderMob {
             if (s.is(Drogi.SHOP.get())) return SELLER;
             if (s.is(Drogi.POST.get())) return POSTAL;
             if (s.is(Drogi.SCHOOL.get())) return TEACHER;
+            if (s.is(Drogi.TOWN_HALL.get())) return OFFICIAL;
             if (s.is(Drogi.RESTAURANT.get())) return COOK;
             if (s.is(Drogi.DEALER.get())) return DEALER;
             if (s.is(Drogi.GARAGE.get())) return MECHANIC;
@@ -136,7 +137,7 @@ public class Staff extends PathfinderMob {
     void become(Role role, BlockPos post) {
         entityData.set(ROLE, role.ordinal());
         this.post = post.immutable();
-        setCustomName(Component.literal(role.label + (role == Role.THIEF || role == Role.JAILED || role == Role.INJURED || role == Role.PATIENT ? "" : " " + NAMES[random.nextInt(NAMES.length)])));
+        setCustomName(Component.literal(role.label + (role == Role.THIEF || role == Role.JAILED || role == Role.INJURED || role == Role.PATIENT || role == Role.RACER ? "" : " " + NAMES[random.nextInt(NAMES.length)])));
         boolean gun = role == Role.GUARD || role == Role.THIEF;
         setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, gun ? new net.minecraft.world.item.ItemStack(Drogi.GUN.get()) : net.minecraft.world.item.ItemStack.EMPTY);
         setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0);
@@ -206,7 +207,7 @@ public class Staff extends PathfinderMob {
         if (role() == Role.JAILED && ++sentence > SENTENCE) {
             setCustomName(null);
             convertTo(EntityType.VILLAGER, false); // po odsiadce wraca do uczciwego zycia
-        } else if (role() == Role.THIEF && !isPassenger() && tickCount > 6000) {
+        } else if ((role() == Role.THIEF || role() == Role.RACER) && !isPassenger() && tickCount > 6000) {
             discard();
         } else if (tickCount % 20 == 0 && (role() == Role.GUARD || role() == Role.THIEF)) {
             shoot();
@@ -271,12 +272,16 @@ public class Staff extends PathfinderMob {
             convertTo(EntityType.VILLAGER, false);
         } else if (strike()) {
             Drogi.say(p, "§e" + getName().getString() + ": Strajk! §fCzekam na " + Wages.of(role()) + " zł w skrzyni obok.");
-        } else if ((role() == Role.CLERK || role() == Role.SELLER || role() == Role.DEALER || role() == Role.MECHANIC || role() == Role.COOK || role() == Role.TEACHER) && !missing().isEmpty() && p.isSecondaryUseActive()) {
+        } else if ((role() == Role.CLERK || role() == Role.SELLER || role() == Role.DEALER || role() == Role.MECHANIC || role() == Role.COOK || role() == Role.TEACHER || role() == Role.OFFICIAL) && !missing().isEmpty() && p.isSecondaryUseActive()) {
             Drogi.say(p, getName().getString() + ":" + missing());
         } else if (role() == Role.CLERK && level().getBlockState(post).is(Drogi.COUNTER.get())) {
             Bank.open(level(), post, p);
         } else if (role() == Role.POSTAL && missing().isEmpty() && level().getBlockEntity(post) instanceof PostBlockEntity office) {
             office.open(p);
+        } else if (role() == Role.RACER) {
+            Drogi.say(p, "Rajdowiec: Nie wiem, o czym mówisz. Jaki wyścig?");
+        } else if (role() == Role.OFFICIAL && level().getBlockEntity(post) instanceof TownHallBlockEntity hall) {
+            hall.open(p);
         } else if (role() == Role.TEACHER && level().getBlockEntity(post) instanceof SchoolBlockEntity school) {
             school.open(p);
         } else if (level().getBlockEntity(post) instanceof ShopBlockEntity shop && Role.of(level().getBlockState(post)) == role()) {

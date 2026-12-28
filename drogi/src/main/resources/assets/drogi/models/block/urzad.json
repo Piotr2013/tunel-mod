@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/orientable",
+ "textures": {
+  "front": "drogi:block/urzad_przod",
+  "side": "drogi:block/urzad_bok",
+  "top": "drogi:block/urzad_gora"
+ }
+}

@@ -20,8 +20,8 @@ final class Wages {
             case PRINTER, POSTAL -> 5;
             case GUARD -> 8;
             case SELLER, COOK -> 6;
-            case DEALER, MECHANIC, DOCTOR, TEACHER -> 7;
-            case THIEF, JAILED, INJURED, PATIENT -> 0;
+            case DEALER, MECHANIC, DOCTOR, TEACHER, OFFICIAL -> 7;
+            case RACER, THIEF, JAILED, INJURED, PATIENT -> 0;
         };
     }
 
@@ -85,6 +85,7 @@ final class Wages {
             Lekarz: §a7 zł§f co 5 min
             Nauczyciel: §a7 zł§f co 5 min
             Kucharz: §a6 zł§f co 5 min
+            Urzędnik: §a7 zł§f co 5 min
             Kierowca autobusu: §a0 zł§f, żyje z napiwków
             Policjant, strażak, ratownik, listonosz: §a0 zł§f, płaci państwo
             §7Pieniądze wkładaj do skrzyni do 8 bloków od miejsca pracy albo wskaż inną różdżką wypłat.""";

@@ -24,7 +24,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** Miejsca pracy w miescie: okienko bankowe, skarbiec i prasa w fabryce pieniedzy. */
 public class CityBlock extends BaseEntityBlock {
-    public enum Kind { COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, HOSPITAL, FIREHOUSE, POST, SCHOOL, RESTAURANT }
+    public enum Kind { COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, HOSPITAL, FIREHOUSE, POST, SCHOOL, RESTAURANT, TOWN_HALL }
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     final Kind kind;
@@ -72,6 +72,7 @@ public class CityBlock extends BaseEntityBlock {
             case PRESS -> new PressBlockEntity(p, s);
             case POST -> new PostBlockEntity(p, s);
             case SCHOOL -> new SchoolBlockEntity(p, s);
+            case TOWN_HALL -> new TownHallBlockEntity(p, s);
         };
     }
 
@@ -82,6 +83,7 @@ public class CityBlock extends BaseEntityBlock {
             if (be instanceof PressBlockEntity press) press.serverTick();
             else if (be instanceof ShopBlockEntity shop) shop.serverTick();
             else if (be instanceof EmergencyBlockEntity e) e.serverTick();
+            else if (be instanceof TownHallBlockEntity hall) hall.serverTick();
             else if (be instanceof SchoolBlockEntity school) school.serverTick();
             else if (be instanceof VaultBlockEntity vault) vault.serverTick();
         };
@@ -100,6 +102,7 @@ public class CityBlock extends BaseEntityBlock {
             }
             case SHOP, DEALER, GARAGE, RESTAURANT -> ((ShopBlockEntity) level.getBlockEntity(pos)).open(p);
             case HOSPITAL, FIREHOUSE -> ((EmergencyBlockEntity) level.getBlockEntity(pos)).describe(p);
+            case TOWN_HALL -> ((TownHallBlockEntity) level.getBlockEntity(pos)).open(p);
             case SCHOOL -> ((SchoolBlockEntity) level.getBlockEntity(pos)).open(p);
             case POST -> ((PostBlockEntity) level.getBlockEntity(pos)).open(p);
             case PRESS -> p.openMenu((PressBlockEntity) level.getBlockEntity(pos));
@@ -112,6 +115,7 @@ public class CityBlock extends BaseEntityBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState s, @Nullable net.minecraft.world.entity.LivingEntity by, net.minecraft.world.item.ItemStack stack) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof VaultBlockEntity v) v.add(BankData.get(level).firstVault());
         if (by != null && level.getBlockEntity(pos) instanceof ShopBlockEntity shop) shop.owner = by.getUUID();
+        if (by instanceof Player p && !level.isClientSide && level.getBlockEntity(pos) instanceof TownHallBlockEntity hall) hall.setMayor(p);
     }
 
     @Override

@@ -46,6 +46,8 @@ final class Tabs {
         tab("szkola", Drogi.SCHOOL, Drogi.SCHOOL_PLAN, Drogi.SCHOOL, Drogi.CONTRACT, Drogi.SIGN_CHILDREN);
         List<Supplier<? extends ItemLike>> food = new ArrayList<>(List.<Supplier<? extends ItemLike>>of(Drogi.RESTAURANT_PLAN, Drogi.RESTAURANT, Drogi.CONTRACT));
         food.addAll(Drogi.DISHES);
+        tab("urzad", Drogi.TOWN_HALL, Drogi.TOWN_HALL_PLAN, Drogi.TOWN_HALL, Drogi.CONTRACT, Drogi.ID_CARD, Drogi.BANNER);
+        tab("wyscigi", Drogi.RACE_FLAG, Drogi.RACE_FLAG, Drogi.SPORT_ITEM, Drogi.SPIKES, Drogi.BADGE, Drogi.POLICE_ITEM);
         tab("restauracja", Drogi.DISHES.getFirst(), food.toArray(Supplier[]::new));
     }
 

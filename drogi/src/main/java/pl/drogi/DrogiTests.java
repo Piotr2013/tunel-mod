@@ -955,4 +955,82 @@ public final class DrogiTests {
         });
         h.succeedWhen(() -> h.assertTrue(n[0] >= 100 && v.getX() > line + 3 && h.getBlockState(at).getValue(TrafficLightBlock.PHASE) == TrafficLightBlock.GREEN, v.status() + ", czekal " + n[0]));
     }
+
+    @GameTest(template = EMPTY, batch = "protest", timeoutTicks = 2000)
+    public static void wysokiPodatekTworzyProtest(GameTestHelper h) {
+        for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
+        BlockPos at = new BlockPos(12, 2, 20);
+        h.setBlock(at, Drogi.TOWN_HALL.get());
+        Staff.hire(h.spawn(EntityType.VILLAGER, new BlockPos(12, 2, 21)), h.absolutePos(at));
+        TownHallBlockEntity hall = (TownHallBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(at));
+        h.getLevel().setDayTime(2000);
+        java.util.List<net.minecraft.world.entity.npc.Villager> all = new java.util.ArrayList<>();
+        for (int i = 0; i < 4; i++) all.add(h.spawn(EntityType.VILLAGER, new BlockPos(3 + i * 5, 2, 4)));
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        hall.setMayor(p);
+        hall.click(13, false, p);
+        hall.collect();
+        h.assertTrue(hall.tax == 3 && hall.budget == 15, "podatek " + hall.tax + ", budzet " + hall.budget);
+        hall.click(20, false, p);
+        h.assertTrue(p.getInventory().countItem(Drogi.ID_CARD.get()) == 0, "dowod za darmo");
+        hall.click(16, false, p);
+        hall.click(20, false, p);
+        h.assertTrue(p.getInventory().countItem(Drogi.ID_CARD.get()) == 1 && Money.count(p.getInventory()) == 10 && hall.budget == 5, "pieniadze " + Money.count(p.getInventory()) + ", budzet " + hall.budget);
+        hall.click(22, false, p);
+        hall.click(22, false, p);
+        h.assertTrue(Money.count(p.getInventory()) == 15 && hall.budget == 0, "zasilek dwa razy");
+        h.assertTrue(hall.startProtest() && hall.protest.demand == Protest.Demand.TAX, "nie ma protestu");
+        BlockPos square = Protest.square(h.getLevel(), hall);
+        boolean[] stood = {false};
+        h.succeedWhen(() -> {
+            if (!stood[0]) {
+                h.assertTrue(all.stream().allMatch(v -> v.getMainHandItem().is(Drogi.BANNER.get()) && v.blockPosition().closerThan(square, 8)), "nie wszyscy pod urzedem");
+                stood[0] = true;
+                hall.collect();
+                h.assertTrue(hall.budget == 0, "placa podatki w czasie protestu");
+                hall.click(11, false, p);
+            }
+            h.assertTrue(hall.protest == null && all.stream().allMatch(v -> v.getMainHandItem().isEmpty()), "protest trwa mimo nizszych podatkow");
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "wyscig", timeoutTicks = 2500)
+    public static void wyscigMaZwyciezce(GameTestHelper h) {
+        road(h);
+        BlockPos from = h.absolutePos(new BlockPos(12, 2, 4)), to = h.absolutePos(new BlockPos(20, 1, 21));
+        var track = RoadPath.find(h.getLevel(), from, to, 5, false);
+        Race race = Race.begin(h.getLevel(), track, 1, 60);
+        Vehicle npc = race.racers.getFirst().car, mine = vehicle(h, Kind.SPORT, new BlockPos(20, 2, 12), 0);
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.getInventory().add(new ItemStack(Drogi.MONEY.get(3).get()));
+        h.assertTrue(p.startRiding(mine, true) && race.join(mine, p) && Money.count(p.getInventory()) == 0 && race.pot() == 20, "nie dolaczyl");
+        h.runAfterDelay(50, () -> h.assertTrue(npc.speed == 0 && npc.racing(), "falstart"));
+        h.runAfterDelay(62, () -> {
+            h.assertTrue(mine.wanted > 0 && npc.wanted > 0, "policja nic nie wie");
+            mine.moveTo(race.finish.getX() + 0.5, race.finish.getY(), race.finish.getZ() - 1.5);
+        });
+        h.succeedWhen(() -> h.assertTrue(Money.count(p.getInventory()) == 20 && npc.isRemoved() && mine.race == null && !mine.isRemoved(), "pieniadze " + Money.count(p.getInventory()) + ", " + npc.status()));
+    }
+
+    @GameTest(template = EMPTY, batch = "wyscig_npc", timeoutTicks = 2500)
+    public static void rajdowiecDojezdzaDoMety(GameTestHelper h) {
+        road(h);
+        var track = RoadPath.find(h.getLevel(), h.absolutePos(new BlockPos(9, 2, 4)), h.absolutePos(new BlockPos(20, 1, 21)), 5, false);
+        Race race = Race.begin(h.getLevel(), track, 1, 20);
+        h.succeedWhen(() -> h.assertTrue(race.racers.getFirst().place == 1 && race.racers.getFirst().car.isRemoved(), race.racers.getFirst().car.status() + " " + h.relativePos(race.racers.getFirst().car.blockPosition())));
+    }
+
+    @GameTest(template = EMPTY, batch = "wyscig_policja", timeoutTicks = 2500)
+    public static void policjaLapieRajdowca(GameTestHelper h) {
+        road(h);
+        h.setBlock(new BlockPos(3, 2, 14), Drogi.STATION.get());
+        var track = RoadPath.find(h.getLevel(), h.absolutePos(new BlockPos(18, 2, 8)), h.absolutePos(new BlockPos(20, 1, 21)), 5, false);
+        Race race = Race.begin(h.getLevel(), track, 1, 5000);
+        Police.report(race.racers.getFirst().car, Race.CRIME);
+        vehicle(h, Kind.POLICE, new BlockPos(3, 2, 4), -90).hire(h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 9)));
+        h.succeedWhen(() -> {
+            h.assertTrue(jailed(h) == 1 && race.racers.getFirst().car.isRemoved(), "w celi " + jailed(h));
+            race.countdown = 1;
+        });
+    }
 }

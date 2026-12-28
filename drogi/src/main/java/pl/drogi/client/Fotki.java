@@ -243,32 +243,25 @@ public final class Fotki {
         if (at == 60) shot("auto-" + k.name().toLowerCase(java.util.Locale.ROOT));
     }
 
-    /** Zdjecia tylko nowych rzeczy: szkola, restauracja i autobus. */
+    /** Zdjecia tylko nowych rzeczy: urzad, protest i wyscig. */
     private void fresh(Minecraft mc) {
-        BlockPos a = new BlockPos(-300, G, 0), b = new BlockPos(-340, G, 0);
+        BlockPos a = new BlockPos(-300, G, 0);
         if (t == 5) {
             mc.options.fov().set(60);
             mc.getWindow().setWindowed(1280, 720);
-            server((l, p) -> { l.setDayTime(3000); p.getAbilities().flying = true; p.onUpdateAbilities(); LicenseHelp.building(l, Building.SCHOOL, a); LicenseHelp.building(l, Building.RESTAURANT, b); p.teleportTo(l, -292, G + 6, -16, 22, 16); LicenseHelp.fresh(l, a, b); });
+            server((l, p) -> { l.setDayTime(3000); p.getAbilities().flying = true; p.onUpdateAbilities(); LicenseHelp.building(l, Building.TOWN_HALL, a); p.teleportTo(l, -287, G + 7, -20, 32, 16); LicenseHelp.hall(l, a); });
         }
-        if (t == 105) server((l, p) -> p.teleportTo(l, -306.5, G + 2.6, 5.5, -42, 24));
-        if (t == 500) shot("n2-klasa");
-        if (t == 505) server((l, p) -> p.teleportTo(l, -331, G + 5, -13, 32, 16));
-        if (t == 560) shot("n3-restauracja");
-        if (t == 565) server((l, p) -> p.teleportTo(l, -334.5, G + 2.4, 1.6, 38, 22));
-        if (t == 620) shot("n4-stoliki");
-        if (t == 625) server((l, p) -> p.teleportTo(l, -339.5, G + 1.4, 5.5, 0, 14));
-        if (t == 680) shot("n5-kuchnia");
-        if (t == 685) server((l, p) -> p.teleportTo(l, -318.3, G + 2.6, -16.3, 128, 14));
-        if (t == 740) shot("n6-autobus");
-        if (t == 745) server((l, p) -> p.teleportTo(l, -318.5, G + 1.6, -20.5, 90, 0));
-        if (t == 790) shot("n7-autobus-bok");
-        if (t == 795) server((l, p) -> { p.teleportTo(l, -299.5, G + 1, 10, 0, 10); LicenseHelp.quiz(l, a, p); });
-        if (t == 840) shot("n8-sprawdzian");
-        if (t == 850) { mc.setScreen(null); server((l, p) -> p.teleportTo(l, -292, G + 6, -16, 22, 16)); }
-        if (t == 930) shot("n1-szkola");
-        if (t == 935) server((l, p) -> { LicenseHelp.signs(l, new BlockPos(-380, G + 1, 0)); p.teleportTo(l, -374.5, G + 1.5, -8, 0, 4); });
-        if (t == 1000) shot("n9-znaki");
-        if (t == 1010) mc.stop();
+        if (t == 200) shot("n1-urzad");
+        if (t == 205) server((l, p) -> p.teleportTo(l, -300, G + 2.4, 1.5, 0, 14));
+        if (t == 260) shot("n2-okienko");
+        if (t == 265) server((l, p) -> LicenseHelp.openHall(l, a, p));
+        if (t == 290) shot("n3-menu");
+        if (t == 295) { mc.setScreen(null); server((l, p) -> { LicenseHelp.protest(l, a); p.teleportTo(l, -292, G + 3.4, -20, 38, 10); }); }
+        if (t == 560) shot("n4-protest");
+        if (t == 565) server((l, p) -> p.teleportTo(l, -299, G + 1.2, -2.5, 180, 0));
+        if (t == 600) shot("n5-protest-przod");
+        if (t == 605) server((l, p) -> { LicenseHelp.race(l, new BlockPos(-340, G, 0)); p.teleportTo(l, -334.5, G + 2.2, -5, 40, 14); });
+        if (t == 660) shot("n6-wyscig");
+        if (t == 670) mc.stop();
     }
 }

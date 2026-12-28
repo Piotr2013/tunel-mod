@@ -42,6 +42,10 @@ final class DriverAI {
 
     void tick() {
         if (lastToll != null && !lastToll.closerThan(v.blockPosition(), 14)) lastToll = null;
+        if (v.race != null) {
+            race();
+            return;
+        }
         if (v.heist != 0) {
             heist();
             return;
@@ -282,11 +286,11 @@ final class DriverAI {
         status = "Ściga: " + suspect.crime;
         Police.siren(v);
         double dist = Math.sqrt(suspect.distanceToSqr(v));
-        if (suspect.heist != 0 && dist < 24 && v.tickCount % 30 == 0 && v.mobDriver() != null) {
+        if ((suspect.heist != 0 || suspect.racing()) && dist < 24 && v.tickCount % 30 == 0 && v.mobDriver() != null) {
             GunItem.effect((net.minecraft.server.level.ServerLevel) v.level(), v.mobDriver(), suspect.position().add(0, 0.4, 0));
             suspect.slow = 50; // strzal w opony
         }
-        if (dist < 7 && (suspect.measured < 0.06 || suspect.heist != 0)) {
+        if (dist < 7 && (suspect.measured < 0.06 || (suspect.heist != 0 || suspect.racing()))) {
             if (suspect.measured < 0.06) brake();
             else steerTo(suspect.position(), suspect.measured);
             if (++caught > 30) Police.fine(suspect);
@@ -496,6 +500,24 @@ final class DriverAI {
         return e == null || e.level() != v.level() ? null : e.blockPosition();
     }
 
+    // ---- wyscig ----
+
+    private void race() {
+        status = "Ściga się";
+        if (v.race.countdown > 0) {
+            brake();
+            return;
+        }
+        if (path == null) setPath(RoadPath.find(v.level(), v.blockPosition(), v.race.finish, 5, false));
+        if (path == null) {
+            v.race.lost(v);
+            brake();
+        } else if (path.isEmpty() || follow(v.maxSpeed() * 0.9)) {
+            v.race.arrived(v);
+            brake();
+        }
+    }
+
     // ---- autobus ----
 
     private final java.util.Set<BlockPos> served = new java.util.HashSet<>();
@@ -663,7 +685,7 @@ final class DriverAI {
         if (pass > 0) pass--;
         if (obstacle()) {
             if (queue) blocked = 0;
-            else if (++blocked > (v.siren() ? 40 : 200)) pass = 50; // omija stojace auto lewa strona
+            else if (++blocked > (v.siren() || v.race != null ? 30 : 200)) pass = 50; // omija stojace auto lewa strona
             brake();
             still = 0;
             return false;

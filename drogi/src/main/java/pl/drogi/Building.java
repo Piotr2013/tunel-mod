@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** Gotowe budynki miejskie. Uklad lokalny: x w bok, y w gore (0 = podloga), z w glab (0 = front). */
 public enum Building {
-    POLICE(BoardStyle.POLICE), BANK(BoardStyle.BANK), FIRE(BoardStyle.FIRE), HOSPITAL(BoardStyle.HOSPITAL), POST(BoardStyle.POST), SCHOOL(BoardStyle.SCHOOL), RESTAURANT(BoardStyle.RESTAURANT);
+    POLICE(BoardStyle.POLICE), BANK(BoardStyle.BANK), FIRE(BoardStyle.FIRE), HOSPITAL(BoardStyle.HOSPITAL), POST(BoardStyle.POST), SCHOOL(BoardStyle.SCHOOL), RESTAURANT(BoardStyle.RESTAURANT), TOWN_HALL(BoardStyle.TOWN_HALL);
 
     private final BoardStyle style;
 
@@ -86,6 +86,7 @@ public enum Building {
             case POST -> post(d);
             case SCHOOL -> school(d);
             case RESTAURANT -> restaurant(d);
+            case TOWN_HALL -> townHall(d);
         }
         Rotation r = Rotation.NONE;
         for (Rotation x : Rotation.values()) if (x.rotate(Direction.SOUTH) == dir) r = x;
@@ -340,6 +341,48 @@ public enum Building {
     }
 
     /** Poczta 18 na 11: okienko, sortownia i garaz na auto pocztowe. */
+    /** Urzad 19 na 15 z kolumnami, flagami i gabinetem burmistrza. */
+    private static void townHall(Draft d) {
+        Block inner = Blocks.SMOOTH_SANDSTONE;
+        d.fill(-9, 1, -4, 9, 6, -1, Blocks.AIR);
+        shell(d, -9, 9, 9, 14, 6, Blocks.SMOOTH_QUARTZ, Blocks.STONE_BRICKS, Blocks.RED_CONCRETE, inner, Blocks.POLISHED_DIORITE);
+        for (int x = -9; x <= 9; x++) for (int z = 0; z <= 14; z += 14) d.set(x, 7, z, Blocks.SMOOTH_QUARTZ);
+        for (int z = 0; z <= 14; z++) for (int x = -9; x <= 9; x += 18) d.set(x, 7, z, Blocks.SMOOTH_QUARTZ);
+        for (int x : new int[] {-6, 0, 6}) for (int z : new int[] {3, 7, 12}) d.set(x, 7, z, Blocks.SEA_LANTERN);
+        entrance(d, 5);
+        // portyk
+        d.fill(-7, 0, -3, 7, 0, -1, Blocks.POLISHED_DIORITE);
+        for (int x : new int[] {-7, -4, 4, 7}) for (int y = 1; y <= 5; y++) d.set(x, y, -3, Blocks.QUARTZ_PILLAR);
+        d.fill(-7, 6, -3, 7, 6, -1, Blocks.SMOOTH_QUARTZ);
+        for (int k = 0; k < 3; k++) for (int x = -6 + k * 2; x <= 6 - k * 2; x++) d.set(x, 7 + k, -3, Blocks.SMOOTH_QUARTZ);
+        d.set(0, 8, -4, Blocks.GOLD_BLOCK);
+        for (int x : new int[] {-6, -5, -3, -2, 2, 3, 5, 6}) for (int y = 2; y <= 4; y++) d.set(x, y, 0, Blocks.LIGHT_BLUE_STAINED_GLASS);
+        for (int z : new int[] {3, 4, 6, 7}) for (int y = 2; y <= 4; y++) for (int x : new int[] {-9, 9}) d.set(x, y, z, Blocks.LIGHT_BLUE_STAINED_GLASS);
+        // maszt z flaga
+        for (int y = 9; y <= 14; y++) d.set(-8, y, 1, Blocks.IRON_BARS);
+        d.fill(-7, 14, 1, -5, 14, 1, Blocks.WHITE_WOOL);
+        d.fill(-7, 13, 1, -5, 13, 1, Blocks.RED_WOOL);
+        // hol i okienko
+        d.fill(-1, 1, 1, 1, 1, 7, Blocks.RED_CARPET);
+        for (int x : new int[] {-8, 8}) for (int z = 2; z <= 5; z++) d.stair(x, 1, z, Blocks.DARK_OAK_STAIRS, x < 0 ? Direction.WEST : Direction.EAST);
+        for (int x : new int[] {-8, 8}) d.set(x, 1, 1, Blocks.POTTED_BAMBOO);
+        for (int x = -8; x <= 6; x++) {
+            d.set(x, 1, 8, Blocks.DARK_OAK_PLANKS);
+            if (Math.abs(x) > 1) d.set(x, 2, 8, Blocks.GLASS_PANE);
+        }
+        d.set(0, 1, 8, Drogi.TOWN_HALL.get().defaultBlockState().setValue(CityBlock.FACING, Direction.NORTH));
+        d.set(-3, 1, 9, Blocks.LECTERN.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+        d.set(5, 1, 9, Blocks.BARREL); // wyplata urzednika
+        // gabinet burmistrza
+        for (int x = -8; x <= 8; x++) for (int y = 1; y <= 6; y++) d.set(x, y, 11, inner);
+        d.door(4, 11, Blocks.DARK_OAK_DOOR, Direction.SOUTH, DoorHingeSide.LEFT);
+        for (int x : new int[] {-8, -7, -6, -5, -4, -3, -2, -1}) for (int y = 1; y <= 3; y++) if (x < -5 || x > -3) d.set(x, y, 13, Blocks.BOOKSHELF);
+        d.fill(-4, 1, 12, -4, 1, 12, Blocks.DARK_OAK_PLANKS);
+        d.stair(-4, 1, 13, Blocks.DARK_OAK_STAIRS, Direction.SOUTH);
+        d.set(8, 1, 13, Blocks.POTTED_FERN);
+        d.set(7, 1, 13, Blocks.BARREL);
+    }
+
     /** Szkola 17 na 15: korytarz z ksiazkami i klasa na 16 dzieci. */
     private static void school(Draft d) {
         Block inner = Blocks.WHITE_CONCRETE;
@@ -508,8 +551,9 @@ public enum Building {
         });
         if (by != null) plan.keySet().forEach(p -> {
             if (level.getBlockEntity(p) instanceof ShopBlockEntity shop) shop.owner = by.getUUID();
+            if (level.getBlockEntity(p) instanceof TownHallBlockEntity hall) hall.setMayor(by);
         });
-        if (this == SCHOOL || this == RESTAURANT) return;
+        if (this == SCHOOL || this == RESTAURANT || this == TOWN_HALL) return;
         Kind kind = this == POLICE ? Kind.POLICE : this == BANK ? Kind.VAN : this == FIRE ? Kind.FIRETRUCK : this == POST ? Kind.MAIL : Kind.AMBULANCE;
         BlockPos at = this == POLICE ? local(ground, dir, 8, 1, 5) : this == BANK ? local(ground, dir, -4, 1, 18) : this == FIRE ? local(ground, dir, 8, 1, 6) : this == POST ? local(ground, dir, 8, 1, 5) : local(ground, dir, 10, 1, 6);
         Vehicle car = kind.type().create(level); // przodem do wyjazdu, furgonetka na podjezdzie z tylu

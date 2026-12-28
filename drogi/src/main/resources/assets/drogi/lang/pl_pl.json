@@ -153,5 +153,13 @@
  "block.drogi.znak_parking": "Znak: parking",
  "tooltip.drogi.znak_parking": "Informacja dla kierowców",
  "block.drogi.sygnalizator_strazy": "Światła przy wyjeździe straży",
- "tooltip.drogi.sygnalizator_strazy": "Zielone, a gdy obok jedzie wóz na sygnale, robi się czerwone. Redstone też włącza czerwone"
+ "tooltip.drogi.sygnalizator_strazy": "Zielone, a gdy obok jedzie wóz na sygnale, robi się czerwone. Redstone też włącza czerwone",
+ "itemGroup.drogi.urzad": "Drogi: urząd i protesty",
+ "itemGroup.drogi.wyscigi": "Drogi: wyścigi",
+ "block.drogi.urzad": "Okienko urzędu",
+ "item.drogi.plan_urzedu": "Plan: urząd miasta",
+ "item.drogi.dowod_osobisty": "Dowód osobisty",
+ "item.drogi.transparent": "Transparent",
+ "item.drogi.flaga_wyscigu": "Flaga wyścigu",
+ "tooltip.drogi.flaga_wyscigu": "Usiądź w aucie na drodze i kliknij w powietrzu. Stawka 10 zł"
 }

@@ -91,7 +91,7 @@ final class Signs {
     /** Predkosc, na jaka pozwalaja przepisy; 0 oznacza postoj. */
     double obey(double target) {
         holding = false;
-        if (v.siren() || v.heist != 0) return target;
+        if (v.siren() || v.heist != 0 || v.race != null) return target;
         Direction d = heading(v);
         if (d != null && v.tickCount - scanned >= 4) {
             scanned = v.tickCount;

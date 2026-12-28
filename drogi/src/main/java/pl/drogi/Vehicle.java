@@ -58,6 +58,7 @@ public class Vehicle extends VehicleEntity {
     int cash;
     /** Napad: 0 brak, 1 dojazd, 2 rabunek, 3 powrot do auta, 4 ucieczka. */
     int heist;
+    @Nullable Race race;
     @Nullable BlockPos vault;
     @Nullable Vehicle prey;
     @Nullable Staff accomplice;
@@ -98,6 +99,11 @@ public class Vehicle extends VehicleEntity {
         b.define(SIREN, false);
         b.define(TUNE, 0);
         b.define(FUEL, 1500);
+    }
+
+    /** Czy to rajdowiec NPC w trakcie wyscigu. */
+    boolean racing() {
+        return race != null && mobDriver() instanceof Staff;
     }
 
     /** Bity: 0-1 silnik, 2 opony, 3 bak. */
@@ -304,7 +310,7 @@ public class Vehicle extends VehicleEntity {
             if (slow == 0) level().playSound(null, this, net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_BLAST, net.minecraft.sounds.SoundSource.NEUTRAL, 1, 0.6F);
             slow = 200; // przebite opony
         }
-        if (heist == 0 && mobDriver() instanceof Staff t && t.role() == Staff.Role.THIEF) {
+        if (heist == 0 && race == null && mobDriver() instanceof Staff t && (t.role() == Staff.Role.THIEF || t.role() == Staff.Role.RACER)) {
             Robbery.vanish(this); // napad przerwany wylaczeniem serwera
             return;
         }
