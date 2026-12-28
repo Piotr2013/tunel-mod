@@ -77,6 +77,7 @@ public class ShopBlockEntity extends BlockEntity implements ClickMenu.Shop {
         String who = switch (kind()) {
             case DEALER -> "sprzedawcy aut";
             case GARAGE -> "mechanika";
+            case RESTAURANT -> "kucharza";
             default -> "sprzedawcy";
         };
         if (Staff.striking(level, worldPosition)) Drogi.say(p, "§eZamknięte, pracownik strajkuje! §fWłóż wypłatę do skrzyni obok.");
@@ -111,6 +112,10 @@ public class ShopBlockEntity extends BlockEntity implements ClickMenu.Shop {
                 if (!c.kind.ownColors()) for (int i = 0; i < PAINTS.length; i++) {
                     v.setItem(9 + i, ClickMenu.label(new ItemStack(DyeItem.byColor(PAINTS[i])), "§fLakier: " + colorName(PAINTS[i]), "§6" + PAINT + " zł"));
                 }
+            }
+            case RESTAURANT -> {
+                for (int i = 0; i < Diners.PRICES.length; i++) v.setItem(10 + i, ClickMenu.label(new ItemStack(Diners.dish(i)), null, "§6" + Diners.PRICES[i] + " zł §7- kliknij, żeby zamówić"));
+                v.setItem(22, ClickMenu.label(new ItemStack(Items.OAK_SIGN), "§aMenu", "§fPrzy stolikach je teraz osób: " + diners.size()));
             }
             default -> {
                 List<Prices.Offer> all = offers();
@@ -157,6 +162,11 @@ public class ShopBlockEntity extends BlockEntity implements ClickMenu.Shop {
             case GARAGE -> {
                 Vehicle c = car();
                 if (c != null) tune(c, slot, p);
+            }
+            case RESTAURANT -> {
+                int i = slot - 10;
+                if (i < 0 || i >= Diners.PRICES.length) return;
+                for (int n = shift ? 4 : 1; n > 0 && charge(p, Diners.PRICES[i]); n--) net.neoforged.neoforge.items.ItemHandlerHelper.giveItemToPlayer(p, new ItemStack(Diners.dish(i)));
             }
             default -> {
                 List<Prices.Offer> all = offers();
@@ -260,8 +270,14 @@ public class ShopBlockEntity extends BlockEntity implements ClickMenu.Shop {
 
     // ---- klienci NPC ----
 
+    final Diners diners = new Diners();
+
     void serverTick() {
         ticks++;
+        if (kind() == CityBlock.Kind.RESTAURANT) {
+            diners.tick(this, ticks);
+            return;
+        }
         if (customer != null && ticks % 20 == 0) serve();
         int every = kind() == CityBlock.Kind.SHOP ? 2400 : kind() == CityBlock.Kind.DEALER ? 6000 : 3000;
         if (ticks % every == 0 && level.getNearestPlayer(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), 64, false) != null) npc();
@@ -269,6 +285,10 @@ public class ShopBlockEntity extends BlockEntity implements ClickMenu.Shop {
 
     void npc() {
         if (!Staff.works(level, worldPosition)) return;
+        if (kind() == CityBlock.Kind.RESTAURANT) {
+            diners.invite(this);
+            return;
+        }
         if (kind() == CityBlock.Kind.GARAGE) {
             for (Vehicle v : level.getEntitiesOfClass(Vehicle.class, new AABB(worldPosition).inflate(64), v -> v.civil && v.mobDriver() != null && v.garage == null && v.engine() < 3)) {
                 v.garage = worldPosition;

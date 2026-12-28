@@ -57,6 +57,7 @@ final class DriverAI {
         else if (v.kind == Kind.AMBULANCE) ambulance();
         else if (v.kind == Kind.VAN) courier();
         else if (v.kind == Kind.MAIL) mailRound();
+        else if (v.kind == Kind.BUS) busRound();
         else if (!v.route.isEmpty()) deliver();
         else if (v.civil && v.garage != null) toGarage();
         else if (v.kind == Kind.POLICE || v.civil) patrol();
@@ -495,6 +496,43 @@ final class DriverAI {
         return e == null || e.level() != v.level() ? null : e.blockPosition();
     }
 
+    // ---- autobus ----
+
+    private final java.util.Set<BlockPos> served = new java.util.HashSet<>();
+    @Nullable private BlockPos busStop;
+
+    /** Objezdza wszystkie przystanki w zasiegu, zawsze do najblizszego jeszcze nieodwiedzonego. */
+    private void busRound() {
+        if (busStop != null && v.level().isLoaded(busStop) && !(v.level().getBlockEntity(busStop) instanceof BusStopBlockEntity)) busStop = null;
+        if (busStop == null) {
+            List<BlockPos> all = Places.all(v.level(), v.blockPosition(), BusStopBlockEntity.RANGE, BusStopBlockEntity.class).stream().map(b -> b.getBlockPos()).toList();
+            if (all.isEmpty()) {
+                goHome("Nie widzi przystanków autobusowych");
+                return;
+            }
+            if (served.containsAll(all)) {
+                served.clear();
+                if (all.size() > 1) served.add(all.getFirst()); // przy tym wlasnie stoi
+            }
+            for (BlockPos p : all) if (busStop == null && !served.contains(p)) busStop = p;
+            path = null;
+        }
+        BusStopBlockEntity stop = v.level().getBlockEntity(busStop) instanceof BusStopBlockEntity b ? b : null;
+        if (path == null) status = "Następny przystanek: " + (stop == null ? "?" : stop.title());
+        int r = drive(busStop, 9, v.maxSpeed() * 0.6);
+        if (r == 0) return;
+        path = null;
+        served.add(busStop);
+        busStop = null;
+        if (r < 0) {
+            status = "Nie ma drogi do przystanku. Droga musi dochodzić do 9 bloków od słupka";
+            wait = 100;
+            return;
+        }
+        if (stop != null) stop.serve(v);
+        wait = 100;
+    }
+
     // ---- zlodzieje ----
 
     private int timer;
@@ -709,7 +747,7 @@ final class DriverAI {
             }
         }
         if (stop || pass > 0) return stop;
-        double reach = v.kind == Kind.TRUCK ? 3.4 : 2.8;
+        double reach = v.kind.big() ? 3.4 : 2.8;
         AABB front = AABB.ofSize(v.position().add(f.x * reach, 0.9, f.z * reach), 1.8, 1.4, 1.8);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, front)) if (e.getVehicle() == null) return true;
         for (Vehicle o : level.getEntitiesOfClass(Vehicle.class, front, o -> o != v)) {

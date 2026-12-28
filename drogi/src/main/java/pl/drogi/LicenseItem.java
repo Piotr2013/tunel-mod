@@ -54,6 +54,10 @@ public class LicenseItem extends Item {
             Drogi.say(p, v.mobDriver().getName().getString() + ": " + v.status());
             return InteractionResult.CONSUME;
         }
+        if (v.kind == Kind.BUS) {
+            Drogi.say(p, "Do autobusu potrzebny jest kierowca autobusu. Kliknij villagera czapką kierowcy autobusu.");
+            return InteractionResult.CONSUME;
+        }
         if (v.kind.service()) {
             Drogi.say(p, v.kind == Kind.POLICE ? "Do radiowozu potrzebny jest policjant. Zatrudnij go odznaką." : v.kind == Kind.FIRETRUCK ? "Do wozu potrzebny jest strażak. Zatrudnij go hełmem strażaka."
                     : "Do karetki potrzebny jest ratownik. Zatrudnij go torbą ratownika.");

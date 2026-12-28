@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "SDS",
+  " W "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:sugar"
+  },
+  "D": {
+   "item": "minecraft:yellow_dye"
+  },
+  "W": {
+   "item": "minecraft:glass_bottle"
+  }
+ },
+ "result": {
+  "id": "drogi:lemoniada",
+  "count": 1
+ }
+}

@@ -27,13 +27,14 @@ final class VehicleRenderer extends EntityRenderer<Vehicle> {
         root = c.bakeLayer(switch (kind) {
             case TRUCK -> VehicleModel.TRUCK;
             case VAN, MAIL -> VehicleModel.VAN;
+            case BUS -> VehicleModel.BUS;
             case SPORT -> VehicleModel.SPORT;
             case SUV -> VehicleModel.SUV;
             case FIRETRUCK -> VehicleModel.FIRETRUCK;
             case AMBULANCE -> VehicleModel.AMBULANCE;
             default -> VehicleModel.CAR;
         });
-        shadowRadius = kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 1.6F : 1.2F;
+        shadowRadius = kind.big() ? 1.6F : 1.2F;
     }
 
     @Override
@@ -49,17 +50,18 @@ final class VehicleRenderer extends EntityRenderer<Vehicle> {
         VertexConsumer solid = buf.getBuffer(RenderType.entityCutoutNoCull(PAINT));
         boolean police = kind.service();
         int body = kind == Kind.FIRETRUCK ? 0xC4161C : kind == Kind.AMBULANCE ? 0xF4F4EE : 0xF2F2F2;
-        draw("body", pose, solid, light, police ? body : kind == Kind.MAIL ? 0xF2C230 : v.color());
+        draw("body", pose, solid, light, police ? body : kind == Kind.MAIL ? 0xF2C230 : kind == Kind.BUS ? 0x2FA45C : v.color());
         draw("dark", pose, solid, light, 0x26262A);
-        draw("cargo", pose, solid, light, kind == Kind.VAN ? 0xE8B830 : kind == Kind.MAIL ? 0xF6F6F0 : kind == Kind.SUV ? 0x3A3A40 : kind == Kind.FIRETRUCK ? 0xB4BAC4 : kind == Kind.AMBULANCE ? 0x1E9E5A : 0xE4E4E0);
+        draw("cargo", pose, solid, light, kind == Kind.VAN ? 0xE8B830 : kind == Kind.MAIL ? 0xF6F6F0 : kind == Kind.BUS ? 0x2A4C9E : kind == Kind.SUV ? 0x3A3A40 : kind == Kind.FIRETRUCK ? 0xB4BAC4 : kind == Kind.AMBULANCE ? 0x1E9E5A : 0xE4E4E0);
         if (kind == Kind.SPORT) draw("stripe", pose, solid, light, 0xF4F4F4);
         if (kind == Kind.MAIL) draw("stripe", pose, solid, light, 0x1E3C82);
+        if (kind == Kind.BUS) draw("stripe", pose, solid, light, 0xF4F1E4);
         if (kind == Kind.VAN) draw("stripe", pose, solid, light, 0xE8B830);
         draw("front", pose, solid, LightTexture.FULL_BRIGHT, 0xFFF6C8);
         draw("rear", pose, solid, light, 0xD02020);
         for (int i = 0; i < 6; i++) {
             ModelPart w = root.getChild("wheel" + i);
-            w.xRot = v.wheels / (kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 0.44F : 0.31F);
+            w.xRot = v.wheels / (kind.big() ? 0.44F : 0.31F);
             draw("wheel" + i, pose, solid, light, 0x1A1A1C);
         }
         if (police) {

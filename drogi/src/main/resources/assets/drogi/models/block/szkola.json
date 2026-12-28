@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/orientable",
+ "textures": {
+  "front": "drogi:block/szkola_przod",
+  "side": "drogi:block/szkola_bok",
+  "top": "drogi:block/szkola_gora"
+ }
+}

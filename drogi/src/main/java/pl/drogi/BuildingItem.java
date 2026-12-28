@@ -44,11 +44,13 @@ public class BuildingItem extends Item {
             case BANK -> "§aBank gotowy! §fZatrudnij kasjerów i ochroniarza umową, a do furgonetki z tyłu daj kierowcę. Asfalt za bankiem połącz z drogą do fabryki.";
             case FIRE -> "§aRemiza gotowa! §fWóz stoi w garażu, kliknij hełmem strażaka villagera obok. Podjazd połącz z drogą.";
             case POST -> "§aPoczta gotowa! §fZatrudnij pocztowca umową, a listonosza torbą listonosza, auto stoi w garażu. Podjazd połącz z drogą. Napisz list i wrzuć go do skrzynki.";
+            case SCHOOL -> "§aSzkoła gotowa! §fZatrudnij nauczyciela umową. Dzieci przychodzą rano, a Ty możesz zrobić sprawdzian przy biurku. Do przystanku przed wejściem doprowadź drogę.";
+            case RESTAURANT -> "§aRestauracja gotowa! §fZatrudnij kucharza umową. Goście zajmują krzesła i płacą, a zysk zabierasz, klikając kuchnię z Shiftem.";
             case HOSPITAL -> "§aSzpital gotowy! §fKaretka stoi w garażu, kliknij torbą ratownika villagera obok, a lekarza zatrudnij umową. Podjazd połącz z drogą.";
         });
         if (building == Building.POLICE || building == Building.BANK) {
             Drogi.say(p, "Dostajesz 2 karty dostępu. Ochronę włączysz w panelu" + (building == Building.POLICE ? " w biurze." : " na piętrze, za drzwiami na kartę."));
-        } else if (building != Building.POST) Drogi.say(p, "Losowe akcje pojawią się same, średnio co 10 minut, gdy ktoś jest w pobliżu.");
+        } else if (building == Building.FIRE || building == Building.HOSPITAL) Drogi.say(p, "Losowe akcje pojawią się same, średnio co 10 minut, gdy ktoś jest w pobliżu.");
         c.getItemInHand().consume(1, p);
         return InteractionResult.CONSUME;
     }

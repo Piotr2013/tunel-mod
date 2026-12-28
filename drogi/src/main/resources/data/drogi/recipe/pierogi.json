@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "WPW"
+ ],
+ "key": {
+  "W": {
+   "item": "minecraft:wheat"
+  },
+  "P": {
+   "item": "minecraft:baked_potato"
+  }
+ },
+ "result": {
+  "id": "drogi:pierogi",
+  "count": 2
+ }
+}

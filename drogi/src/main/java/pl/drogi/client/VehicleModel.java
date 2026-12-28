@@ -19,6 +19,7 @@ final class VehicleModel {
     static final ModelLayerLocation FIRETRUCK = layer("woz_strazacki");
     static final ModelLayerLocation AMBULANCE = layer("karetka");
     static final ModelLayerLocation VAN = layer("furgonetka");
+    static final ModelLayerLocation BUS = layer("autobus");
 
     private static ModelLayerLocation layer(String n) {
         return new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Drogi.ID, n), "main");
@@ -172,6 +173,43 @@ final class VehicleModel {
         part(r, "sirenR");
         part(r, "cargo", box(-16.4F, 26, -16, 0.5F, 6, 8), box(15.9F, 26, -16, 0.5F, 6, 8));
         wheels(r, 14, 6, 20, -20);
+        return LayerDefinition.create(m, 64, 64);
+    }
+
+    /** Autobus: duze okna, cztery rzedy siedzen i wyswietlacz nad szyba. */
+    static LayerDefinition bus() {
+        MeshDefinition m = new MeshDefinition();
+        PartDefinition r = m.getRoot();
+        float[][] body = new float[18][];
+        body[0] = box(-20, 8, -56, 2, 14, 100);
+        body[1] = box(18, 8, -56, 2, 14, 100);
+        body[2] = box(-18, 8, 42, 36, 14, 2);
+        body[3] = box(-18, 8, -56, 36, 20, 2);
+        body[4] = box(-20, 43, -56, 40, 4, 100);
+        body[5] = box(-18, 39, -56, 36, 4, 2);
+        for (int i = 0; i < 6; i++) {
+            float z = i == 5 ? 42 : -56 + i * 19.6F;
+            body[6 + i] = box(-20, 22, z, 2, 21, 2);
+            body[12 + i] = box(18, 22, z, 2, 21, 2);
+        }
+        part(r, "body", body);
+        part(r, "glass", box(-19, 22, -55, 38, 21, 98));
+        part(r, "dark", box(-18, 7, -54, 36, 2, 96), box(-20.5F, 6, 42, 41, 5, 3), box(-20.5F, 6, -57, 41, 5, 3), box(-20.2F, 9, 27, 0.5F, 33, 11), box(-9, 47, -40, 18, 3, 30), box(-14, 42, 43.6F, 28, 5, 0.6F));
+        part(r, "front", box(-17, 12, 43.6F, 7, 4, 1), box(10, 12, 43.6F, 7, 4, 1), box(-11, 43.5F, 44, 22, 2, 0.6F));
+        part(r, "rear", box(-19, 14, -56.6F, 4, 6, 1), box(15, 14, -56.6F, 4, 6, 1));
+        part(r, "stripe", box(-20.3F, 17, -55.5F, 40.6F, 3, 82), box(-20.3F, 17, 38.5F, 40.6F, 3, 5.8F));
+        part(r, "sirenL");
+        part(r, "sirenR");
+        float[][] seats = new float[18][];
+        for (int i = 0; i < 4; i++) for (int s = 0; s < 2; s++) {
+            float x = s == 0 ? 6 : -17, z = 8 - i * 16.8F;
+            seats[i * 4 + s * 2] = box(x, 9, z, 11, 7, 10);
+            seats[i * 4 + s * 2 + 1] = box(x, 16, z, 11, 14, 2);
+        }
+        seats[16] = box(1.5F, 9, 27, 11, 7, 9);
+        seats[17] = box(1.5F, 16, 26, 11, 14, 2);
+        part(r, "cargo", seats);
+        wheels(r, 17.5F, 7, 27, -32);
         return LayerDefinition.create(m, 64, 64);
     }
 

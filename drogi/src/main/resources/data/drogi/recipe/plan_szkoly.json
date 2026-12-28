@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "BIB",
+  "PSP",
+  "BIB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:bricks"
+  },
+  "I": {
+   "item": "minecraft:iron_block"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "S": {
+   "item": "drogi:szkola"
+  }
+ },
+ "result": {
+  "id": "drogi:plan_szkoly",
+  "count": 1
+ }
+}

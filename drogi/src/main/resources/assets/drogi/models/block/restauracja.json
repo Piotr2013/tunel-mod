@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/orientable",
+ "textures": {
+  "front": "drogi:block/restauracja_przod",
+  "side": "drogi:block/restauracja_bok",
+  "top": "drogi:block/restauracja_gora"
+ }
+}

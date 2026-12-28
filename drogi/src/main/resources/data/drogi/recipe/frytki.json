@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "PPP",
+  " K "
+ ],
+ "key": {
+  "P": {
+   "item": "minecraft:baked_potato"
+  },
+  "K": {
+   "item": "minecraft:paper"
+  }
+ },
+ "result": {
+  "id": "drogi:frytki",
+  "count": 2
+ }
+}

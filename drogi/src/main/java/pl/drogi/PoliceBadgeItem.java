@@ -28,11 +28,11 @@ public class PoliceBadgeItem extends Item {
     }
 
     static String title(Kind k) {
-        return k == Kind.POLICE ? "Policjant" : k == Kind.FIRETRUCK ? "Strażak" : k == Kind.MAIL ? "Listonosz" : "Ratownik";
+        return k == Kind.POLICE ? "Policjant" : k == Kind.FIRETRUCK ? "Strażak" : k == Kind.MAIL ? "Listonosz" : k == Kind.BUS ? "Kierowca autobusu" : "Ratownik";
     }
 
     private static String car(Kind k) {
-        return k == Kind.POLICE ? "radiowóz" : k == Kind.FIRETRUCK ? "wóz strażacki" : k == Kind.MAIL ? "auto pocztowe" : "karetkę";
+        return k == Kind.POLICE ? "radiowóz" : k == Kind.FIRETRUCK ? "wóz strażacki" : k == Kind.MAIL ? "auto pocztowe" : k == Kind.BUS ? "autobus" : "karetkę";
     }
 
     static boolean isOfficer(Mob m, Kind k) {
@@ -61,7 +61,7 @@ public class PoliceBadgeItem extends Item {
     }
 
     static void hire(Mob m, Kind k) {
-        for (Kind other : new Kind[] {Kind.POLICE, Kind.FIRETRUCK, Kind.AMBULANCE, Kind.MAIL}) m.getPersistentData().remove(tag(other));
+        for (Kind other : new Kind[] {Kind.POLICE, Kind.FIRETRUCK, Kind.AMBULANCE, Kind.MAIL, Kind.BUS}) m.getPersistentData().remove(tag(other));
         m.getPersistentData().putBoolean(tag(k), true);
         m.setPersistenceRequired();
         m.setCustomName(Component.literal(title(k) + " " + NAMES[m.getRandom().nextInt(NAMES.length)]));
@@ -104,6 +104,6 @@ public class PoliceBadgeItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack s, TooltipContext c, List<Component> t, TooltipFlag f) {
-        t.add(Component.translatable(kind == Kind.POLICE ? "tooltip.drogi.odznaka" : kind == Kind.FIRETRUCK ? "tooltip.drogi.helm_strazaka" : kind == Kind.MAIL ? "tooltip.drogi.torba_listonosza" : "tooltip.drogi.torba_ratownika"));
+        t.add(Component.translatable(kind == Kind.POLICE ? "tooltip.drogi.odznaka" : kind == Kind.FIRETRUCK ? "tooltip.drogi.helm_strazaka" : kind == Kind.MAIL ? "tooltip.drogi.torba_listonosza" : kind == Kind.BUS ? "tooltip.drogi.czapka_kierowcy" : "tooltip.drogi.torba_ratownika"));
     }
 }

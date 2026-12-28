@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "GYG",
+  " I ",
+  " I "
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:green_dye"
+  },
+  "Y": {
+   "item": "minecraft:iron_ingot"
+  },
+  "I": {
+   "item": "minecraft:iron_bars"
+  }
+ },
+ "result": {
+  "id": "drogi:przystanek_autobusowy",
+  "count": 2
+ }
+}

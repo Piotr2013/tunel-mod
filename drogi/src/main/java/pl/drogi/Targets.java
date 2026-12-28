@@ -50,7 +50,7 @@ final class Targets {
 
     static boolean is(BlockState s) {
         if (s.getBlock() instanceof CityBlock c) return switch (c.kind) {
-            case VAULT, PRESS, SHOP, DEALER, GARAGE -> true;
+            case VAULT, PRESS, SHOP, DEALER, GARAGE, RESTAURANT -> true;
             default -> false;
         };
         return s.getBlock() instanceof FuelBlock || dataCenter(s);
@@ -63,6 +63,7 @@ final class Targets {
             case PRESS -> "drukarnię pieniędzy";
             case DEALER -> "salon aut";
             case GARAGE -> "warsztat";
+            case RESTAURANT -> "restaurację";
             default -> "sklep";
         };
         return s.getBlock() instanceof FuelBlock ? "stację paliw" : "data center";

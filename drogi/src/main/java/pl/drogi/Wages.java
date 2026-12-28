@@ -19,8 +19,8 @@ final class Wages {
             case CLERK -> 6;
             case PRINTER, POSTAL -> 5;
             case GUARD -> 8;
-            case SELLER -> 6;
-            case DEALER, MECHANIC, DOCTOR -> 7;
+            case SELLER, COOK -> 6;
+            case DEALER, MECHANIC, DOCTOR, TEACHER -> 7;
             case THIEF, JAILED, INJURED, PATIENT -> 0;
         };
     }
@@ -83,6 +83,9 @@ final class Wages {
             Kierowca: §a4 zł§f za kurs + paliwo i bramki
             Konwojent: §a2 zł§f za kurs, bank płaci sam
             Lekarz: §a7 zł§f co 5 min
+            Nauczyciel: §a7 zł§f co 5 min
+            Kucharz: §a6 zł§f co 5 min
+            Kierowca autobusu: §a0 zł§f, żyje z napiwków
             Policjant, strażak, ratownik, listonosz: §a0 zł§f, płaci państwo
             §7Pieniądze wkładaj do skrzyni do 8 bloków od miejsca pracy albo wskaż inną różdżką wypłat.""";
 

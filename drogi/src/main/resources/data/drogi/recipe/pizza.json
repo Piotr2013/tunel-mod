@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "TMT",
+  "WWW"
+ ],
+ "key": {
+  "T": {
+   "item": "minecraft:beetroot"
+  },
+  "M": {
+   "item": "minecraft:milk_bucket"
+  },
+  "W": {
+   "item": "minecraft:wheat"
+  }
+ },
+ "result": {
+  "id": "drogi:pizza",
+  "count": 2
+ }
+}

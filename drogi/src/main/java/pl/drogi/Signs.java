@@ -100,7 +100,7 @@ final class Signs {
         if (d != null) for (Seen s : seen) {
             if (s.state.getValue(LimitSignBlock.FACING) != d.getOpposite()) continue;
             double a = ahead(v, s.pos, d);
-            double gap = a - (v.kind == Kind.TRUCK || v.kind == Kind.FIRETRUCK ? 3.8 : 2.6);
+            double gap = a - (v.kind.big() ? 3.8 : 2.6);
             if (gap < -1.6 || a < 0) continue; // przod auta minal juz linie
             Block b = s.state.getBlock();
             if (b instanceof LimitSignBlock) {

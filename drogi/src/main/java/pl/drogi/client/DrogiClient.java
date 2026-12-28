@@ -29,6 +29,7 @@ public final class DrogiClient {
             e.registerLayerDefinition(VehicleModel.SUV, VehicleModel::suv);
             e.registerLayerDefinition(VehicleModel.FIRETRUCK, VehicleModel::firetruck);
             e.registerLayerDefinition(VehicleModel.AMBULANCE, VehicleModel::ambulance);
+            e.registerLayerDefinition(VehicleModel.BUS, VehicleModel::bus);
             e.registerLayerDefinition(VehicleModel.VAN, VehicleModel::van);
             e.registerLayerDefinition(VehicleModel.TRUCK, VehicleModel::truck);
         });

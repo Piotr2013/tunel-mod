@@ -31,7 +31,7 @@ final class Tabs {
     static void init() {
         tab("drogi", Drogi.LIGHT, Drogi.ASPHALT, Drogi.LINE, Drogi.ZEBRA, Drogi.ROLLER, Drogi.LIGHT, Drogi.SIGN, Drogi.SIGN_STOP, Drogi.SIGN_YIELD, Drogi.SIGN_NO_ENTRY, Drogi.SIGN_CROSSING,
                 Drogi.BARRIER, Drogi.TOLL, Drogi.GARAGE_DOOR, Drogi.STOP, Drogi.FUEL, Drogi.CITY_BOARD, Drogi.BOARD);
-        tab("auta", Drogi.CAR_ITEM, Drogi.CAR_ITEM, Drogi.SPORT_ITEM, Drogi.SUV_ITEM, Drogi.TRUCK_ITEM, Drogi.VAN_ITEM, Drogi.MAIL_VAN_ITEM, Drogi.POLICE_ITEM, Drogi.FIRETRUCK_ITEM, Drogi.AMBULANCE_ITEM,
+        tab("auta", Drogi.CAR_ITEM, Drogi.CAR_ITEM, Drogi.SPORT_ITEM, Drogi.SUV_ITEM, Drogi.TRUCK_ITEM, Drogi.VAN_ITEM, Drogi.MAIL_VAN_ITEM, Drogi.BUS_ITEM, Drogi.POLICE_ITEM, Drogi.FIRETRUCK_ITEM, Drogi.AMBULANCE_ITEM,
                 Drogi.LICENSE, Drogi.SCHEDULE, Drogi.DEALER, Drogi.GARAGE, () -> Items.VILLAGER_SPAWN_EGG);
         List<Supplier<? extends ItemLike>> bank = new ArrayList<>(List.<Supplier<? extends ItemLike>>of(Drogi.BANK_PLAN, Drogi.COUNTER, Drogi.VAULT, Drogi.PRESS, () -> Items.PAPER, Drogi.VAN_ITEM));
         bank.addAll(Drogi.MONEY);
@@ -42,6 +42,11 @@ final class Tabs {
         tab("szpital", Drogi.MEDKIT, Drogi.HOSPITAL_PLAN, Drogi.HOSPITAL, Drogi.MEDIC_BAG, Drogi.AMBULANCE_ITEM, Drogi.MEDKIT);
         tab("praca", Drogi.CONTRACT, Drogi.CONTRACT, Drogi.SHOP, Drogi.HOTDOG, Drogi.COFFEE, Drogi.WAND, Drogi.PAY_WAND, Drogi.SALE_WAND);
         tab("poczta", Drogi.LETTER, Drogi.POST_PLAN, Drogi.POST, Drogi.MAILBOX, Drogi.LETTER, Drogi.POSTMAN_BAG, Drogi.MAIL_VAN_ITEM);
+        tab("autobusy", Drogi.BUS_ITEM, Drogi.BUS_ITEM, Drogi.BUS_STOP, Drogi.BUS_CAP);
+        tab("szkola", Drogi.SCHOOL, Drogi.SCHOOL_PLAN, Drogi.SCHOOL, Drogi.CONTRACT);
+        List<Supplier<? extends ItemLike>> food = new ArrayList<>(List.<Supplier<? extends ItemLike>>of(Drogi.RESTAURANT_PLAN, Drogi.RESTAURANT, Drogi.CONTRACT));
+        food.addAll(Drogi.DISHES);
+        tab("restauracja", Drogi.DISHES.getFirst(), food.toArray(Supplier[]::new));
     }
 
     private Tabs() {}

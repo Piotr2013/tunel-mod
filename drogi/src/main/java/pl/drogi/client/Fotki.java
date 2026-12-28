@@ -243,34 +243,29 @@ public final class Fotki {
         if (at == 60) shot("auto-" + k.name().toLowerCase(java.util.Locale.ROOT));
     }
 
-    /** Zdjecia tylko nowych rzeczy: poczta, auto pocztowe, listy i zlodziej z bliska. */
+    /** Zdjecia tylko nowych rzeczy: szkola, restauracja i autobus. */
     private void fresh(Minecraft mc) {
+        BlockPos a = new BlockPos(-300, G, 0), b = new BlockPos(-340, G, 0);
         if (t == 5) {
             mc.options.fov().set(60);
             mc.getWindow().setWindowed(1280, 720);
-            server((l, p) -> { l.setDayTime(4000); p.getAbilities().flying = true; p.onUpdateAbilities(); LicenseHelp.building(l, Building.POST, new BlockPos(-300, G, 0)); LicenseHelp.mail(l, new BlockPos(-300, G, 0)); p.teleportTo(l, -291.5, G + 6, -14, 22, 18); });
+            server((l, p) -> { l.setDayTime(3000); p.getAbilities().flying = true; p.onUpdateAbilities(); LicenseHelp.building(l, Building.SCHOOL, a); LicenseHelp.building(l, Building.RESTAURANT, b); p.teleportTo(l, -292, G + 6, -16, 22, 16); LicenseHelp.fresh(l, a, b); });
         }
-        
-        if (t == 95) server((l, p) -> p.teleportTo(l, -297.5, G + 1.1, 1.3, 25, 8));
-        if (t == 140) shot("n2-okienko");
-        if (t == 145) server((l, p) -> p.teleportTo(l, -296.0, G + 1, -5.0, 20, 14));
-        if (t == 190) shot("n3-skrzynka");
-        if (t == 195) server((l, p) -> p.teleportTo(l, -309.5, G + 1.4, -24.2, 0, 4));
-        if (t == 250) shot("n4-ekipa");
-        if (t == 255) server((l, p) -> LicenseHelp.letter(p, false));
-        if (t == 275) LetterItem.screen.accept(mc.player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND);
-        if (t == 295) shot("n5-pisanie");
-        if (t == 300) { mc.setScreen(null); server((l, p) -> LicenseHelp.letter(p, true)); }
-        if (t == 320) LetterItem.screen.accept(mc.player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND);
-        if (t == 340) shot("n6-czytanie");
-        if (t == 345) mc.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true));
-        if (t == 370) shot("n7-zakladki");
-        if (t == 372) for (var c : java.util.List.copyOf(mc.screen.children())) if (c instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals(">")) b.onPress();
-        if (t == 390) shot("n8-zakladki2");
-        if (t == 395) { mc.setScreen(null); server((l, p) -> p.teleportTo(l, -291.5, G + 6, -14, 22, 18)); }
-        if (t == 450) shot("n1-poczta");
-        if (t == 455) server((l, p) -> { var v = Kind.MAIL.type().create(l); v.moveTo(-318, G + 1, -10, -35, 0); l.addFreshEntity(v); p.teleportTo(l, -313.5, G + 2.2, -4.5, 142, 14); });
-        if (t == 510) shot("n9-auto");
-        if (t == 520) mc.stop();
+        if (t == 100) shot("n1-szkola");
+        if (t == 105) server((l, p) -> p.teleportTo(l, -306.5, G + 2.6, 5.5, -42, 24));
+        if (t == 500) shot("n2-klasa");
+        if (t == 505) server((l, p) -> p.teleportTo(l, -331, G + 5, -13, 32, 16));
+        if (t == 560) shot("n3-restauracja");
+        if (t == 565) server((l, p) -> p.teleportTo(l, -334.5, G + 2.4, 1.6, 38, 22));
+        if (t == 620) shot("n4-stoliki");
+        if (t == 625) server((l, p) -> p.teleportTo(l, -339.5, G + 1.4, 5.5, 0, 14));
+        if (t == 680) shot("n5-kuchnia");
+        if (t == 685) server((l, p) -> p.teleportTo(l, -318.3, G + 2.6, -16.3, 128, 14));
+        if (t == 740) shot("n6-autobus");
+        if (t == 745) server((l, p) -> p.teleportTo(l, -318.5, G + 1.6, -20.5, 90, 0));
+        if (t == 790) shot("n7-autobus-bok");
+        if (t == 795) server((l, p) -> { p.teleportTo(l, -299.5, G + 1, 10, 0, 10); LicenseHelp.quiz(l, a, p); });
+        if (t == 840) shot("n8-sprawdzian");
+        if (t == 850) mc.stop();
     }
 }

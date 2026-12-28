@@ -38,7 +38,7 @@ public class Staff extends PathfinderMob {
     public enum Role {
         CLERK("Kasjer"), PRINTER("Drukarz"), GUARD("Ochroniarz"), THIEF("Złodziej"), JAILED("Aresztowany"),
         SELLER("Sprzedawca"), DEALER("Sprzedawca aut"), MECHANIC("Mechanik"),
-        DOCTOR("Lekarz"), INJURED("Poszkodowany"), PATIENT("Pacjent"), POSTAL("Pocztowiec");
+        DOCTOR("Lekarz"), INJURED("Poszkodowany"), PATIENT("Pacjent"), POSTAL("Pocztowiec"), TEACHER("Nauczyciel"), COOK("Kucharz");
 
         final String label;
 
@@ -54,6 +54,8 @@ public class Staff extends PathfinderMob {
             if (s.is(Drogi.HOSPITAL.get())) return DOCTOR;
             if (s.is(Drogi.SHOP.get())) return SELLER;
             if (s.is(Drogi.POST.get())) return POSTAL;
+            if (s.is(Drogi.SCHOOL.get())) return TEACHER;
+            if (s.is(Drogi.RESTAURANT.get())) return COOK;
             if (s.is(Drogi.DEALER.get())) return DEALER;
             if (s.is(Drogi.GARAGE.get())) return MECHANIC;
             return null;
@@ -119,6 +121,7 @@ public class Staff extends PathfinderMob {
     static Staff hire(Villager v, BlockPos post) {
         Role role = Role.of(v.level().getBlockState(post));
         if (role == null) return null;
+        boolean graduate = v.getPersistentData().getBoolean(SchoolBlockEntity.GRADUATE);
         v.releasePoi(MemoryModuleType.HOME);
         v.releasePoi(MemoryModuleType.JOB_SITE);
         v.releasePoi(MemoryModuleType.POTENTIAL_JOB_SITE);
@@ -126,6 +129,7 @@ public class Staff extends PathfinderMob {
         Staff s = v.convertTo(Drogi.STAFF.get(), false);
         if (s == null) return null;
         s.become(role, post);
+        if (graduate) s.getPersistentData().putBoolean(SchoolBlockEntity.GRADUATE, true);
         return s;
     }
 
@@ -148,7 +152,7 @@ public class Staff extends PathfinderMob {
     private boolean advance = true;
 
     boolean strike() {
-        return wage > Wages.DAY;
+        return wage > Wages.DAY * (getPersistentData().getBoolean(SchoolBlockEntity.GRADUATE) ? 2 : 1); // absolwent jest cierpliwszy
     }
 
     static boolean striking(Level level, BlockPos post) {
@@ -169,7 +173,7 @@ public class Staff extends PathfinderMob {
             advance = false;
             Wages.remind(level(), post, "§a" + getName().getString() + " wziął wypłatę: " + due + " zł.");
         } else if (wage < Wages.DAY) return;
-        else if ((wage - Wages.DAY) % 6000 == 0) {
+        else if (strike() && (wage - Wages.DAY) % 6000 < 100 && wage % 100 == 0) {
             Wages.remind(level(), post, "§e" + getName().getString() + " strajkuje! §fWłóż " + due + " zł do skrzyni do 8 bloków od miejsca pracy.");
         }
     }
@@ -267,12 +271,14 @@ public class Staff extends PathfinderMob {
             convertTo(EntityType.VILLAGER, false);
         } else if (strike()) {
             Drogi.say(p, "§e" + getName().getString() + ": Strajk! §fCzekam na " + Wages.of(role()) + " zł w skrzyni obok.");
-        } else if ((role() == Role.CLERK || role() == Role.SELLER || role() == Role.DEALER || role() == Role.MECHANIC) && !missing().isEmpty() && p.isSecondaryUseActive()) {
+        } else if ((role() == Role.CLERK || role() == Role.SELLER || role() == Role.DEALER || role() == Role.MECHANIC || role() == Role.COOK || role() == Role.TEACHER) && !missing().isEmpty() && p.isSecondaryUseActive()) {
             Drogi.say(p, getName().getString() + ":" + missing());
         } else if (role() == Role.CLERK && level().getBlockState(post).is(Drogi.COUNTER.get())) {
             Bank.open(level(), post, p);
         } else if (role() == Role.POSTAL && missing().isEmpty() && level().getBlockEntity(post) instanceof PostBlockEntity office) {
             office.open(p);
+        } else if (role() == Role.TEACHER && level().getBlockEntity(post) instanceof SchoolBlockEntity school) {
+            school.open(p);
         } else if (level().getBlockEntity(post) instanceof ShopBlockEntity shop && Role.of(level().getBlockState(post)) == role()) {
             shop.open(p);
         } else {

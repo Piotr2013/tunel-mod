@@ -852,4 +852,76 @@ public final class DrogiTests {
             h.assertTrue(LetterItem.data(back).getString("tekst").contains(back.isEmpty() ? "?" : p.getName().getString()) && LetterItem.data(back).getString("od_kto").equals(MailData.name(who)), "zla odpowiedz " + LetterItem.data(back));
         });
     }
+
+    @GameTest(template = EMPTY, batch = "autobus", timeoutTicks = 3000)
+    public static void autobusWoziPasazerow(GameTestHelper h) {
+        road(h);
+        BlockPos a = new BlockPos(8, 2, 8), b = new BlockPos(16, 2, 21);
+        h.setBlock(a, Drogi.BUS_STOP.get());
+        h.setBlock(b, Drogi.BUS_STOP.get());
+        Vehicle bus = vehicle(h, Kind.BUS, new BlockPos(3, 2, 4), -90);
+        var driver = h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 9));
+        PoliceBadgeItem.hire(driver, Kind.BUS);
+        h.assertTrue(PoliceBadgeItem.board(driver, Kind.BUS) == bus, "kierowca nie wsiadl");
+        var v = h.spawn(EntityType.VILLAGER, new BlockPos(9, 2, 9));
+        ((BusStopBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(a))).invite(v, h.absolutePos(b));
+        boolean[] rode = {false};
+        h.succeedWhen(() -> {
+            rode[0] |= v.getVehicle() == bus;
+            h.assertTrue(rode[0] && v.getVehicle() == null && !v.isNoAi() && v.blockPosition().closerThan(h.absolutePos(b), 7) && Money.count(bus.trunk) == 2,
+                    bus.status() + ", jechal " + rode[0] + ", bilety " + Money.count(bus.trunk) + ", jest w " + h.relativePos(v.blockPosition()));
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "szkola", timeoutTicks = 1200)
+    public static void dzieciChodzaDoSzkoly(GameTestHelper h) {
+        for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
+        BlockPos desk = new BlockPos(10, 2, 14);
+        h.setBlock(desk, Drogi.SCHOOL.get());
+        h.setBlock(new BlockPos(10, 2, 10), Blocks.OAK_STAIRS);
+        Staff teacher = Staff.hire(h.spawn(EntityType.VILLAGER, new BlockPos(11, 2, 14)), h.absolutePos(desk));
+        h.assertTrue(teacher.role() == Staff.Role.TEACHER, "nie jest nauczycielem");
+        var kid = h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 3));
+        kid.setAge(-24000);
+        kid.getPersistentData().putInt(SchoolBlockEntity.LESSONS, 2);
+        h.getLevel().setDayTime(2000);
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        Quiz quiz = new Quiz((SchoolBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(desk)), p);
+        for (int i = 0; i < 7; i++) quiz.answer(quiz.correct(), p);
+        quiz.answer("nie wiem", p);
+        h.assertTrue(Money.count(p.getInventory()) == Quiz.DAILY * Quiz.PRIZE, "nagrody " + Money.count(p.getInventory()));
+        for (int i = 0; i < 300; i++) h.assertTrue(new java.util.HashSet<>(Quiz.ask(p.getRandom()).answers()).size() == 4, "powtorzona odpowiedz");
+        h.runAfterDelay(700, () -> {
+            h.assertTrue(kid.distanceToSqr(h.absolutePos(new BlockPos(10, 2, 10)).getCenter()) < 9, "dziecko nie siedzi w lawce, jest w " + h.relativePos(kid.blockPosition()));
+            h.getLevel().setDayTime(7100);
+        });
+        h.runAfterDelay(760, () -> {
+            h.assertTrue(kid.getPersistentData().getBoolean(SchoolBlockEntity.GRADUATE) && !kid.isBaby(), "nie skonczylo szkoly");
+            Staff s = Staff.hire(kid, h.absolutePos(desk));
+            s.wage = Wages.DAY + 50;
+            h.assertTrue(!s.strike(), "absolwent strajkuje za wczesnie");
+            s.wage = Wages.DAY * 2 + 50;
+            h.assertTrue(s.strike(), "absolwent nigdy nie strajkuje");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "restauracja", timeoutTicks = 1500)
+    public static void goscieJedzaIPlaca(GameTestHelper h) {
+        for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
+        BlockPos kitchen = new BlockPos(10, 2, 14);
+        h.setBlock(kitchen, Drogi.RESTAURANT.get());
+        h.setBlock(new BlockPos(6, 2, 10), Blocks.OAK_STAIRS);
+        Staff.hire(h.spawn(EntityType.VILLAGER, new BlockPos(11, 2, 14)), h.absolutePos(kitchen));
+        var guest = h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 3));
+        h.getLevel().setDayTime(2000);
+        ShopBlockEntity shop = (ShopBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(kitchen));
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.getInventory().add(new ItemStack(Drogi.MONEY.get(3).get()));
+        shop.click(10, false, p);
+        h.assertTrue(p.getInventory().countItem(Diners.dish(0)) == 1 && Money.count(p.getInventory()) == 2 && shop.till == ShopBlockEntity.START + 800, "zakup burgera");
+        shop.npc();
+        h.assertTrue(shop.diners.size() == 1, "nikt nie przyszedl");
+        h.succeedWhen(() -> h.assertTrue(shop.till >= ShopBlockEntity.START + 1100 && shop.diners.size() == 0 && guest.getMainHandItem().isEmpty(), "kasa " + shop.till + ", gosc w " + h.relativePos(guest.blockPosition())));
+    }
 }

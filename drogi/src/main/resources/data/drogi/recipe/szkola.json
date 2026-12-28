@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "SBS",
+  "PDP",
+  "PPP"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:green_dye"
+  },
+  "B": {
+   "item": "minecraft:book"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "D": {
+   "item": "minecraft:bookshelf"
+  }
+ },
+ "result": {
+  "id": "drogi:szkola",
+  "count": 1
+ }
+}

@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** Gotowe budynki miejskie. Uklad lokalny: x w bok, y w gore (0 = podloga), z w glab (0 = front). */
 public enum Building {
-    POLICE(BoardStyle.POLICE), BANK(BoardStyle.BANK), FIRE(BoardStyle.FIRE), HOSPITAL(BoardStyle.HOSPITAL), POST(BoardStyle.POST);
+    POLICE(BoardStyle.POLICE), BANK(BoardStyle.BANK), FIRE(BoardStyle.FIRE), HOSPITAL(BoardStyle.HOSPITAL), POST(BoardStyle.POST), SCHOOL(BoardStyle.SCHOOL), RESTAURANT(BoardStyle.RESTAURANT);
 
     private final BoardStyle style;
 
@@ -84,6 +84,8 @@ public enum Building {
             case FIRE -> fire(d);
             case HOSPITAL -> hospital(d);
             case POST -> post(d);
+            case SCHOOL -> school(d);
+            case RESTAURANT -> restaurant(d);
         }
         Rotation r = Rotation.NONE;
         for (Rotation x : Rotation.values()) if (x.rotate(Direction.SOUTH) == dir) r = x;
@@ -338,6 +340,69 @@ public enum Building {
     }
 
     /** Poczta 18 na 11: okienko, sortownia i garaz na auto pocztowe. */
+    /** Szkola 17 na 15: korytarz z ksiazkami i klasa na 16 dzieci. */
+    private static void school(Draft d) {
+        Block inner = Blocks.WHITE_CONCRETE;
+        shell(d, -8, 8, 8, 14, 5, Blocks.YELLOW_TERRACOTTA, Blocks.BRICKS, Blocks.RED_TERRACOTTA, inner, Blocks.OAK_PLANKS);
+        for (int x : new int[] {-5, 0, 5}) for (int z : new int[] {2, 7, 11}) d.set(x, 6, z, Blocks.SEA_LANTERN);
+        entrance(d, 6);
+        for (int x : new int[] {-6, -5, -4, -3, 3, 4, 5, 6}) for (int y = 2; y <= 4; y++) d.set(x, y, 0, Blocks.LIGHT_BLUE_STAINED_GLASS);
+        for (int z : new int[] {6, 7, 9, 10, 12}) for (int y = 2; y <= 4; y++) for (int x : new int[] {-8, 8}) d.set(x, y, z, Blocks.LIGHT_BLUE_STAINED_GLASS);
+        for (int x = -7; x <= 7; x++) for (int y = 1; y <= 5; y++) d.set(x, y, 4, inner);
+        d.door(0, 4, Blocks.OAK_DOOR, Direction.SOUTH, DoorHingeSide.LEFT);
+        for (int x : new int[] {-7, -6, 6, 7}) for (int y = 1; y <= 3; y++) d.set(x, y, 3, Blocks.BOOKSHELF);
+        for (int x = 2; x <= 4; x++) d.set(x, 1, 3, Blocks.BARREL); // szafki na plecaki
+        d.set(-3, 1, 3, Blocks.POTTED_FERN);
+        // laweczki przodem do tablicy
+        for (int z : new int[] {6, 9}) for (int x : new int[] {-6, -5, -3, -2, 2, 3, 5, 6}) {
+            d.stair(x, 1, z, Blocks.SPRUCE_STAIRS, Direction.NORTH);
+            d.set(x, 1, z + 1, Blocks.BIRCH_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP));
+        }
+        for (int x = -3; x <= 3; x++) for (int y = 2; y <= 4; y++) d.set(x, y, 13, Math.abs(x) == 3 || y == 4 ? Blocks.STRIPPED_OAK_WOOD : Blocks.GREEN_TERRACOTTA);
+        for (int x = -3; x <= 3; x++) d.set(x, 1, 13, Blocks.STRIPPED_OAK_WOOD);
+        d.set(-1, 1, 12, Drogi.SCHOOL.get().defaultBlockState().setValue(CityBlock.FACING, Direction.NORTH));
+        d.set(-6, 1, 13, Blocks.BOOKSHELF);
+        d.set(-5, 1, 13, Blocks.CARTOGRAPHY_TABLE);
+        d.set(6, 1, 13, Blocks.BARREL); // wyplata nauczyciela
+        d.set(5, 1, 13, Blocks.POTTED_BAMBOO);
+        // przystanek szkolny
+        d.set(5, 0, -2, Blocks.STONE_BRICKS);
+        d.set(5, 1, -2, Drogi.BUS_STOP.get().defaultBlockState().setValue(BusStopBlock.FACING, Direction.NORTH));
+    }
+
+    /** Restauracja 15 na 13: cztery stoliki, lada i otwarta kuchnia. */
+    private static void restaurant(Draft d) {
+        shell(d, -7, 7, 7, 12, 4, Blocks.WHITE_TERRACOTTA, Blocks.DARK_OAK_PLANKS, Blocks.RED_CONCRETE, Blocks.BIRCH_PLANKS, Blocks.SPRUCE_PLANKS);
+        for (int x : new int[] {-4, 0, 4}) for (int z : new int[] {3, 6, 10}) d.set(x, 5, z, Blocks.SEA_LANTERN);
+        entrance(d, 5);
+        for (int x = -6; x <= 6; x++) if (Math.abs(x) > 1) for (int y = 2; y <= 3; y++) d.set(x, y, 0, Blocks.GLASS);
+        for (int x = -7; x <= 7; x++) d.set(x, 4, -1, x % 2 == 0 ? Blocks.RED_WOOL : Blocks.WHITE_WOOL); // markiza
+        for (int x : new int[] {-4, 4}) for (int z : new int[] {3, 6}) {
+            d.set(x, 1, z, Blocks.DARK_OAK_FENCE);
+            d.set(x, 2, z, Blocks.RED_CARPET);
+            d.stair(x - 1, 1, z, Blocks.SPRUCE_STAIRS, Direction.WEST);
+            d.stair(x + 1, 1, z, Blocks.SPRUCE_STAIRS, Direction.EAST);
+        }
+        d.set(-6, 1, 1, Blocks.POTTED_BAMBOO);
+        d.set(6, 1, 1, Blocks.POTTED_BAMBOO);
+        // lada z przejsciem po prawej, za nia kuchnia
+        for (int x = -6; x <= 4; x++) {
+            d.set(x, 1, 8, Blocks.DARK_OAK_PLANKS);
+            d.set(x, 4, 8, Blocks.DARK_OAK_PLANKS);
+        }
+        d.set(0, 1, 8, Drogi.RESTAURANT.get().defaultBlockState().setValue(CityBlock.FACING, Direction.NORTH));
+        d.set(-3, 2, 8, Blocks.CAKE);
+        d.set(3, 2, 8, Blocks.LANTERN);
+        for (int x : new int[] {-5, -4, -1}) d.set(x, 1, 11, Blocks.SMOKER.defaultBlockState().setValue(net.minecraft.world.level.block.AbstractFurnaceBlock.FACING, Direction.NORTH));
+        d.set(-6, 1, 11, Blocks.SMOOTH_QUARTZ);
+        d.set(-3, 1, 11, Blocks.SMOOTH_QUARTZ);
+        d.set(-2, 1, 11, Blocks.CAULDRON);
+        d.set(0, 1, 11, Blocks.SMOOTH_QUARTZ);
+        for (int x = 2; x <= 4; x++) for (int y = 1; y <= 2; y++) d.set(x, y, 11, Blocks.BARREL);
+        d.set(6, 1, 11, Blocks.BARREL); // wyplata kucharza
+        for (int x = -6; x <= 0; x++) d.set(x, 3, 11, Blocks.IRON_BARS);
+    }
+
     private static void post(Draft d) {
         Block yellow = Blocks.YELLOW_CONCRETE, blue = Blocks.BLUE_CONCRETE;
         shell(d, -5, 5, 12, 10, 4, yellow, blue, blue, Blocks.WHITE_CONCRETE, Blocks.SMOOTH_SANDSTONE);
@@ -441,6 +506,10 @@ public enum Building {
                 for (int i = 0; i < 2; i++) net.neoforged.neoforge.items.ItemHandlerHelper.giveItemToPlayer(by, CardItem.of(d.code)); // dla Ciebie i kolegi
             }
         });
+        if (by != null) plan.keySet().forEach(p -> {
+            if (level.getBlockEntity(p) instanceof ShopBlockEntity shop) shop.owner = by.getUUID();
+        });
+        if (this == SCHOOL || this == RESTAURANT) return;
         Kind kind = this == POLICE ? Kind.POLICE : this == BANK ? Kind.VAN : this == FIRE ? Kind.FIRETRUCK : this == POST ? Kind.MAIL : Kind.AMBULANCE;
         BlockPos at = this == POLICE ? local(ground, dir, 8, 1, 5) : this == BANK ? local(ground, dir, -4, 1, 18) : this == FIRE ? local(ground, dir, 8, 1, 6) : this == POST ? local(ground, dir, 8, 1, 5) : local(ground, dir, 10, 1, 6);
         Vehicle car = kind.type().create(level); // przodem do wyjazdu, furgonetka na podjezdzie z tylu

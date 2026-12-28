@@ -365,10 +365,10 @@ public class Vehicle extends VehicleEntity {
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity e, EntityDimensions d, float scale) {
         int i = Math.max(0, getPassengers().indexOf(e));
-        double side = i % 2 == 0 ? 0.42 : -0.42;
-        double front = kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 1.45 : kind == Kind.AMBULANCE && i > 0 ? -0.6 : kind == Kind.VAN || kind == Kind.AMBULANCE ? 0.85 : i < 2 ? 0.15 : -0.75;
-        double up = kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 0.9 : kind == Kind.VAN || kind == Kind.AMBULANCE ? 0.65 : kind == Kind.SUV ? 0.62 : 0.38;
-        if (!(e instanceof Player)) up -= kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 0.4 : kind == Kind.VAN || kind == Kind.AMBULANCE ? 0.5 : 0.63; // villager nie zgina nog, wiec siedzi nizej
+        double side = kind == Kind.BUS && i > 0 ? i % 2 == 0 ? 0.72 : -0.72 : i % 2 == 0 ? 0.42 : -0.42;
+        double front = kind == Kind.BUS ? i == 0 ? 2.05 : 0.95 - (i - 1) / 2 * 1.05 : kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 1.45 : kind == Kind.AMBULANCE && i > 0 ? -0.6 : kind == Kind.VAN || kind == Kind.AMBULANCE ? 0.85 : i < 2 ? 0.15 : -0.75;
+        double up = kind == Kind.BUS ? 0.85 : kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 0.9 : kind == Kind.VAN || kind == Kind.AMBULANCE ? 0.65 : kind == Kind.SUV ? 0.62 : 0.38;
+        if (!(e instanceof Player)) up -= kind == Kind.BUS ? 0.35 : kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 0.4 : kind == Kind.VAN || kind == Kind.AMBULANCE ? 0.5 : 0.63; // villager nie zgina nog, wiec siedzi nizej
         return new Vec3(side, up, front).yRot(-getYRot() * Mth.DEG_TO_RAD);
     }
 
@@ -405,7 +405,7 @@ public class Vehicle extends VehicleEntity {
         if (!getPassengers().isEmpty() || !m.startRiding(this, true)) return false;
         m.setNoAi(true); // kierowca siedzi i nie probuje nigdzie isc
         m.setPersistenceRequired();
-        if ((kind.service() || kind == Kind.MAIL) && home == null) home = blockPosition();
+        if ((kind.service() || kind == Kind.MAIL || kind == Kind.BUS) && home == null) home = blockPosition();
         return true;
     }
 
@@ -425,6 +425,18 @@ public class Vehicle extends VehicleEntity {
             setColor(dye.getDyeColor().getTextureDiffuseColor());
             held.consume(1, p);
             return InteractionResult.CONSUME;
+        }
+        if (kind == Kind.BUS && mobDriver() != null) {
+            if (getPassengers().size() >= kind.seats) {
+                Drogi.say(p, "§eAutobus jest pełny.");
+                return InteractionResult.CONSUME;
+            }
+            if (!p.hasInfiniteMaterials() && !Money.pay(p, BusStopBlockEntity.TICKET)) {
+                Drogi.say(p, "§cBilet kosztuje " + BusStopBlockEntity.TICKET + " zł.");
+                return InteractionResult.CONSUME;
+            }
+            if (!p.hasInfiniteMaterials()) Money.stacks(BusStopBlockEntity.TICKET).forEach(trunk::addItem);
+            Drogi.say(p, "§aZapraszam! §f" + status() + ". Wysiadasz, wciskając Shift.");
         }
         return p.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
     }

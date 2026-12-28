@@ -36,6 +36,9 @@
   "drogi:sygnalizator",
   "drogi:pasy",
   "drogi:poczta",
-  "drogi:skrzynka_pocztowa"
+  "drogi:skrzynka_pocztowa",
+  "drogi:szkola",
+  "drogi:restauracja",
+  "drogi:przystanek_autobusowy"
  ]
 }

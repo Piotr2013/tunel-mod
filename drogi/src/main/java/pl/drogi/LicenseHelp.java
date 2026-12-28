@@ -263,4 +263,40 @@ public final class LicenseHelp {
         LetterItem.set(s, t);
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, s);
     }
+
+    public static void fresh(ServerLevel l, BlockPos school, BlockPos food) {
+        staff(l, school.offset(-1, 1, 12), school.offset(0, 1, 12));
+        staff(l, food.offset(0, 1, 8), food.offset(0, 1, 9));
+        for (int i = 0; i < 9; i++) {
+            var v = EntityType.VILLAGER.create(l);
+            v.setAge(-24000);
+            v.moveTo(school.getX() - 4 + i, school.getY() + 1, school.getZ() + 8.5, 0, 0);
+            l.addFreshEntity(v);
+        }
+        for (int i = 0; i < 6; i++) {
+            var v = EntityType.VILLAGER.create(l);
+            v.moveTo(food.getX() - 2 + i % 3, food.getY() + 1, food.getZ() + 4 + i / 3, 0, 0);
+            l.addFreshEntity(v);
+        }
+        if (l.getBlockEntity(food.offset(0, 1, 8)) instanceof ShopBlockEntity s) l.getServer().tell(new net.minecraft.server.TickTask(l.getServer().getTickCount() + 380, () -> { for (int i = 0; i < 5; i++) s.npc(); }));
+        Vehicle bus = Kind.BUS.type().create(l);
+        bus.moveTo(food.getX() + 15.5, food.getY() + 1, food.getZ() - 20.5, 0, 0);
+        l.addFreshEntity(bus);
+        for (int i = 0; i < 7; i++) {
+            var v = EntityType.VILLAGER.create(l);
+            v.moveTo(bus.position());
+            l.addFreshEntity(v);
+            if (i == 0) {
+                PoliceBadgeItem.hire(v, Kind.BUS);
+                bus.hire(v);
+            } else {
+                v.startRiding(bus, true);
+                v.setNoAi(true);
+            }
+        }
+    }
+
+    public static void quiz(ServerLevel l, BlockPos school, net.minecraft.world.entity.player.Player p) {
+        if (l.getBlockEntity(school.offset(-1, 1, 12)) instanceof SchoolBlockEntity s) s.open(p);
+    }
 }

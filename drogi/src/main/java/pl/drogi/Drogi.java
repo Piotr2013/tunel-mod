@@ -130,6 +130,20 @@ public final class Drogi {
     public static final DeferredItem<BuildingItem> POST_PLAN = ITEMS.register("plan_poczty", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.POST));
     public static final DeferredItem<VehicleItem> MAIL_VAN_ITEM = vehicleItem("auto_pocztowe", Kind.MAIL);
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> MAIL_VAN = vehicle("auto_pocztowe", Kind.MAIL, 2.2F, 2.3F);
+    public static final DeferredBlock<BusStopBlock> BUS_STOP = BLOCKS.register("przystanek_autobusowy", () -> new BusStopBlock(metal()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BusStopBlockEntity>> BUS_STOP_BE = BLOCK_ENTITIES.register("przystanek_autobusowy",
+            () -> BlockEntityType.Builder.of(BusStopBlockEntity::new, BUS_STOP.get()).build(null));
+    public static final DeferredItem<PoliceBadgeItem> BUS_CAP = ITEMS.register("czapka_kierowcy", () -> new PoliceBadgeItem(new Item.Properties().stacksTo(16), Kind.BUS));
+    public static final DeferredItem<VehicleItem> BUS_ITEM = vehicleItem("autobus", Kind.BUS);
+    public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> BUS = vehicle("autobus", Kind.BUS, 2.5F, 2.9F);
+    public static final DeferredBlock<CityBlock> SCHOOL = BLOCKS.register("szkola", () -> new CityBlock(stone(), CityBlock.Kind.SCHOOL));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SchoolBlockEntity>> SCHOOL_BE = BLOCK_ENTITIES.register("szkola",
+            () -> BlockEntityType.Builder.of(SchoolBlockEntity::new, SCHOOL.get()).build(null));
+    public static final DeferredItem<BuildingItem> SCHOOL_PLAN = ITEMS.register("plan_szkoly", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.SCHOOL));
+    public static final DeferredBlock<CityBlock> RESTAURANT = BLOCKS.register("restauracja", () -> new CityBlock(stone(), CityBlock.Kind.RESTAURANT));
+    public static final DeferredItem<BuildingItem> RESTAURANT_PLAN = ITEMS.register("plan_restauracji", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.RESTAURANT));
+    /** W kolejnosci cen w Diners. */
+    public static final java.util.List<DeferredItem<Item>> DISHES = java.util.List.of(dish("burger", 9), dish("pizza", 10), dish("pierogi", 8), dish("zupa_pomidorowa", 6), dish("frytki", 5), dish("lemoniada", 3));
     public static final DeferredItem<VehicleItem> SPORT_ITEM = vehicleItem("auto_sportowe", Kind.SPORT);
     public static final DeferredItem<VehicleItem> SUV_ITEM = vehicleItem("auto_terenowe", Kind.SUV);
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> SPORT = vehicle("auto_sportowe", Kind.SPORT, 2.0F, 1.3F);
@@ -139,7 +153,7 @@ public final class Drogi {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BoardBlockEntity>> BOARD_BE = BLOCK_ENTITIES.register("szyld",
             () -> BlockEntityType.Builder.of(BoardBlockEntity::new, CITY_BOARD.get(), BOARD.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShopBlockEntity>> SHOP_BE = BLOCK_ENTITIES.register("sklep",
-            () -> BlockEntityType.Builder.of(ShopBlockEntity::new, SHOP.get(), DEALER.get(), GARAGE.get()).build(null));
+            () -> BlockEntityType.Builder.of(ShopBlockEntity::new, SHOP.get(), DEALER.get(), GARAGE.get(), RESTAURANT.get()).build(null));
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> VAN = vehicle("furgonetka", Kind.VAN, 2.2F, 2.3F);
     public static final DeferredHolder<EntityType<?>, EntityType<Staff>> STAFF = ENTITIES.register("pracownik",
             () -> EntityType.Builder.of(Staff::new, MobCategory.MISC).sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(10).build("pracownik"));
@@ -160,7 +174,7 @@ public final class Drogi {
 
     static {
         for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, LIGHT, SIGN_STOP, SIGN_YIELD, SIGN_NO_ENTRY, SIGN_CROSSING, ZEBRA, STOP, FUEL, COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, CITY_BOARD, BOARD,
-                HOSPITAL, FIREHOUSE, POST, MAILBOX, HYDRANT, PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
+                HOSPITAL, FIREHOUSE, POST, MAILBOX, BUS_STOP, SCHOOL, RESTAURANT, HYDRANT, PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
         Tabs.init();
     }
 
@@ -211,6 +225,10 @@ public final class Drogi {
 
     private static BlockBehaviour.Properties metal() {
         return BlockBehaviour.Properties.of().strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion();
+    }
+
+    private static DeferredItem<Item> dish(String name, int food) {
+        return ITEMS.register(name, () -> new Item(new Item.Properties().food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(food).saturationModifier(0.8F).build())));
     }
 
     private static DeferredItem<VehicleItem> vehicleItem(String name, Kind kind) {

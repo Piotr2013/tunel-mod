@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "GIG",
+  "SFS"
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:green_dye"
+  },
+  "I": {
+   "item": "minecraft:iron_block"
+  },
+  "S": {
+   "tag": "minecraft:wooden_stairs"
+  },
+  "F": {
+   "item": "drogi:ciezarowka"
+  }
+ },
+ "result": {
+  "id": "drogi:autobus",
+  "count": 1
+ }
+}

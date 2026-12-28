@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "B",
+  "M",
+  "B"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:bread"
+  },
+  "M": {
+   "item": "minecraft:cooked_beef"
+  }
+ },
+ "result": {
+  "id": "drogi:burger",
+  "count": 2
+ }
+}
