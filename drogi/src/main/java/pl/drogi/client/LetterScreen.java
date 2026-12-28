@@ -50,7 +50,7 @@ final class LetterScreen extends Screen {
             addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(x + 117, y + H + 6, 113, 20).build());
             return;
         }
-        MultiLineEditBox box = new MultiLineEditBox(font, x + 10, y + 34, W - 20, H - 44, Component.literal("Napisz coś miłego, zaproś albo zapytaj..."), title);
+        MultiLineEditBox box = new MultiLineEditBox(font, x + 10, y + 34, W - 20, H - 56, Component.literal("Napisz coś miłego, zaproś albo zapytaj..."), title);
         box.setCharacterLimit(LetterItem.MAX);
         box.setValue(text);
         box.setValueListener(s -> text = s);

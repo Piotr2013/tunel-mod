@@ -250,10 +250,10 @@ public final class Fotki {
             mc.getWindow().setWindowed(1280, 720);
             server((l, p) -> { l.setDayTime(4000); p.getAbilities().flying = true; p.onUpdateAbilities(); LicenseHelp.building(l, Building.POST, new BlockPos(-300, G, 0)); LicenseHelp.mail(l, new BlockPos(-300, G, 0)); p.teleportTo(l, -291.5, G + 6, -14, 22, 18); });
         }
-        if (t == 90) shot("n1-poczta");
+        
         if (t == 95) server((l, p) -> p.teleportTo(l, -297.5, G + 1.1, 1.3, 25, 8));
         if (t == 140) shot("n2-okienko");
-        if (t == 145) server((l, p) -> p.teleportTo(l, -296.9, G + 1, -4.2, 170, 12));
+        if (t == 145) server((l, p) -> p.teleportTo(l, -296.0, G + 1, -5.0, 20, 14));
         if (t == 190) shot("n3-skrzynka");
         if (t == 195) server((l, p) -> p.teleportTo(l, -309.5, G + 1.4, -24.2, 0, 4));
         if (t == 250) shot("n4-ekipa");
@@ -265,6 +265,12 @@ public final class Fotki {
         if (t == 340) shot("n6-czytanie");
         if (t == 345) mc.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true));
         if (t == 370) shot("n7-zakladki");
-        if (t == 380) mc.stop();
+        if (t == 372) for (var c : java.util.List.copyOf(mc.screen.children())) if (c instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equals(">")) b.onPress();
+        if (t == 390) shot("n8-zakladki2");
+        if (t == 395) { mc.setScreen(null); server((l, p) -> p.teleportTo(l, -291.5, G + 6, -14, 22, 18)); }
+        if (t == 450) shot("n1-poczta");
+        if (t == 455) server((l, p) -> { var v = Kind.MAIL.type().create(l); v.moveTo(-318, G + 1, -10, -35, 0); l.addFreshEntity(v); p.teleportTo(l, -313.5, G + 2.2, -4.5, 142, 14); });
+        if (t == 510) shot("n9-auto");
+        if (t == 520) mc.stop();
     }
 }
