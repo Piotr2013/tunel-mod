@@ -114,6 +114,12 @@ public class Staff extends PathfinderMob {
         return null;
     }
 
+    /** Pracownik wraca na miejsce i patrzy przed siebie. */
+    static void attention(Level level, BlockPos post) {
+        Staff s = at(level, post);
+        if (s != null) placeAt(s, post);
+    }
+
     static boolean works(Level level, BlockPos post) {
         Staff s = at(level, post);
         return s != null && !s.strike() && s.distanceToSqr(post.getCenter()) < 36;
@@ -247,7 +253,10 @@ public class Staff extends PathfinderMob {
     static void placeAt(net.minecraft.world.entity.LivingEntity e, BlockPos post) {
         Level level = e.level();
         if (e instanceof Staff s && s.role() == Role.JUDGE && CourtBlockEntity.chair(level, post) instanceof BlockPos q) {
-            e.moveTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5, level.getBlockState(post).getValue(CityBlock.FACING).toYRot(), 0);
+            float yaw = level.getBlockState(post).getValue(CityBlock.FACING).toYRot();
+            e.moveTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5, yaw, 0);
+            e.setYBodyRot(yaw);
+            e.setYHeadRot(yaw);
             return;
         }
         for (BlockPos q : BlockPos.betweenClosed(post.offset(-2, -1, -2), post.offset(2, 1, 2))) {

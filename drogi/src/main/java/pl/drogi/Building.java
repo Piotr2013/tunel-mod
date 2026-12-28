@@ -480,7 +480,8 @@ public enum Building {
         // publicznosc i barierka
         d.fill(0, 1, 1, 0, 1, 8, Blocks.RED_CARPET);
         for (int z = 2; z <= 6; z += 2) for (int x = 2; x <= 6; x++) for (int side : new int[] {-1, 1}) d.stair(side * x, 1, z, Blocks.DARK_OAK_STAIRS, Direction.NORTH);
-        for (int x = 2; x <= 7; x++) for (int side : new int[] {-1, 1}) d.set(side * x, 1, 8, Blocks.DARK_OAK_FENCE);
+        for (int x = 2; x <= 7; x++) for (int side : new int[] {-1, 1}) d.set(side * x, 1, 8, Blocks.DARK_OAK_FENCE.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.FenceBlock.EAST, side * x != -2).setValue(net.minecraft.world.level.block.FenceBlock.WEST, side * x != 2));
         // stoly policjanta i obroncy
         for (int side : new int[] {-1, 1}) {
             d.fill(side < 0 ? -5 : 4, 1, 10, side < 0 ? -4 : 5, 1, 10, wood);

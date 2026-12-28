@@ -50,6 +50,7 @@ public class CourtBlockEntity extends BlockEntity implements ClickMenu.Shop {
     }
 
     void bring(Player p) {
+        Staff.attention(level, worldPosition);
         BlockPos q = stand();
         if (q == null) Staff.placeAt(p, worldPosition);
         else if (p instanceof net.minecraft.server.level.ServerPlayer s) s.teleportTo((ServerLevel) level, q.getX() + 0.5, q.getY(), q.getZ() + 0.5, front().getOpposite().toYRot(), -5);
@@ -75,6 +76,7 @@ public class CourtBlockEntity extends BlockEntity implements ClickMenu.Shop {
 
     void hear(Court.Case c, Player p) {
         if (!sits(p)) return;
+        Staff.attention(level, worldPosition);
         Hearing h = new Hearing(this, c, p);
         p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new ClickMenu(id, inv, h), Component.literal("Rozprawa: " + p.getName().getString())));
     }
