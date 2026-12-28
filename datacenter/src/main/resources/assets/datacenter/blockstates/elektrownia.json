@@ -1,0 +1,52 @@
+{
+ "variants": {
+  "facing=north,stan=wylaczony": {
+   "model": "datacenter:block/elektrownia_wylaczony",
+   "y": 0
+  },
+  "facing=north,stan=dziala": {
+   "model": "datacenter:block/elektrownia_dziala",
+   "y": 0
+  },
+  "facing=north,stan=awaria": {
+   "model": "datacenter:block/elektrownia_awaria",
+   "y": 0
+  },
+  "facing=east,stan=wylaczony": {
+   "model": "datacenter:block/elektrownia_wylaczony",
+   "y": 90
+  },
+  "facing=east,stan=dziala": {
+   "model": "datacenter:block/elektrownia_dziala",
+   "y": 90
+  },
+  "facing=east,stan=awaria": {
+   "model": "datacenter:block/elektrownia_awaria",
+   "y": 90
+  },
+  "facing=south,stan=wylaczony": {
+   "model": "datacenter:block/elektrownia_wylaczony",
+   "y": 180
+  },
+  "facing=south,stan=dziala": {
+   "model": "datacenter:block/elektrownia_dziala",
+   "y": 180
+  },
+  "facing=south,stan=awaria": {
+   "model": "datacenter:block/elektrownia_awaria",
+   "y": 180
+  },
+  "facing=west,stan=wylaczony": {
+   "model": "datacenter:block/elektrownia_wylaczony",
+   "y": 270
+  },
+  "facing=west,stan=dziala": {
+   "model": "datacenter:block/elektrownia_dziala",
+   "y": 270
+  },
+  "facing=west,stan=awaria": {
+   "model": "datacenter:block/elektrownia_awaria",
+   "y": 270
+  }
+ }
+}

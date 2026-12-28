@@ -34,6 +34,8 @@
   "drogi:znak_zakaz",
   "drogi:znak_przejscie",
   "drogi:sygnalizator",
-  "drogi:pasy"
+  "drogi:pasy",
+  "drogi:poczta",
+  "drogi:skrzynka_pocztowa"
  ]
 }

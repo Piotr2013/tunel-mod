@@ -56,6 +56,7 @@ final class DriverAI {
         else if (v.kind == Kind.FIRETRUCK) fireService();
         else if (v.kind == Kind.AMBULANCE) ambulance();
         else if (v.kind == Kind.VAN) courier();
+        else if (v.kind == Kind.MAIL) mailRound();
         else if (!v.route.isEmpty()) deliver();
         else if (v.civil && v.garage != null) toGarage();
         else if (v.kind == Kind.POLICE || v.civil) patrol();
@@ -427,14 +428,81 @@ final class DriverAI {
         return null;
     }
 
+    // ---- poczta ----
+
+    @Nullable private MailData.Mail letter;
+    /** Dokad jedzie z tym listem. Adresat moze chodzic, ale trasa zostaje ta sama. */
+    @Nullable private BlockPos letterTo;
+
+    /** Odbiera listy z poczty i rozwozi je po kolei, na koncu wraca do bazy. */
+    private void mailRound() {
+        var level = (net.minecraft.server.level.ServerLevel) v.level();
+        MailData data = MailData.get(level);
+        if (letter != null && !data.moving.contains(letter)) letter = null;
+        if (letter == null) {
+            letter = data.moving.stream().filter(m -> m.stage == MailData.IN_VAN && v.getUUID().equals(m.van)).findFirst().orElse(null);
+            letterTo = letter == null ? null : addressee(data, letter);
+            path = null;
+            if (letter != null && letterTo == null) { // gracz bez skrzynki odbierze na poczcie, a nieobecny mieszkaniec poczeka
+                data.deliver(level, letter);
+                letter = null;
+                return;
+            }
+        }
+        if (letter != null) {
+            status = "Wiezie list: " + letter.toName;
+            int r = drive(letterTo, 12, v.maxSpeed() * 0.6);
+            if (r == 0) return;
+            data.deliver(level, letter); // na miejscu albo bez drogi: ostatni kawalek idzie na piechote
+            letter = null;
+            path = null;
+            wait = 60;
+            return;
+        }
+        if (data.moving.stream().noneMatch(m -> m.stage == MailData.POSTED)) {
+            goHome("Czeka na nowe listy");
+            return;
+        }
+        PostBlockEntity office = Places.nearest(level, v.blockPosition(), CALL_RANGE, PostBlockEntity.class);
+        if (office == null) {
+            status = "Nie widzi poczty w promieniu " + CALL_RANGE + " bloków";
+            wait = 100;
+            return;
+        }
+        status = "Jedzie na pocztę po listy";
+        int r = drive(office.getBlockPos(), 12, v.maxSpeed() * 0.6);
+        if (r == 0) return;
+        path = null;
+        wait = r > 0 ? 40 : 200;
+        if (r < 0) {
+            status = "Nie ma drogi na pocztę";
+            return;
+        }
+        int n = 0;
+        for (MailData.Mail m : data.moving) {
+            if (m.stage != MailData.POSTED || n++ >= 10) continue;
+            m.stage = MailData.IN_VAN;
+            m.van = v.getUUID();
+            m.due = level.getServer().overworld().getGameTime() + MailData.SLOW; // na wypadek, gdyby auto utknelo
+        }
+        data.setDirty();
+    }
+
+    @Nullable
+    private BlockPos addressee(MailData data, MailData.Mail m) {
+        if (m.player) return v.level().dimension() == net.minecraft.world.level.Level.OVERWORLD ? data.boxes.get(m.to) : null;
+        var e = MailData.find(v.level().getServer(), m.to);
+        return e == null || e.level() != v.level() ? null : e.blockPosition();
+    }
+
     // ---- zlodzieje ----
 
     private int timer;
 
     private void heist() {
         timer++;
-        VaultBlockEntity bank = v.level().getBlockEntity(v.vault) instanceof VaultBlockEntity b ? b : null;
-        if (bank == null || timer > 6000) {
+        BlockState target = v.level().getBlockState(v.vault);
+        if (!Targets.is(target) || timer > 6000) {
             Robbery.vanish(v);
             return;
         }
@@ -453,9 +521,9 @@ final class DriverAI {
                 else if (follow(v.maxSpeed() * 0.8)) {
                     v.accomplice = v.getPassengers().size() > 1 && v.getPassengers().get(1) instanceof Staff s ? s : null;
                     if (v.accomplice != null) v.accomplice.stopRiding();
-                    bank.alarm = 1200;
-                    Robbery.alarm(v.level(), v.vault, "Napad na bank! Złodzieje przyjechali czarnym autem.");
-                    Robbery.wanted(v, "napad na bank");
+                    HoldUp.ring(v.level(), v.vault);
+                    Robbery.alarm(v.level(), v.vault, "Napad na " + Targets.name(target) + "! Złodzieje przyjechali czarnym autem.");
+                    Robbery.wanted(v, "napad na " + Targets.name(target));
                     step(2);
                 }
             }
@@ -465,8 +533,8 @@ final class DriverAI {
                 if (gone || timer > 700) flee();
                 else if (v.accomplice.distanceToSqr(v.vault.getCenter()) < 12) {
                     if (++caught < 100) return;
-                    v.cash = Math.min(Robbery.MAX_LOOT, bank.cash);
-                    bank.add(-v.cash);
+                    v.cash = Math.min(Robbery.MAX_LOOT, Targets.cash(v.level(), v.vault));
+                    Targets.take(v.level(), v.vault, v.cash);
                     step(3);
                 }
             }
@@ -474,7 +542,7 @@ final class DriverAI {
                 brake();
                 Staff s = v.accomplice;
                 if (s == null || !s.isAlive() || s.role() != Staff.Role.THIEF) {
-                    bank.add(v.cash); // zlapany z workiem w reku
+                    Targets.take(v.level(), v.vault, -v.cash); // zlapany z workiem w reku
                     v.cash = 0;
                     flee();
                 } else {
@@ -515,14 +583,13 @@ final class DriverAI {
         Robbery.wanted(v, "napad");
     }
 
-    /** Zajezdzaja droge furgonetce i zabieraja gotowke. Przy fabryce czekaja, az odjedzie. */
+    /** Zajezdzaja droge furgonetce i zabieraja gotowke. */
     private void raidVan() {
         double d = Math.sqrt(v.distanceToSqr(v.prey));
         if (timer % 20 == 1 || path == null) setPath(RoadPath.find(v.level(), v.blockPosition(), v.prey.blockPosition()));
         if (timer > 1200) v.prey = null;
         else if (d < 7) {
             brake();
-            if (Places.nearest(v.level(), v.prey.blockPosition(), 16, PressBlockEntity.class) != null) return;
             if (caught++ == 0) {
                 Robbery.alarm(v.level(), v.blockPosition(), "Złodzieje napadli na furgonetkę bankową!");
                 Robbery.wanted(v, "napad na furgonetkę");

@@ -24,7 +24,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** Miejsca pracy w miescie: okienko bankowe, skarbiec i prasa w fabryce pieniedzy. */
 public class CityBlock extends BaseEntityBlock {
-    public enum Kind { COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, HOSPITAL, FIREHOUSE }
+    public enum Kind { COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, HOSPITAL, FIREHOUSE, POST }
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     final Kind kind;
@@ -70,13 +70,14 @@ public class CityBlock extends BaseEntityBlock {
             case SHOP, DEALER, GARAGE -> new ShopBlockEntity(p, s);
             case HOSPITAL, FIREHOUSE -> new EmergencyBlockEntity(p, s);
             case PRESS -> new PressBlockEntity(p, s);
+            case POST -> new PostBlockEntity(p, s);
         };
     }
 
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState s, BlockEntityType<T> type) {
-        return level.isClientSide || kind == Kind.STATION ? null : (l, p, st, be) -> {
+        return level.isClientSide || kind == Kind.STATION || kind == Kind.POST ? null : (l, p, st, be) -> {
             if (be instanceof PressBlockEntity press) press.serverTick();
             else if (be instanceof ShopBlockEntity shop) shop.serverTick();
             else if (be instanceof EmergencyBlockEntity e) e.serverTick();
@@ -97,6 +98,7 @@ public class CityBlock extends BaseEntityBlock {
             }
             case SHOP, DEALER, GARAGE -> ((ShopBlockEntity) level.getBlockEntity(pos)).open(p);
             case HOSPITAL, FIREHOUSE -> ((EmergencyBlockEntity) level.getBlockEntity(pos)).describe(p);
+            case POST -> ((PostBlockEntity) level.getBlockEntity(pos)).open(p);
             case PRESS -> p.openMenu((PressBlockEntity) level.getBlockEntity(pos));
         }
         if (kind == Kind.PRESS) ((PressBlockEntity) level.getBlockEntity(pos)).describe(p);

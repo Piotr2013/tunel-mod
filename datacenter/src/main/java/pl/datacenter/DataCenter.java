@@ -35,6 +35,11 @@ public final class DataCenter {
     static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
 
     public static final DeferredBlock<MachineBlock> GENERATOR = machine("generator_weglowy", MachineBlock.Kind.GENERATOR);
+    public static final DeferredBlock<MachineBlock> BIG_GENERATOR = generator(Tier.BIG);
+    public static final DeferredBlock<MachineBlock> TURBINE = generator(Tier.TURBINE);
+    public static final DeferredBlock<MachineBlock> PLANT = generator(Tier.PLANT);
+    public static final DeferredBlock<PartBlock> PART = BLOCKS.register("czesc_generatora", () -> new PartBlock(metal().noLootTable()
+            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).lightLevel(s -> s.getValue(PartBlock.LIT) && s.getValue(PartBlock.LOOK) == PartBlock.Look.WINDOW ? 12 : 0)));
     public static final DeferredBlock<MachineBlock> RACK = machine("serwer", MachineBlock.Kind.RACK);
     public static final DeferredBlock<MachineBlock> TERMINAL = machine("terminal_ai", MachineBlock.Kind.TERMINAL);
     public static final DeferredBlock<MachineBlock> PUMP = machine("pompa", MachineBlock.Kind.PUMP);
@@ -48,7 +53,9 @@ public final class DataCenter {
     public static final DeferredHolder<EntityType<?>, EntityType<Technician>> TECHNICIAN = ENTITIES.register("technik",
             () -> EntityType.Builder.of(Technician::new, MobCategory.MISC).sized(0.6F, 1.95F).eyeHeight(1.62F).clientTrackingRange(10).build("technik"));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GeneratorBlockEntity>> GENERATOR_BE = BLOCK_ENTITIES.register("generator_weglowy",
-            () -> BlockEntityType.Builder.of(GeneratorBlockEntity::new, GENERATOR.get()).build(null));
+            () -> BlockEntityType.Builder.of(GeneratorBlockEntity::new, GENERATOR.get(), BIG_GENERATOR.get(), TURBINE.get(), PLANT.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PartBlockEntity>> PART_BE = BLOCK_ENTITIES.register("czesc_generatora",
+            () -> BlockEntityType.Builder.of(PartBlockEntity::new, PART.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RackBlockEntity>> RACK_BE = BLOCK_ENTITIES.register("serwer",
             () -> BlockEntityType.Builder.of(RackBlockEntity::new, RACK.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TerminalBlockEntity>> TERMINAL_BE = BLOCK_ENTITIES.register("terminal_ai",
@@ -57,7 +64,7 @@ public final class DataCenter {
             () -> BlockEntityType.Builder.of(PumpBlockEntity::new, PUMP.get()).build(null));
 
     static {
-        for (DeferredBlock<?> b : new DeferredBlock<?>[] {GENERATOR, RACK, TERMINAL, PUMP, CABLE, PIPE}) ITEMS.registerSimpleBlockItem(b);
+        for (DeferredBlock<?> b : new DeferredBlock<?>[] {GENERATOR, BIG_GENERATOR, TURBINE, PLANT, RACK, TERMINAL, PUMP, CABLE, PIPE}) ITEMS.registerSimpleBlockItem(b);
         TABS.register("datacenter", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.datacenter"))
                 .icon(() -> new ItemStack(RACK.get()))
                 .displayItems((params, out) -> {
@@ -78,6 +85,8 @@ public final class DataCenter {
             // standardowa energia, woda i przedmioty: dzialaja tez kable, rury i lejki z innych modow
             e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, GENERATOR_BE.get(), (be, side) -> be.energy);
             e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, GENERATOR_BE.get(), (be, side) -> new InvWrapper(be));
+            e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, PART_BE.get(), (be, side) -> be.generator() instanceof GeneratorBlockEntity g ? g.energy : null);
+            e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, PART_BE.get(), (be, side) -> be.generator() instanceof GeneratorBlockEntity g ? new InvWrapper(g) : null);
             e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, RACK_BE.get(), (be, side) -> be.energy);
             e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, RACK_BE.get(), (be, side) -> be.water);
             e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, TERMINAL_BE.get(), (be, side) -> new InvWrapper(be));
@@ -105,6 +114,11 @@ public final class DataCenter {
 
     private static BlockBehaviour.Properties metal() {
         return BlockBehaviour.Properties.of().strength(2.0F, 6.0F).sound(SoundType.METAL);
+    }
+
+    private static DeferredBlock<MachineBlock> generator(Tier t) {
+        return BLOCKS.register(t.id, () -> new MachineBlock(metal().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                .lightLevel(s -> s.getValue(MachineBlock.STATUS) == Status.ON ? 12 : 0), MachineBlock.Kind.GENERATOR, t));
     }
 
     private static DeferredBlock<MachineBlock> machine(String name, MachineBlock.Kind kind) {

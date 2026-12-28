@@ -23,14 +23,12 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /** Spala wegiel i wysyla prad kablami. */
 public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Machine {
-    static final int POWER = 160;
+    /** Miara wegla: tyle jest warta jedna sztuka. */
     static final int COAL_TICKS = 1600;
-    private static final int CAPACITY = 40000;
-    private static final int OUTPUT = 640;
 
     static final class Battery extends EnergyStorage {
-        Battery() {
-            super(CAPACITY, 0, OUTPUT);
+        Battery(Tier t) {
+            super(t.capacity(), 0, t.output());
         }
 
         void produce(int n) {
@@ -42,14 +40,18 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Ma
         }
     }
 
-    final Battery energy = new Battery();
-    private NonNullList<ItemStack> items = NonNullList.withSize(9, ItemStack.EMPTY);
+    final Tier tier;
+    final Battery energy;
+    private NonNullList<ItemStack> items;
     int burn;
     private List<Network.End> net = List.of();
     private int ticks;
 
     public GeneratorBlockEntity(BlockPos p, BlockState s) {
         super(DataCenter.GENERATOR_BE.get(), p, s);
+        tier = ((MachineBlock) s.getBlock()).tier;
+        energy = new Battery(tier);
+        items = NonNullList.withSize(tier.slots, ItemStack.EMPTY);
     }
 
     static int fuel(ItemStack s) {
@@ -69,11 +71,11 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Ma
 
     @Override
     public void serverTick() {
-        boolean room = energy.getEnergyStored() < CAPACITY;
+        boolean room = energy.getEnergyStored() < tier.capacity();
         if (burn <= 0 && room) {
             for (ItemStack s : items) {
                 if (fuel(s) > 0) {
-                    burn = fuel(s);
+                    burn = fuel(s) / COAL_TICKS * tier.coalTicks;
                     s.shrink(1);
                     setChanged();
                     break;
@@ -82,19 +84,33 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Ma
         }
         if (burn > 0 && room) {
             burn--;
-            energy.produce(POWER);
+            energy.produce(tier.power);
             setChanged();
         }
         if (ticks++ % 20 == 0) {
-            net = Network.find(level, worldPosition, false);
-            MachineBlock.setStatus(this, burn > 0 ? Status.ON : Status.OFF);
+            net = Network.find(level, cells(), false);
+            light(burn > 0);
         }
         push();
     }
 
+    java.util.List<BlockPos> cells() {
+        return tier.cells(worldPosition, getBlockState().getValue(MachineBlock.FACING));
+    }
+
+    /** Zapala okna i kominy razem ze sterowaniem. */
+    private void light(boolean on) {
+        if ((getBlockState().getValue(MachineBlock.STATUS) == Status.ON) == on) return;
+        MachineBlock.setStatus(this, on ? Status.ON : Status.OFF);
+        if (tier.size > 1) for (BlockPos p : cells()) {
+            BlockState s = level.getBlockState(p);
+            if (s.is(DataCenter.PART.get()) && s.getValue(PartBlock.LIT) != on) level.setBlock(p, s.setValue(PartBlock.LIT, on), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        }
+    }
+
     private void push() {
         if (net.isEmpty() || energy.getEnergyStored() == 0) return;
-        int share = Math.max(1, Math.min(OUTPUT, energy.getEnergyStored()) / net.size());
+        int share = Math.max(1, Math.min(tier.output(), energy.getEnergyStored()) / net.size());
         for (Network.End e : net) {
             IEnergyStorage to = level.getCapability(Capabilities.EnergyStorage.BLOCK, e.pos(), e.side());
             if (to == null || !to.canReceive()) continue;
@@ -106,7 +122,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Ma
     @Override
     public void clicked(Player p) {
         p.openMenu(this);
-        p.displayClientMessage(Component.literal((burn > 0 ? "§aPali się" : "§cBrak węgla") + " §7| prąd " + energy.getEnergyStored() * 100 / CAPACITY + "%"), true);
+        p.displayClientMessage(Component.literal((burn > 0 ? "§aPali się" : "§cBrak węgla") + " §7| prąd " + energy.getEnergyStored() * 100 / tier.capacity() + "% | moc " + tier.power + " na tick, węgiel: " + coal()), true);
     }
 
     @Override
@@ -120,7 +136,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Ma
     @Override
     protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) {
         super.loadAdditional(t, r);
-        items = NonNullList.withSize(9, ItemStack.EMPTY);
+        items = NonNullList.withSize(tier.slots, ItemStack.EMPTY);
         ContainerHelper.loadAllItems(t, items, r);
         burn = t.getInt("palenie");
         energy.set(t.getInt("prad"));
@@ -128,7 +144,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Ma
 
     @Override
     protected Component getDefaultName() {
-        return Component.translatable("block.datacenter.generator_weglowy");
+        return Component.translatable("block.datacenter." + tier.id);
     }
 
     @Override
@@ -143,11 +159,16 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Ma
 
     @Override
     protected AbstractContainerMenu createMenu(int id, Inventory inv) {
-        return new ChestMenu(MenuType.GENERIC_9x1, id, inv, this, 1);
+        return new ChestMenu(switch (tier) {
+            case SMALL -> MenuType.GENERIC_9x1;
+            case BIG -> MenuType.GENERIC_9x2;
+            case TURBINE -> MenuType.GENERIC_9x3;
+            case PLANT -> MenuType.GENERIC_9x6;
+        }, id, inv, this, tier.slots / 9);
     }
 
     @Override
     public int getContainerSize() {
-        return 9;
+        return tier.slots;
     }
 }

@@ -1,5 +1,5 @@
 {
- "itemGroup.drogi": "Roads and Cars",
+ "itemGroup.drogi": "Roads: Roads and Signs",
  "block.drogi.asfalt": "Asphalt",
  "block.drogi.asfalt_linia": "Lined Asphalt",
  "block.drogi.szlaban": "Barrier Gate",
@@ -102,5 +102,22 @@
  "tooltip.drogi.znak_ustap": "Drivers slow down and let crossing cars pass",
  "tooltip.drogi.znak_zakaz": "Drivers avoid this road from the sign's side",
  "tooltip.drogi.znak_przejscie": "Drivers slow down and let pedestrians pass",
- "tooltip.drogi.rozdzka_skupu": "Click a villager, then a chest. Sneak-click a chest to turn it off"
+ "tooltip.drogi.rozdzka_skupu": "Click a villager, then a chest. Sneak-click a chest to turn it off",
+ "block.drogi.poczta": "Post Office Counter",
+ "block.drogi.skrzynka_pocztowa": "Mailbox",
+ "item.drogi.list": "Letter",
+ "item.drogi.torba_listonosza": "Postman Bag",
+ "item.drogi.plan_poczty": "Plan: Post Office",
+ "item.drogi.auto_pocztowe": "Mail Van",
+ "entity.drogi.auto_pocztowe": "Mail Van",
+ "tooltip.drogi.list": "Click a person, then the air to write, then a mailbox. Hold a gift in the other hand",
+ "tooltip.drogi.torba_listonosza": "Click a villager to hire a postman",
+ "tooltip.drogi.skrzynka_pocztowa": "The first one you place is yours. The flag is up when a letter waits",
+ "itemGroup.drogi.auta": "Roads: Cars",
+ "itemGroup.drogi.bank": "Roads: Bank and Money",
+ "itemGroup.drogi.policja": "Roads: Police and Security",
+ "itemGroup.drogi.straz": "Roads: Fire Brigade",
+ "itemGroup.drogi.szpital": "Roads: Hospital",
+ "itemGroup.drogi.praca": "Roads: Shop and Work",
+ "itemGroup.drogi.poczta": "Roads: Post Office"
 }

@@ -1,0 +1,36 @@
+{
+ "variants": {
+  "facing=north,listy=false": {
+   "model": "drogi:block/skrzynka_pocztowa",
+   "y": 0
+  },
+  "facing=north,listy=true": {
+   "model": "drogi:block/skrzynka_pocztowa_pelna",
+   "y": 0
+  },
+  "facing=east,listy=false": {
+   "model": "drogi:block/skrzynka_pocztowa",
+   "y": 90
+  },
+  "facing=east,listy=true": {
+   "model": "drogi:block/skrzynka_pocztowa_pelna",
+   "y": 90
+  },
+  "facing=south,listy=false": {
+   "model": "drogi:block/skrzynka_pocztowa",
+   "y": 180
+  },
+  "facing=south,listy=true": {
+   "model": "drogi:block/skrzynka_pocztowa_pelna",
+   "y": 180
+  },
+  "facing=west,listy=false": {
+   "model": "drogi:block/skrzynka_pocztowa",
+   "y": 270
+  },
+  "facing=west,listy=true": {
+   "model": "drogi:block/skrzynka_pocztowa_pelna",
+   "y": 270
+  }
+ }
+}

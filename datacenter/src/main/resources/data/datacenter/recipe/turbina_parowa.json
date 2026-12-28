@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "BGB",
+  "PRP",
+  "BGB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:iron_block"
+  },
+  "G": {
+   "item": "datacenter:generator_duzy"
+  },
+  "P": {
+   "item": "minecraft:piston"
+  },
+  "R": {
+   "item": "minecraft:bucket"
+  }
+ },
+ "result": {
+  "id": "datacenter:turbina_parowa",
+  "count": 1
+ }
+}

@@ -5,6 +5,10 @@
   "datacenter:terminal_ai",
   "datacenter:pompa",
   "datacenter:kabel",
-  "datacenter:rura"
+  "datacenter:rura",
+  "datacenter:generator_duzy",
+  "datacenter:turbina_parowa",
+  "datacenter:elektrownia",
+  "datacenter:czesc_generatora"
  ]
 }

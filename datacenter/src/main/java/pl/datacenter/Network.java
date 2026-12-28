@@ -17,11 +17,15 @@ final class Network {
     record End(BlockPos pos, Direction side) {}
 
     static List<End> find(Level level, BlockPos start, boolean water) {
+        return find(level, List.of(start), water);
+    }
+
+    static List<End> find(Level level, List<BlockPos> start, boolean water) {
         List<End> ends = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
         ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        queue.add(start);
-        seen.add(start);
+        queue.addAll(start);
+        seen.addAll(start);
         while (!queue.isEmpty() && seen.size() < MAX) {
             BlockPos p = queue.poll();
             for (Direction d : Direction.values()) {

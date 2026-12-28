@@ -50,6 +50,10 @@ public final class Fotki {
             cars(mc);
             return;
         }
+        if (String.valueOf(System.getenv("MSG")).contains("nowe]")) {
+            fresh(mc);
+            return;
+        }
         if (t == 40) server(this::scene);
         if (t == 160) shot("1-droga");
         if (t == 165) server((l, p) -> p.teleportTo(l, 2.2, G + 2.2, -16.5, 40, 14));
@@ -237,5 +241,30 @@ public final class Fotki {
             p.teleportTo(l, x, G + 1 + d * 0.2, z, (float) Math.toDegrees(Math.atan2(x - cx, cz - z)), 11);
         });
         if (at == 60) shot("auto-" + k.name().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** Zdjecia tylko nowych rzeczy: poczta, auto pocztowe, listy i zlodziej z bliska. */
+    private void fresh(Minecraft mc) {
+        if (t == 5) {
+            mc.options.fov().set(60);
+            mc.getWindow().setWindowed(1280, 720);
+            server((l, p) -> { l.setDayTime(4000); p.getAbilities().flying = true; p.onUpdateAbilities(); LicenseHelp.building(l, Building.POST, new BlockPos(-300, G, 0)); LicenseHelp.mail(l, new BlockPos(-300, G, 0)); p.teleportTo(l, -291.5, G + 6, -14, 22, 18); });
+        }
+        if (t == 90) shot("n1-poczta");
+        if (t == 95) server((l, p) -> p.teleportTo(l, -297.5, G + 1.1, 1.3, 25, 8));
+        if (t == 140) shot("n2-okienko");
+        if (t == 145) server((l, p) -> p.teleportTo(l, -296.9, G + 1, -4.2, 170, 12));
+        if (t == 190) shot("n3-skrzynka");
+        if (t == 195) server((l, p) -> p.teleportTo(l, -309.5, G + 1.4, -24.2, 0, 4));
+        if (t == 250) shot("n4-ekipa");
+        if (t == 255) server((l, p) -> LicenseHelp.letter(p, false));
+        if (t == 275) LetterItem.screen.accept(mc.player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND);
+        if (t == 295) shot("n5-pisanie");
+        if (t == 300) { mc.setScreen(null); server((l, p) -> LicenseHelp.letter(p, true)); }
+        if (t == 320) LetterItem.screen.accept(mc.player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND);
+        if (t == 340) shot("n6-czytanie");
+        if (t == 345) mc.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true));
+        if (t == 370) shot("n7-zakladki");
+        if (t == 380) mc.stop();
     }
 }

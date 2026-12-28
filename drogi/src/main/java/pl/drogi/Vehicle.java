@@ -405,7 +405,7 @@ public class Vehicle extends VehicleEntity {
         if (!getPassengers().isEmpty() || !m.startRiding(this, true)) return false;
         m.setNoAi(true); // kierowca siedzi i nie probuje nigdzie isc
         m.setPersistenceRequired();
-        if (kind.service() && home == null) home = blockPosition();
+        if ((kind.service() || kind == Kind.MAIL) && home == null) home = blockPosition();
         return true;
     }
 

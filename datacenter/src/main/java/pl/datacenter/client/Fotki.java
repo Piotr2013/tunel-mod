@@ -83,7 +83,14 @@ public final class Fotki {
         });
         if (t % 100 == 0) mc.level.entitiesForRendering().forEach(x -> { if (x instanceof Technician w) System.out.println("FOTKI " + t + " magazynier=" + w.loader() + " " + w.blockPosition()); });
         if (t == 920) shot("6-pracownicy");
-        if (t == 930) mc.stop();
+        if (t == 925) server((l, p) -> {
+            TestHelp.generators(l, new BlockPos(-60, G + 1, 0));
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(l, -50, G + 6, -17, 8, 14);
+        });
+        if (t == 1040) shot("7-generatory");
+        if (t == 1050) mc.stop();
     }
 
     private interface Scene { void run(ServerLevel l, ServerPlayer p); }

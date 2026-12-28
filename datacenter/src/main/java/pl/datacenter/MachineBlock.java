@@ -35,16 +35,23 @@ public class MachineBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<Status> STATUS = EnumProperty.create("stan", Status.class);
     final Kind kind;
+    /** Wielkosc generatora, dla innych maszyn zawsze SMALL. */
+    final Tier tier;
 
     public MachineBlock(Properties p, Kind kind) {
+        this(p, kind, Tier.SMALL);
+    }
+
+    public MachineBlock(Properties p, Kind kind, Tier tier) {
         super(p);
         this.kind = kind;
+        this.tier = tier;
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(STATUS, Status.OFF));
     }
 
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
-        return simpleCodec(p -> new MachineBlock(p, kind));
+        return simpleCodec(p -> new MachineBlock(p, kind, tier));
     }
 
     @Override
@@ -54,7 +61,41 @@ public class MachineBlock extends BaseEntityBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext c) {
-        return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite());
+        Direction front = c.getHorizontalDirection().getOpposite();
+        for (BlockPos p : tier.cells(c.getClickedPos(), front)) {
+            if (!p.equals(c.getClickedPos()) && (!c.getLevel().getBlockState(p).canBeReplaced() || c.getLevel().isOutsideBuildHeight(p))) {
+                if (c.getPlayer() != null && !c.getLevel().isClientSide) DataCenter.say(c.getPlayer(), "§eZa mało miejsca. Ten generator zajmuje " + tier.size + "x" + tier.size + "x" + tier.size + " bloków, za tym miejscem i nad nim.");
+                return null;
+            }
+        }
+        return defaultBlockState().setValue(FACING, front);
+    }
+
+    /** Stawia pozostale czesci duzego generatora. */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState s, @Nullable net.minecraft.world.entity.LivingEntity by, ItemStack stack) {
+        if (!level.isClientSide) assemble(level, pos, s);
+    }
+
+    static void assemble(Level level, BlockPos pos, BlockState s) {
+        Tier t = ((MachineBlock) s.getBlock()).tier;
+        java.util.List<BlockPos> cells = t.cells(pos, s.getValue(FACING));
+        if (cells.size() == 1) return;
+        for (int i = 0; i < cells.size(); i++) {
+            BlockPos p = cells.get(i);
+            if (p.equals(pos)) continue;
+            level.setBlock(p, DataCenter.PART.get().defaultBlockState().setValue(PartBlock.LOOK, t.look(i)), Block.UPDATE_CLIENTS);
+            if (level.getBlockEntity(p) instanceof PartBlockEntity part) {
+                part.main = pos;
+                part.setChanged();
+            }
+        }
+        for (BlockPos p : cells) level.getBlockState(p).updateNeighbourShapes(level, p, 3); // kable obok sie podlacza
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext c, java.util.List<net.minecraft.network.chat.Component> t, net.minecraft.world.item.TooltipFlag f) {
+        if (kind == Kind.GENERATOR) t.add(net.minecraft.network.chat.Component.literal("§7Moc " + tier.power + " na tick, rozmiar " + tier.size + "x" + tier.size + "x" + tier.size));
     }
 
     @Override
@@ -116,7 +157,12 @@ public class MachineBlock extends BaseEntityBlock {
     @Override
     protected void onRemove(BlockState s, Level level, BlockPos pos, BlockState now, boolean moved) {
         Containers.dropContentsOnDestroy(s, now, level, pos);
+        java.util.List<BlockPos> parts = new java.util.ArrayList<>();
+        if (tier.size > 1 && !s.is(now.getBlock()) && !level.isClientSide) for (BlockPos p : tier.cells(pos, s.getValue(FACING))) {
+            if (level.getBlockEntity(p) instanceof PartBlockEntity part && pos.equals(part.main)) parts.add(p);
+        }
         super.onRemove(s, level, pos, now, moved);
+        for (BlockPos p : parts) level.removeBlock(p, false);
     }
 
     @Override

@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** Gotowe budynki miejskie. Uklad lokalny: x w bok, y w gore (0 = podloga), z w glab (0 = front). */
 public enum Building {
-    POLICE(BoardStyle.POLICE), BANK(BoardStyle.BANK), FIRE(BoardStyle.FIRE), HOSPITAL(BoardStyle.HOSPITAL);
+    POLICE(BoardStyle.POLICE), BANK(BoardStyle.BANK), FIRE(BoardStyle.FIRE), HOSPITAL(BoardStyle.HOSPITAL), POST(BoardStyle.POST);
 
     private final BoardStyle style;
 
@@ -83,6 +83,7 @@ public enum Building {
             case BANK -> bank(d);
             case FIRE -> fire(d);
             case HOSPITAL -> hospital(d);
+            case POST -> post(d);
         }
         Rotation r = Rotation.NONE;
         for (Rotation x : Rotation.values()) if (x.rotate(Direction.SOUTH) == dir) r = x;
@@ -336,6 +337,38 @@ public enum Building {
         }
     }
 
+    /** Poczta 18 na 11: okienko, sortownia i garaz na auto pocztowe. */
+    private static void post(Draft d) {
+        Block yellow = Blocks.YELLOW_CONCRETE, blue = Blocks.BLUE_CONCRETE;
+        shell(d, -5, 5, 12, 10, 4, yellow, blue, blue, Blocks.WHITE_CONCRETE, Blocks.SMOOTH_SANDSTONE);
+        for (int[] l : new int[][] {{-2, 2}, {2, 2}, {-2, 7}, {2, 7}, {8, 3}, {8, 7}}) d.set(l[0], 5, l[1], Blocks.SEA_LANTERN);
+        entrance(d, 5);
+        for (int x : new int[] {-3, -2, 2, 3}) for (int y = 2; y <= 3; y++) d.set(x, y, 0, Blocks.LIGHT_BLUE_STAINED_GLASS);
+        for (int z : new int[] {2, 3, 7, 8}) for (int y = 2; y <= 3; y++) d.set(-5, y, z, Blocks.LIGHT_BLUE_STAINED_GLASS);
+        gate(d, 6, 11, 3);
+        // okienko z lada przez cala szerokosc
+        for (int x = -4; x <= 4; x++) {
+            d.set(x, 1, 4, Blocks.BIRCH_PLANKS);
+            d.set(x, 4, 4, Blocks.BIRCH_PLANKS);
+        }
+        d.set(0, 1, 4, Drogi.POST.get().defaultBlockState().setValue(CityBlock.FACING, Direction.NORTH));
+        for (int x : new int[] {-3, -2, 2, 3}) d.set(x, 2, 4, Blocks.GLASS_PANE);
+        d.stair(-4, 1, 1, Blocks.BIRCH_STAIRS, Direction.WEST);
+        d.stair(-4, 1, 2, Blocks.BIRCH_STAIRS, Direction.WEST);
+        d.set(4, 1, 1, Blocks.POTTED_FERN);
+        // sortownia
+        for (int x = -4; x <= 4; x++) if (x != 0) for (int y = 1; y <= 3; y++) d.set(x, y, 9, y == 2 ? Blocks.BARREL : Blocks.BOOKSHELF);
+        d.set(-4, 1, 6, Blocks.BARREL); // wyplata pocztowca
+        d.set(-3, 1, 6, Blocks.CARTOGRAPHY_TABLE);
+        d.set(3, 1, 7, Blocks.WHITE_WOOL);
+        d.set(3, 2, 7, Blocks.WHITE_CARPET);
+        d.set(4, 1, 7, Blocks.BROWN_WOOL);
+        d.door(5, 6, Blocks.BIRCH_DOOR, Direction.EAST, DoorHingeSide.LEFT);
+        // skrzynki przed wejsciem
+        d.set(3, 0, -2, Blocks.SMOOTH_SANDSTONE);
+        d.set(3, 1, -2, Drogi.MAILBOX.get().defaultBlockState().setValue(MailboxBlock.FACING, Direction.NORTH));
+    }
+
     /** Szpital 23 na 16: recepcja z lekarzem, sala na 7 lozek i podjazd dla karetki. */
     private static void hospital(Draft d) {
         Block white = Blocks.WHITE_CONCRETE, green = Blocks.GREEN_CONCRETE;
@@ -397,7 +430,7 @@ public enum Building {
         plan.forEach((p, s) -> level.setBlock(p, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
         plan.keySet().forEach(p -> { // kraty lacza sie z sasiadami
             BlockState s = level.getBlockState(p);
-            if (s.is(Blocks.IRON_BARS)) level.setBlock(p, Block.updateFromNeighbourShapes(s, level, p), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            if (s.is(Blocks.IRON_BARS) || s.is(Blocks.GLASS_PANE)) level.setBlock(p, Block.updateFromNeighbourShapes(s, level, p), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         });
         plan.keySet().forEach(p -> {
             var be = level.getBlockEntity(p);
@@ -408,12 +441,12 @@ public enum Building {
                 for (int i = 0; i < 2; i++) net.neoforged.neoforge.items.ItemHandlerHelper.giveItemToPlayer(by, CardItem.of(d.code)); // dla Ciebie i kolegi
             }
         });
-        Kind kind = this == POLICE ? Kind.POLICE : this == BANK ? Kind.VAN : this == FIRE ? Kind.FIRETRUCK : Kind.AMBULANCE;
-        BlockPos at = this == POLICE ? local(ground, dir, 8, 1, 5) : this == BANK ? local(ground, dir, -4, 1, 18) : this == FIRE ? local(ground, dir, 8, 1, 6) : local(ground, dir, 10, 1, 6);
+        Kind kind = this == POLICE ? Kind.POLICE : this == BANK ? Kind.VAN : this == FIRE ? Kind.FIRETRUCK : this == POST ? Kind.MAIL : Kind.AMBULANCE;
+        BlockPos at = this == POLICE ? local(ground, dir, 8, 1, 5) : this == BANK ? local(ground, dir, -4, 1, 18) : this == FIRE ? local(ground, dir, 8, 1, 6) : this == POST ? local(ground, dir, 8, 1, 5) : local(ground, dir, 10, 1, 6);
         Vehicle car = kind.type().create(level); // przodem do wyjazdu, furgonetka na podjezdzie z tylu
         car.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, (this == BANK ? dir.getCounterClockWise() : dir.getOpposite()).toYRot(), 0);
         if (kind == Kind.VAN) car.setColor(0x2B3A4A);
-        if (kind.service()) car.home = at;
+        if (kind.service() || kind == Kind.MAIL) car.home = at;
         level.addFreshEntity(car);
     }
 

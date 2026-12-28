@@ -17,7 +17,7 @@ final class Wages {
     static int of(Staff.Role r) {
         return switch (r) {
             case CLERK -> 6;
-            case PRINTER -> 5;
+            case PRINTER, POSTAL -> 5;
             case GUARD -> 8;
             case SELLER -> 6;
             case DEALER, MECHANIC, DOCTOR -> 7;
@@ -73,6 +73,7 @@ final class Wages {
             §6§lCENNIK WYPŁAT
             §fKasjer: §a6 zł§f co 5 min
             Drukarz: §a5 zł§f co 5 min
+            Pocztowiec: §a5 zł§f co 5 min
             Ochroniarz: §a8 zł§f co 5 min
             Sprzedawca w sklepie: §a6 zł§f co 5 min
             Sprzedawca aut: §a7 zł§f co 5 min
@@ -82,7 +83,7 @@ final class Wages {
             Kierowca: §a4 zł§f za kurs + paliwo i bramki
             Konwojent: §a2 zł§f za kurs, bank płaci sam
             Lekarz: §a7 zł§f co 5 min
-            Policjant, strażak, ratownik: §a0 zł§f, płaci państwo
+            Policjant, strażak, ratownik, listonosz: §a0 zł§f, płaci państwo
             §7Pieniądze wkładaj do skrzyni do 8 bloków od miejsca pracy albo wskaż inną różdżką wypłat.""";
 
     private Wages() {}

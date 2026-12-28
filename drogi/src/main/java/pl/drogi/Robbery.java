@@ -10,12 +10,42 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 
-/** Napady: zawsze czarnym autem i z bronia. Fabryki pieniedzy napasc sie nie da. */
+/** Napady: zawsze czarnym autem i z bronia. Miejsca do napadu opisuje klasa Targets. */
 final class Robbery {
     static final int BLACK = 0x101014;
     static final int MAX_LOOT = 500;
     private static final int STATION_RANGE = 128;
     private static final int CAR_RANGE = 24;
+
+    /** Sprawdzane co sekunde, czyli srednio jeden napad na 6 minut. */
+    static final int CHANCE = 360;
+
+    static void tick(ServerLevel level) {
+        if (level.players().isEmpty() || level.random.nextInt(CHANCE) != 0) return;
+        Player p = level.players().get(level.random.nextInt(level.players().size()));
+        if (!p.isSpectator()) attack(level, p.blockPosition());
+    }
+
+    /** Losuje cel w okolicy i wysyla zlodziei. Zwraca, co napadli, albo null. */
+    @Nullable
+    static String attack(ServerLevel level, BlockPos near) {
+        if (!level.getEntitiesOfClass(Vehicle.class, new net.minecraft.world.phys.AABB(near).inflate(160), v -> v.heist != 0).isEmpty()) return null;
+        java.util.List<BlockPos> all = Targets.around(level, near);
+        while (!all.isEmpty()) {
+            BlockPos at = all.remove(level.random.nextInt(all.size()));
+            if (random(level, at)) return Targets.name(level.getBlockState(at));
+        }
+        return null;
+    }
+
+    static void register(com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> d) {
+        d.register(net.minecraft.commands.Commands.literal("napad").requires(s -> s.hasPermission(2)).executes(c -> {
+            String what = attack(c.getSource().getLevel(), BlockPos.containing(c.getSource().getPosition()));
+            c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(what == null
+                    ? "[Drogi] Nie ma kogo napaść: potrzebne miejsce z pieniędzmi do 96 bloków i droga do niego." : "[Drogi] Złodzieje jadą na " + what + "."), false);
+            return what == null ? 0 : 1;
+        }));
+    }
 
     static boolean black(Vehicle v) {
         int c = v.color();
@@ -41,7 +71,7 @@ final class Robbery {
             BlockPos road = level.isLoaded(at) ? RoadPath.nearest(level, at, 5) : null;
             if (road == null || RoadPath.find(level, road.above(), vault, 10) == null) continue;
             Vehicle van = null;
-            for (Vehicle v : level.getEntitiesOfClass(Vehicle.class, new net.minecraft.world.phys.AABB(vault).inflate(64))) {
+            if (level.getBlockEntity(vault) instanceof VaultBlockEntity || level.getBlockEntity(vault) instanceof PressBlockEntity) for (Vehicle v : level.getEntitiesOfClass(Vehicle.class, new net.minecraft.world.phys.AABB(vault).inflate(64))) {
                 if (v.kind == Kind.VAN && v.cash > 0 && v.mobDriver() != null) van = v;
             }
             start(level, vault, road.above(), van);
@@ -78,14 +108,10 @@ final class Robbery {
         car.crime = crime;
     }
 
-    /** Gracz strzela w auto: furgonetke z gotowka mozna tak zatrzymac, ale tylko w trasie. */
+    /** Gracz strzela w auto: furgonetke z gotowka mozna tak zatrzymac. */
     static void shotAt(Vehicle v, Player p) {
         v.slow = 60;
         if (v.kind != Kind.VAN || v.cash == 0) return;
-        if (Places.nearest(v.level(), v.blockPosition(), 16, PressBlockEntity.class) != null) {
-            Drogi.say(p, "§eTeren fabryki jest chroniony. Tu furgonetki nie napadniesz.");
-            return;
-        }
         Vehicle car = blackCar(v.level(), p);
         if (car == null) {
             Drogi.say(p, "§eNapad robi się czarnym autem. Postaw je do " + CAR_RANGE + " bloków stąd.");
@@ -104,9 +130,10 @@ final class Robbery {
     /** Policja dogonila zlodziei: pieniadze wracaja do skarbca, a oni ida do celi. */
     static void arrest(Vehicle car) {
         alarm(car.level(), car.blockPosition(), "§aPolicja złapała złodziei! Odzyskano " + car.cash + " zł.");
-        if (car.vault != null && car.level().getBlockEntity(car.vault) instanceof VaultBlockEntity v) {
-            v.add(car.cash);
-            v.alarm = 0;
+        if (car.vault != null) {
+            Targets.take(car.level(), car.vault, -car.cash);
+            if (car.level().getBlockEntity(car.vault) instanceof VaultBlockEntity v) v.alarm = 0;
+            else if (HoldUp.at(car.level(), car.vault) instanceof HoldUp h) h.alarm = 1;
         } else BankData.get(car.level()).store(car.cash);
         car.cash = 0;
         for (Entity e : java.util.List.copyOf(car.getPassengers())) if (e instanceof Staff s) jail(s);

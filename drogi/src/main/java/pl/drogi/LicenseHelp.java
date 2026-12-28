@@ -230,4 +230,36 @@ public final class LicenseHelp {
             v.hire(m);
         }
     }
+
+    public static void mail(ServerLevel l, BlockPos g) {
+        staff(l, g.offset(0, 1, 4), g.offset(0, 1, 6));
+        l.setBlock(g.offset(3, 1, -2), Drogi.MAILBOX.get().defaultBlockState().setValue(MailboxBlock.FULL, true), 2);
+        BlockPos at = g.offset(-12, 1, -20);
+        var v = EntityType.VILLAGER.create(l);
+        v.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
+        l.addFreshEntity(v);
+        v.setNoAi(true);
+        PoliceBadgeItem.hire(v, Kind.MAIL);
+        Staff.Role[] roles = {Staff.Role.POSTAL, Staff.Role.THIEF, Staff.Role.JAILED};
+        for (int i = 0; i < 3; i++) {
+            Staff s = Drogi.STAFF.get().create(l);
+            s.moveTo(at.getX() + 1.9 + i * 1.4, at.getY(), at.getZ() + 0.5, 180, 0);
+            s.setYHeadRot(180);
+            s.yBodyRot = 180;
+            s.become(roles[i], at);
+            s.setNoAi(true);
+            l.addFreshEntity(s);
+        }
+    }
+
+    public static void letter(net.minecraft.world.entity.player.Player p, boolean received) {
+        ItemStack s = new ItemStack(Drogi.LETTER.get());
+        var t = new net.minecraft.nbt.CompoundTag();
+        t.putString("do_kto", "Zosia");
+        t.putString("od_kto", "Zosia");
+        t.putBoolean("odebrany", received);
+        t.putString("tekst", received ? Letters.answer(Letters.Mood.LOVE, 0, "Piotr", "Jabłko x3", p.getRandom()) : "Cześć Zosiu! Zapraszam Cię jutro na otwarcie nowej poczty w Kablowie.");
+        LetterItem.set(s, t);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, s);
+    }
 }

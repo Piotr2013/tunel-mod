@@ -4,7 +4,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -14,9 +13,6 @@ import net.minecraft.world.level.block.state.BlockState;
 public class VaultBlockEntity extends BlockEntity {
     static final int START = 500;
     static final int ROB_TICKS = 200;
-    /** Srednio jeden napad na 20 minut, i tylko gdy ktos jest w poblizu. */
-    private static final int CHANCE = 1200;
-    private static final int MIN_CASH = 200;
     int cash;
     int alarm;
     @Nullable Player robber;
@@ -43,10 +39,6 @@ public class VaultBlockEntity extends BlockEntity {
             level.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 3, alarm % 20 == 0 ? 0.7F : 1.1F);
         }
         if (robber != null) robbing();
-        if (ticks % 20 != 0 || alarm > 0 || cash < MIN_CASH || level.random.nextInt(CHANCE) != 0) return;
-        if (level.getNearestPlayer(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), 64, false) != null) {
-            Robbery.random((ServerLevel) level, worldPosition);
-        }
     }
 
     /** Gracz z pistoletem klika skarbiec. */

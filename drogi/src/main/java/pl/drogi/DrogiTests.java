@@ -609,15 +609,15 @@ public final class DrogiTests {
     @GameTest(template = EMPTY, batch = "remiza_szpital", timeoutTicks = 400)
     public static void remizaISzpitalGotowe(GameTestHelper h) {
         var level = h.getLevel();
-        for (Building b : new Building[] {Building.FIRE, Building.HOSPITAL}) for (Direction dir : Direction.Plane.HORIZONTAL) {
+        for (Building b : new Building[] {Building.FIRE, Building.HOSPITAL, Building.POST}) for (Direction dir : Direction.Plane.HORIZONTAL) {
             BlockPos g = h.absolutePos(new BlockPos(12, 1, 12)).above(50);
             var plan = b.plan(g, dir);
             h.assertTrue(Building.canBuild(level, g, plan), "nie da sie zbudowac " + b + " " + dir);
             b.build(level, g, dir);
             for (var e : plan.entrySet()) h.assertTrue(level.getBlockState(e.getKey()).is(e.getValue().getBlock()), "zly blok " + b + " " + dir + " " + e.getValue());
-            Vehicle car = level.getEntitiesOfClass(Vehicle.class, new net.minecraft.world.phys.AABB(g).inflate(24, 6, 24), v -> v.kind.service() && v.home != null).getFirst();
+            Vehicle car = level.getEntitiesOfClass(Vehicle.class, new net.minecraft.world.phys.AABB(g).inflate(24, 6, 24), v -> v.home != null).getFirst();
             h.assertTrue(level.noCollision(car, car.getBoundingBox().deflate(0.05)), "woz stoi w scianie " + b + " " + dir);
-            h.assertTrue(RoadPath.find(level, car.blockPosition(), Building.local(g, dir, b == Building.FIRE ? 8 : 10, 0, -3)) != null, "nie wyjedzie " + b + " " + dir);
+            h.assertTrue(RoadPath.find(level, car.blockPosition(), Building.local(g, dir, b == Building.HOSPITAL ? 10 : 8, 0, -3)) != null, "nie wyjedzie " + b + " " + dir);
             if (b == Building.HOSPITAL) {
                 Staff s = Incidents.casualty(level, Building.local(g, dir, 0, 1, 2), null);
                 Incidents.admit(s, Building.local(g, dir, 0, 1, 5));
@@ -762,5 +762,94 @@ public final class DrogiTests {
             for (BlockPos p : BlockPos.betweenClosed(at.offset(-4, -2, -4), at.offset(4, 2, 4))) if (h.getLevel().getBlockState(p).is(Drogi.BLAZE.get())) h.getLevel().removeBlock(p, false);
         }
         h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "zakladki")
+    public static void kazdyPrzedmiotMaZakladke(GameTestHelper h) {
+        java.util.Set<net.minecraft.world.item.Item> shown = new java.util.HashSet<>();
+        Tabs.ALL.forEach((id, l) -> {
+            java.util.Set<net.minecraft.world.item.Item> own = new java.util.HashSet<>();
+            l.forEach(i -> h.assertTrue(own.add(i.get().asItem()), "dwa razy w " + id + ": " + i.get().asItem()));
+            shown.addAll(own);
+        });
+        Drogi.ITEMS.getEntries().forEach(i -> h.assertTrue(shown.contains(i.get()), "bez zakladki: " + i.getId()));
+        h.succeed();
+    }
+
+    /** Zlodzieje napadaja tez stacje paliw, a po zatrzymaniu kasa wraca. */
+    @GameTest(template = EMPTY, batch = "napad_stacja", timeoutTicks = 4000)
+    public static void zlodziejeNapadajaNaStacje(GameTestHelper h) {
+        road(h);
+        BlockPos at = h.absolutePos(new BlockPos(16, 2, 20));
+        h.setBlock(new BlockPos(16, 2, 20), Drogi.FUEL.get());
+        h.setBlock(new BlockPos(3, 2, 14), Drogi.STATION.get());
+        int full = Targets.cash(h.getLevel(), at);
+        h.assertTrue(full == 120 && Targets.around(h.getLevel(), at).contains(at), "stacja nie jest celem, kasa " + full);
+        Vehicle car = Robbery.start(h.getLevel(), at, h.absolutePos(new BlockPos(3, 2, 4)), null);
+        boolean[] stolen = {false};
+        h.succeedWhen(() -> {
+            if (!stolen[0] && car.cash == full && car.heist == 4) {
+                stolen[0] = true;
+                h.assertTrue(Targets.cash(h.getLevel(), at) < 10 && HoldUp.at(h.getLevel(), at) != null, "bez alarmu albo kasa nietknieta");
+                vehicle(h, Kind.POLICE, new BlockPos(5, 2, 4), -90).hire(h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 9)));
+            }
+            h.assertTrue(stolen[0] && jailed(h) == 2 && Targets.cash(h.getLevel(), at) == full, "etap " + car.heist + ", w aucie " + car.cash + ", w celi " + jailed(h));
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "napad_gracza", timeoutTicks = 700)
+    public static void graczNapadaNaSklepIDrukarnie(GameTestHelper h) {
+        road(h);
+        BlockPos shop = new BlockPos(6, 2, 12), press = new BlockPos(9, 2, 12);
+        h.setBlock(shop, Drogi.SHOP.get());
+        h.setBlock(press, Drogi.PRESS.get());
+        ((PressBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(press))).printed = 340;
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.setPos(h.absolutePos(new BlockPos(8, 2, 13)).getBottomCenter());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Drogi.GUN.get()));
+        HoldUp.start(h.getLevel(), h.absolutePos(shop), p);
+        h.assertTrue(HoldUp.at(h.getLevel(), h.absolutePos(shop)) == null, "napad bez czarnego auta");
+        Vehicle car = vehicle(h, Kind.CAR, new BlockPos(12, 2, 4), 0);
+        car.setColor(Robbery.BLACK);
+        HoldUp.start(h.getLevel(), h.absolutePos(shop), p);
+        HoldUp.start(h.getLevel(), h.absolutePos(press), p);
+        h.succeedWhen(() -> h.assertTrue(Money.count(p.getInventory()) == 200 + 340 && car.loot == 540 && Targets.cash(h.getLevel(), h.absolutePos(shop)) == 0
+                && Targets.cash(h.getLevel(), h.absolutePos(press)) == 0, "lup " + Money.count(p.getInventory()) + ", w aucie " + car.loot));
+    }
+
+    /** List ze znaczkiem i prezentem jedzie autem do mieszkanca, a odpowiedz wraca do gracza. */
+    @GameTest(template = EMPTY, batch = "poczta", timeoutTicks = 5500)
+    public static void listDochodziIWracaOdpowiedz(GameTestHelper h) {
+        h.assertTrue(Letters.Mood.of("Zapraszam cię na imprezę") == Letters.Mood.INVITE && Letters.Mood.of("Jesteś głupi") == Letters.Mood.RUDE
+                && Letters.Mood.of("DZIĘKUJĘ!") == Letters.Mood.THANKS && Letters.Mood.of("Co tam?") == Letters.Mood.QUESTION && Letters.Mood.of("abc") == Letters.Mood.OTHER, "zle rozumie listy");
+        road(h);
+        h.setBlock(new BlockPos(6, 2, 9), Drogi.POST.get());
+        Vehicle van = vehicle(h, Kind.MAIL, new BlockPos(3, 2, 4), -90);
+        var driver = h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 9));
+        PoliceBadgeItem.hire(driver, Kind.MAIL);
+        h.assertTrue(PoliceBadgeItem.board(driver, Kind.MAIL) == van && van.home != null, "listonosz nie wsiadl");
+        var who = h.spawnWithNoFreeWill(EntityType.VILLAGER, new BlockPos(16, 2, 21));
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.getInventory().add(new ItemStack(Drogi.MONEY.get(2).get()));
+        ItemStack letter = new ItemStack(Drogi.LETTER.get());
+        LetterItem.introduce(who);
+        LetterItem.address(letter, who.getUUID(), MailData.name(who), false);
+        p.getInventory().selected = 5;
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, letter);
+        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(Items.APPLE, 3));
+        LetterItem.send(p, letter);
+        h.assertTrue(!letter.isEmpty(), "wyslal pusty list");
+        new LetterPayload(false, "Lubię Cię, jesteś super!", false).apply(p);
+        LetterItem.send(p, letter);
+        MailData data = MailData.get(h.getLevel());
+        h.assertTrue(letter.isEmpty() && p.getOffhandItem().isEmpty() && Money.count(p.getInventory()) == 3 && data.moving.size() == 1, "list nie wyszedl, pieniedzy " + Money.count(p.getInventory()));
+        boolean[] inVan = {false};
+        h.succeedWhen(() -> {
+            inVan[0] |= data.moving.stream().anyMatch(m -> m.stage == MailData.IN_VAN && !m.player);
+            h.assertTrue(inVan[0] && who.getPersistentData().getInt("drogi_humor") == 2 && data.waiting(p.getUUID()) == 1, van.status() + ", humor " + who.getPersistentData().getInt("drogi_humor") + ", czeka " + data.waiting(p.getUUID()));
+            h.assertTrue(data.collect(p) == 1, "brak listu");
+            ItemStack back = p.getInventory().items.stream().filter(x -> x.getItem() instanceof LetterItem).findFirst().orElse(ItemStack.EMPTY);
+            h.assertTrue(LetterItem.data(back).getString("tekst").contains(back.isEmpty() ? "?" : p.getName().getString()) && LetterItem.data(back).getString("od_kto").equals(MailData.name(who)), "zla odpowiedz " + LetterItem.data(back));
+        });
     }
 }

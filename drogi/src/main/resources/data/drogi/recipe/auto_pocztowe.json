@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "YPY",
+  "WFW"
+ ],
+ "key": {
+  "Y": {
+   "item": "minecraft:yellow_dye"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "W": {
+   "item": "minecraft:blue_dye"
+  },
+  "F": {
+   "item": "drogi:auto"
+  }
+ },
+ "result": {
+  "id": "drogi:auto_pocztowe",
+  "count": 1
+ }
+}

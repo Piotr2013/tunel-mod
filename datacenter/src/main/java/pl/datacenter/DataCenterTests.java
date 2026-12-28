@@ -7,6 +7,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -188,5 +189,44 @@ public final class DataCenterTests {
             h.assertTrue(t.blockPosition().equals(h.absolutePos(O.offset(8, 0, 5))), "stoi w zlym miejscu: " + t.blockPosition().subtract(h.absolutePos(O)));
         });
         h.succeedWhen(() -> h.assertTrue(seen[0] && !top.broken, "nie naprawil, " + t.status + " " + t.blockPosition().subtract(h.absolutePos(O))));
+    }
+
+    /** Kazdy wiekszy generator: stawianie, prad przez kabel przy dowolnej czesci, dosypanie wegla do czesci i rozbiorka. */
+    @GameTest(template = EMPTY, batch = "generatory", timeoutTicks = 400)
+    public static void duzeGeneratoryDajaPrad(GameTestHelper h) {
+        for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+        var level = h.getLevel();
+        var list = java.util.List.of(DataCenter.BIG_GENERATOR.get(), DataCenter.TURBINE.get(), DataCenter.PLANT.get());
+        int[] xs = {2, 9, 18};
+        java.util.List<GeneratorBlockEntity> all = new java.util.ArrayList<>();
+        java.util.List<RackBlockEntity> racks = new java.util.ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            MachineBlock b = list.get(i);
+            BlockPos at = h.absolutePos(new BlockPos(xs[i], 2, 10));
+            BlockState s = b.defaultBlockState().setValue(MachineBlock.FACING, net.minecraft.core.Direction.NORTH);
+            BlockPos behind = at.relative(net.minecraft.core.Direction.SOUTH, b.tier.size);
+            level.setBlock(behind, DataCenter.CABLE.get().defaultBlockState(), 3);
+            level.setBlock(behind.south(), DataCenter.RACK.get().defaultBlockState(), 3);
+            level.setBlock(at, s, 3);
+            MachineBlock.assemble(level, at, s);
+            int n = b.tier.size * b.tier.size * b.tier.size;
+            h.assertTrue(b.tier.cells(at, net.minecraft.core.Direction.NORTH).stream().filter(p -> level.getBlockState(p).is(DataCenter.PART.get())).count() == n - 1, "brak czesci " + b.tier);
+            h.assertTrue(level.getBlockState(behind).getValue(ConduitBlock.SIDES.get(net.minecraft.core.Direction.NORTH)), "kabel nie laczy sie z czescia " + b.tier);
+            var items = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, at.above(), net.minecraft.core.Direction.UP);
+            h.assertTrue(items != null && items.insertItem(0, new ItemStack(Items.COAL, 5), false).isEmpty(), "czesc nie przyjmuje wegla " + b.tier);
+            all.add((GeneratorBlockEntity) level.getBlockEntity(at));
+            racks.add((RackBlockEntity) level.getBlockEntity(behind.south()));
+        }
+        h.runAfterDelay(60, () -> {
+            for (int i = 0; i < 3; i++) {
+                GeneratorBlockEntity g = all.get(i);
+                h.assertTrue(racks.get(i).energy.getEnergyStored() > 0, "prad nie doszedl " + g.tier);
+                h.assertTrue(level.getBlockState(g.cells().getLast()).getValue(PartBlock.LIT), "nie swieci " + g.tier);
+                level.destroyBlock(g.cells().getLast(), true);
+                for (BlockPos p : g.cells()) h.assertTrue(level.getBlockState(p).isAir(), "zostala czesc " + g.tier + " " + level.getBlockState(p));
+                h.assertItemEntityCountIs(list.get(i).asItem(), new BlockPos(xs[i], 2, 12), 9, 1);
+            }
+            h.succeed();
+        });
     }
 }

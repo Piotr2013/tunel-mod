@@ -25,6 +25,7 @@ final class StaffRenderer extends MobRenderer<Staff, VillagerModel<Staff>> {
     private static final ResourceLocation GUARD = skin("ochroniarz");
     private static final ResourceLocation THIEF = skin("zlodziej");
     private static final ResourceLocation JAILED = skin("aresztowany");
+    private static final ResourceLocation POSTAL = skin("pocztowiec");
     private static final ResourceLocation PRINTER = skin("drukarz");
 
     StaffRenderer(EntityRendererProvider.Context c) {
@@ -73,6 +74,7 @@ final class StaffRenderer extends MobRenderer<Staff, VillagerModel<Staff>> {
                 case SELLER -> SELLER;
                 case DEALER -> DEALER;
                 case MECHANIC -> MECHANIC;
+                case POSTAL -> POSTAL;
             }, pose, buf, light, w, -1);
         }
     }

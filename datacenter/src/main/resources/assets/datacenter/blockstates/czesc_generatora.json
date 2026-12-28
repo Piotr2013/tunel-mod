@@ -1,0 +1,28 @@
+{
+ "variants": {
+  "czesc=obudowa,dziala=false": {
+   "model": "datacenter:block/gen_obudowa"
+  },
+  "czesc=obudowa,dziala=true": {
+   "model": "datacenter:block/gen_obudowa"
+  },
+  "czesc=okno,dziala=false": {
+   "model": "datacenter:block/gen_okno"
+  },
+  "czesc=okno,dziala=true": {
+   "model": "datacenter:block/gen_okno_dziala"
+  },
+  "czesc=kratka,dziala=false": {
+   "model": "datacenter:block/gen_kratka"
+  },
+  "czesc=kratka,dziala=true": {
+   "model": "datacenter:block/gen_kratka"
+  },
+  "czesc=komin,dziala=false": {
+   "model": "datacenter:block/gen_komin"
+  },
+  "czesc=komin,dziala=true": {
+   "model": "datacenter:block/gen_komin"
+  }
+ }
+}

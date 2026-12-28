@@ -9,8 +9,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -123,6 +121,15 @@ public final class Drogi {
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> AMBULANCE = vehicle("karetka", Kind.AMBULANCE, 2.2F, 2.3F);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EmergencyBlockEntity>> EMERGENCY_BE = BLOCK_ENTITIES.register("sluzby",
             () -> BlockEntityType.Builder.of(EmergencyBlockEntity::new, HOSPITAL.get(), FIREHOUSE.get()).build(null));
+    public static final DeferredBlock<CityBlock> POST = BLOCKS.register("poczta", () -> new CityBlock(stone(), CityBlock.Kind.POST));
+    public static final DeferredBlock<MailboxBlock> MAILBOX = BLOCKS.register("skrzynka_pocztowa", () -> new MailboxBlock(metal().randomTicks()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PostBlockEntity>> POST_BE = BLOCK_ENTITIES.register("poczta",
+            () -> BlockEntityType.Builder.of(PostBlockEntity::new, POST.get()).build(null));
+    public static final DeferredItem<LetterItem> LETTER = ITEMS.register("list", () -> new LetterItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<PoliceBadgeItem> POSTMAN_BAG = ITEMS.register("torba_listonosza", () -> new PoliceBadgeItem(new Item.Properties().stacksTo(16), Kind.MAIL));
+    public static final DeferredItem<BuildingItem> POST_PLAN = ITEMS.register("plan_poczty", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.POST));
+    public static final DeferredItem<VehicleItem> MAIL_VAN_ITEM = vehicleItem("auto_pocztowe", Kind.MAIL);
+    public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> MAIL_VAN = vehicle("auto_pocztowe", Kind.MAIL, 2.2F, 2.3F);
     public static final DeferredItem<VehicleItem> SPORT_ITEM = vehicleItem("auto_sportowe", Kind.SPORT);
     public static final DeferredItem<VehicleItem> SUV_ITEM = vehicleItem("auto_terenowe", Kind.SUV);
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> SPORT = vehicle("auto_sportowe", Kind.SPORT, 2.0F, 1.3F);
@@ -153,14 +160,8 @@ public final class Drogi {
 
     static {
         for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, LIGHT, SIGN_STOP, SIGN_YIELD, SIGN_NO_ENTRY, SIGN_CROSSING, ZEBRA, STOP, FUEL, COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, CITY_BOARD, BOARD,
-                HOSPITAL, FIREHOUSE, HYDRANT, PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
-        TABS.register("drogi", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.drogi"))
-                .icon(() -> new ItemStack(CAR_ITEM.get()))
-                .displayItems((params, out) -> {
-                    ITEMS.getEntries().forEach(i -> out.accept(i.get()));
-                    out.accept(Items.VILLAGER_SPAWN_EGG);
-                    out.accept(Items.PAPER);
-                }).build());
+                HOSPITAL, FIREHOUSE, POST, MAILBOX, HYDRANT, PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
+        Tabs.init();
     }
 
     public Drogi(IEventBus modBus) {
@@ -171,6 +172,7 @@ public final class Drogi {
         TABS.register(modBus);
         modBus.addListener(BoardPayload::register);
         modBus.addListener(PanelAction::register);
+        modBus.addListener(LetterPayload::register);
         modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) -> e.put(STAFF.get(), Staff.attributes().build()));
         modBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> e.registerBlockEntity(
                 net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, PRESS_BE.get(), (be, side) -> new net.neoforged.neoforge.items.wrapper.InvWrapper(be)));
@@ -179,12 +181,20 @@ public final class Drogi {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.RegisterCommandsEvent e) -> {
             Bank.register(e.getDispatcher());
             Incidents.register(e.getDispatcher());
+            Robbery.register(e.getDispatcher());
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> ContractItem.click(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> PayWandItem.click(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> SaleWandItem.click(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> LetterItem.click(e));
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.RightClickBlock e) -> HoldUp.click(e));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
-            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel l && l.getGameTime() % 20 == 0) SaleData.get(l).tick(l);
+            if (!(e.getLevel() instanceof net.minecraft.server.level.ServerLevel l)) return;
+            HoldUp.tick(l);
+            if (l.getGameTime() % 20 != 0) return;
+            SaleData.get(l).tick(l);
+            Robbery.tick(l);
+            if (l.dimension() == net.minecraft.world.level.Level.OVERWORLD) MailData.get(l).tick(l);
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> LicenseItem.pick(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> PoliceBadgeItem.click(e));

@@ -11,5 +11,9 @@
  "entity.datacenter.technik": "Technician",
  "tooltip.datacenter.identyfikator": "Click a villager to make them a technician",
  "item.datacenter.kamizelka": "Loader Vest",
- "tooltip.datacenter.kamizelka": "Click a villager to make them carry coal to generators and furnaces"
+ "tooltip.datacenter.kamizelka": "Click a villager to make them carry coal to generators and furnaces",
+ "block.datacenter.generator_duzy": "Large Generator (2x2x2)",
+ "block.datacenter.turbina_parowa": "Steam Turbine (3x3x3)",
+ "block.datacenter.elektrownia": "Coal Power Plant (5x5x5)",
+ "block.datacenter.czesc_generatora": "Generator Part"
 }

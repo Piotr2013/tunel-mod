@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/orientable",
+ "textures": {
+  "front": "drogi:block/poczta_przod",
+  "side": "drogi:block/poczta_bok",
+  "top": "drogi:block/poczta_bok"
+ }
+}

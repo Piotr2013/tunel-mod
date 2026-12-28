@@ -1,5 +1,5 @@
 {
- "itemGroup.drogi": "Drogi i auta",
+ "itemGroup.drogi": "Drogi: drogi i znaki",
  "block.drogi.asfalt": "Asfalt",
  "block.drogi.asfalt_linia": "Asfalt z linią",
  "block.drogi.szlaban": "Szlaban",
@@ -102,5 +102,22 @@
  "tooltip.drogi.znak_ustap": "Kierowcy zwalniają i przepuszczają auta z boku",
  "tooltip.drogi.znak_zakaz": "Kierowcy omijają tę drogę od strony znaku",
  "tooltip.drogi.znak_przejscie": "Kierowcy zwalniają i przepuszczają pieszych",
- "tooltip.drogi.rozdzka_skupu": "Kliknij mieszkańca, a potem skrzynię. Kucnij i kliknij skrzynię, żeby wyłączyć"
+ "tooltip.drogi.rozdzka_skupu": "Kliknij mieszkańca, a potem skrzynię. Kucnij i kliknij skrzynię, żeby wyłączyć",
+ "block.drogi.poczta": "Okienko pocztowe",
+ "block.drogi.skrzynka_pocztowa": "Skrzynka pocztowa",
+ "item.drogi.list": "List",
+ "item.drogi.torba_listonosza": "Torba listonosza",
+ "item.drogi.plan_poczty": "Plan: poczta",
+ "item.drogi.auto_pocztowe": "Auto pocztowe",
+ "entity.drogi.auto_pocztowe": "Auto pocztowe",
+ "tooltip.drogi.list": "Kliknij osobę, potem w powietrzu, żeby pisać, a na końcu skrzynkę. Prezent trzymaj w drugiej ręce",
+ "tooltip.drogi.torba_listonosza": "Kliknij villagera, żeby został listonoszem",
+ "tooltip.drogi.skrzynka_pocztowa": "Pierwsza postawiona jest Twoja. Chorągiewka stoi, gdy czeka list",
+ "itemGroup.drogi.auta": "Drogi: auta i kierowcy",
+ "itemGroup.drogi.bank": "Drogi: bank i pieniądze",
+ "itemGroup.drogi.policja": "Drogi: policja i ochrona",
+ "itemGroup.drogi.straz": "Drogi: straż pożarna",
+ "itemGroup.drogi.szpital": "Drogi: szpital i pogotowie",
+ "itemGroup.drogi.praca": "Drogi: sklep i praca",
+ "itemGroup.drogi.poczta": "Drogi: poczta i listy"
 }

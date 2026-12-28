@@ -58,5 +58,18 @@ public final class TestHelp {
         if (l.getBlockEntity(p) instanceof RackBlockEntity r) r.fail();
     }
 
+    /** Wszystkie rozmiary generatorow obok siebie, rozpalone. */
+    public static void generators(ServerLevel l, BlockPos o) {
+        int x = 0;
+        for (MachineBlock b : new MachineBlock[] {DataCenter.GENERATOR.get(), DataCenter.BIG_GENERATOR.get(), DataCenter.TURBINE.get(), DataCenter.PLANT.get()}) {
+            BlockPos at = o.offset(x, 0, 0);
+            BlockState s = b.defaultBlockState();
+            l.setBlock(at, s, 3);
+            MachineBlock.assemble(l, at, s);
+            ((GeneratorBlockEntity) l.getBlockEntity(at)).setItem(0, new ItemStack(Items.COAL_BLOCK, 64));
+            x += b.tier.size + 4;
+        }
+    }
+
     private TestHelp() {}
 }

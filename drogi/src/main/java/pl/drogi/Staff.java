@@ -38,7 +38,7 @@ public class Staff extends PathfinderMob {
     public enum Role {
         CLERK("Kasjer"), PRINTER("Drukarz"), GUARD("Ochroniarz"), THIEF("Złodziej"), JAILED("Aresztowany"),
         SELLER("Sprzedawca"), DEALER("Sprzedawca aut"), MECHANIC("Mechanik"),
-        DOCTOR("Lekarz"), INJURED("Poszkodowany"), PATIENT("Pacjent");
+        DOCTOR("Lekarz"), INJURED("Poszkodowany"), PATIENT("Pacjent"), POSTAL("Pocztowiec");
 
         final String label;
 
@@ -53,6 +53,7 @@ public class Staff extends PathfinderMob {
             if (s.is(Drogi.VAULT.get())) return GUARD;
             if (s.is(Drogi.HOSPITAL.get())) return DOCTOR;
             if (s.is(Drogi.SHOP.get())) return SELLER;
+            if (s.is(Drogi.POST.get())) return POSTAL;
             if (s.is(Drogi.DEALER.get())) return DEALER;
             if (s.is(Drogi.GARAGE.get())) return MECHANIC;
             return null;
@@ -270,6 +271,8 @@ public class Staff extends PathfinderMob {
             Drogi.say(p, getName().getString() + ":" + missing());
         } else if (role() == Role.CLERK && level().getBlockState(post).is(Drogi.COUNTER.get())) {
             Bank.open(level(), post, p);
+        } else if (role() == Role.POSTAL && missing().isEmpty() && level().getBlockEntity(post) instanceof PostBlockEntity office) {
+            office.open(p);
         } else if (level().getBlockEntity(post) instanceof ShopBlockEntity shop && Role.of(level().getBlockState(post)) == role()) {
             shop.open(p);
         } else {
@@ -292,7 +295,7 @@ public class Staff extends PathfinderMob {
         @Override
         public boolean canUse() {
             ticks = 0;
-            if (role() == Role.THIEF) return level().getBlockState(post).is(Drogi.VAULT.get()) && dist() > 9;
+            if (role() == Role.THIEF) return Targets.is(level().getBlockState(post)) && dist() > 9;
             if (role() == Role.JAILED) return level().getBlockState(post).is(Drogi.STATION.get()) && dist() > 9;
             return Role.of(level().getBlockState(post)) == role() && dist() > 9;
         }
