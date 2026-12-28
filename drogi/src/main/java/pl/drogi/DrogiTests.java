@@ -1180,4 +1180,23 @@ public final class DrogiTests {
         });
         h.succeedWhen(() -> h.assertTrue(v.blockPosition().closerThan(b, 4) && v.getY() >= b.getY() - 0.1 && jump[0] < 0.4, v.status() + " " + h.relativePos(v.blockPosition()) + ", skok " + jump[0]));
     }
+
+    @GameTest(template = EMPTY, batch = "helikopter_transport", timeoutTicks = 4000)
+    public static void pilotPrzewoziTowar(GameTestHelper h) {
+        Vehicle v = flying(h, Kind.HELI, new BlockPos(5, 2, 5));
+        BlockPos a = new BlockPos(5, 2, 18), b = new BlockPos(18, 2, 6), pay = new BlockPos(20, 2, 8);
+        h.setBlock(a, Drogi.STOP.get());
+        h.setBlock(a.west(), Blocks.CHEST);
+        h.setBlock(b, Drogi.STOP.get().defaultBlockState().setValue(StopBlock.UNLOAD, true));
+        h.setBlock(b.east(), Blocks.CHEST);
+        h.setBlock(pay, Blocks.CHEST);
+        ((StopBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(b))).pay = h.absolutePos(pay);
+        Container from = (Container) h.getLevel().getBlockEntity(h.absolutePos(a.west())), to = (Container) h.getLevel().getBlockEntity(h.absolutePos(b.east())), wallet = (Container) h.getLevel().getBlockEntity(h.absolutePos(pay));
+        for (int i = 0; i < 27; i++) from.setItem(i, new ItemStack(Items.IRON_INGOT, 64));
+        wallet.setItem(0, new ItemStack(Drogi.MONEY.get(3).get()));
+        v.route.add(h.absolutePos(a));
+        v.route.add(h.absolutePos(b));
+        h.succeedWhen(() -> h.assertTrue(to.countItem(Items.IRON_INGOT) == 27 * 64 && from.isEmpty() && Money.count(wallet) == 10 - Payroll.SALARY && v.stop == 0,
+                v.pilotStatus() + ", dowiezione " + to.countItem(Items.IRON_INGOT) + ", portfel " + Money.count(wallet) + ", jest w " + h.relativePos(v.blockPosition())));
+    }
 }

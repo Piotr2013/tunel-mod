@@ -232,7 +232,7 @@ public class Vehicle extends VehicleEntity {
     private Mob chauffeur() {
         for (Entity e : getPassengers()) {
             if (kind == Kind.BUS && e instanceof Mob m) return m;
-            if (kind.rescue() && e instanceof net.minecraft.world.entity.npc.Villager w) return w;
+            if (kind.helicopter() && e instanceof net.minecraft.world.entity.npc.Villager w) return w;
             if (e instanceof Staff s && (s.role() == Staff.Role.TAXI || s.role() == Staff.Role.RACER || s.role() == Staff.Role.THIEF)) return s;
         }
         return null;
@@ -298,7 +298,7 @@ public class Vehicle extends VehicleEntity {
 
     private void air() {
         if (getControllingPassenger() instanceof Player p) fly(p.zza, p.xxa, climbKeys.applyAsInt(p));
-        else if (!level().isClientSide && mobDriver() != null && kind.rescue()) pilot.tick();
+        else if (!level().isClientSide && mobDriver() != null && kind.helicopter()) pilot.tick();
         else { // bez pilota powoli opada
             speed *= 0.96;
             lift += Mth.clamp((onGround() ? 0 : -0.18) - lift, -0.02, 0.02);
@@ -370,7 +370,7 @@ public class Vehicle extends VehicleEntity {
         double d = lastPos == null ? 0 : now.subtract(lastPos).horizontalDistance();
         lastPos = now;
         measured += (Math.min(d, 3) - measured) * 0.15;
-        if (!kind.ownColors() && !civil || mobDriver() == null) used += Math.min(d, 3); // policja tankuje na koszt panstwa
+        if (!kind.ownColors() && !civil && !kind.air() || mobDriver() == null) used += Math.min(d, 3); // policja tankuje na koszt panstwa
         if (used >= 1) {
             setFuel(fuel() - (int) used);
             used -= (int) used;

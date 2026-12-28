@@ -7,7 +7,7 @@ import net.minecraft.world.item.Item;
 public enum Kind {
     CAR(27, 4, 1.0, 1000), TRUCK(54, 2, 0.65, 1500), POLICE(27, 4, 1.2, 1000), VAN(27, 2, 0.85, 1000), SPORT(27, 2, 1.4, 1200), SUV(54, 4, 0.95, 1300),
     FIRETRUCK(27, 2, 1.0, 1500), AMBULANCE(27, 3, 1.15, 1200), MAIL(27, 2, 0.95, 1000), BUS(27, 9, 0.8, 2000),
-    PLANE(27, 4, 1.7, 6000), HELI(27, 5, 1.0, 5000), FIRE_HELI(27, 3, 0.95, 5000), MED_HELI(27, 4, 1.15, 5000);
+    PLANE(54, 4, 1.7, 6000), HELI(54, 5, 1.0, 5000), FIRE_HELI(27, 3, 0.95, 5000), MED_HELI(27, 4, 1.15, 5000);
 
     final int slots;
     final int seats;

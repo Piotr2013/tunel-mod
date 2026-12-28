@@ -180,7 +180,7 @@
  "item.drogi.helikopter_gasniczy": "Helikopter gaśniczy",
  "item.drogi.helikopter_ratunkowy": "Helikopter ratunkowy",
  "tooltip.drogi.rampa_droga": "Stawia rampę 5 na 4, wyższą o blok. Kliknij gotową rampę, żeby budować dalej w górę",
- "tooltip.drogi.helm_pilota": "Kliknij villagera, żeby latał helikopterem gaśniczym albo ratunkowym",
+ "tooltip.drogi.helm_pilota": "Kliknij villagera, żeby latał helikopterem: transportowym, gaśniczym albo ratunkowym",
  "entity.drogi.samolot": "Samolot",
  "entity.drogi.helikopter": "Helikopter",
  "entity.drogi.helikopter_gasniczy": "Helikopter gaśniczy",

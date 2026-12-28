@@ -32,12 +32,12 @@ public class PoliceBadgeItem extends Item {
     }
 
     private static String car(Kind k) {
-        return k == Kind.FIRE_HELI ? "helikopter gaśniczy albo ratunkowy" : k == Kind.POLICE ? "radiowóz" : k == Kind.FIRETRUCK ? "wóz strażacki" : k == Kind.MAIL ? "auto pocztowe" : k == Kind.BUS ? "autobus" : "karetkę";
+        return k == Kind.FIRE_HELI ? "helikopter" : k == Kind.POLICE ? "radiowóz" : k == Kind.FIRETRUCK ? "wóz strażacki" : k == Kind.MAIL ? "auto pocztowe" : k == Kind.BUS ? "autobus" : "karetkę";
     }
 
-    /** Pilot lata oboma helikopterami sluzb, reszta tylko swoim pojazdem. */
+    /** Pilot lata kazdym helikopterem, reszta tylko swoim pojazdem. */
     private static boolean fits(Kind badge, Kind car) {
-        return badge == Kind.FIRE_HELI ? car.rescue() : badge == car;
+        return badge == Kind.FIRE_HELI ? car.helicopter() : badge == car;
     }
 
     static boolean isOfficer(Mob m, Kind k) {

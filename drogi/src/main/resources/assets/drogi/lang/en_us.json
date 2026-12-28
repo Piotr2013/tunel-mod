@@ -180,7 +180,7 @@
  "item.drogi.helikopter_gasniczy": "Firefighting Helicopter",
  "item.drogi.helikopter_ratunkowy": "Rescue Helicopter",
  "tooltip.drogi.rampa_droga": "Places a 5 by 4 ramp, one block high. Click a finished ramp to keep going up",
- "tooltip.drogi.helm_pilota": "Click a villager to make them fly a firefighting or rescue helicopter",
+ "tooltip.drogi.helm_pilota": "Click a villager to make them fly a cargo, firefighting or rescue helicopter",
  "entity.drogi.samolot": "Plane",
  "entity.drogi.helikopter": "Helicopter",
  "entity.drogi.helikopter_gasniczy": "Firefighting Helicopter",

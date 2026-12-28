@@ -55,7 +55,7 @@ public class LicenseItem extends Item {
             return InteractionResult.CONSUME;
         }
         if (v.kind.air()) {
-            Drogi.say(p, v.kind.rescue() ? "Tym helikopterem lata pilot. Kliknij villagera hełmem pilota." : "Tym lecisz tylko Ty. Wsiądź pustą ręką.");
+            Drogi.say(p, v.kind.helicopter() ? "Helikopterem lata pilot. Kliknij villagera hełmem pilota." : "Tym lecisz tylko Ty. Wsiądź pustą ręką.");
             return InteractionResult.CONSUME;
         }
         if (v.kind == Kind.BUS) {

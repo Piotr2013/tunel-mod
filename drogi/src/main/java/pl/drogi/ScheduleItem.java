@@ -51,7 +51,7 @@ public class ScheduleItem extends Item {
         for (long l : stops) v.route.add(BlockPos.of(l));
         v.stop = 0;
         Drogi.say(p, "§aTrasa ustawiona: " + stops.length + " przystanki."
-                + (v.mobDriver() == null ? " Potrzebny jeszcze kierowca z prawem jazdy." : ""));
+                + (v.mobDriver() == null ? v.kind.helicopter() ? " Potrzebny jeszcze pilot. Kliknij villagera hełmem pilota." : v.kind.air() ? " §eSamolotem latasz tylko Ty." : " Potrzebny jeszcze kierowca z prawem jazdy." : ""));
         return InteractionResult.CONSUME;
     }
 

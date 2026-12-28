@@ -40,7 +40,8 @@ final class Pilot {
 
     void tick() {
         var level = (ServerLevel) v.level();
-        if (v.kind == Kind.FIRE_HELI) firefight(level);
+        if (v.kind == Kind.HELI) cargo(level);
+        else if (v.kind == Kind.FIRE_HELI) firefight(level);
         else rescue(level);
     }
 
@@ -101,6 +102,44 @@ final class Pilot {
         flyTo(h, true, 0);
     }
 
+    // ---- transport ----
+
+    /** Lata po przystankach z rozkladu: laduje, rozladowuje i czeka na wyplate, jak kierowca ciezarowki. */
+    private void cargo(ServerLevel level) {
+        if (v.route.isEmpty()) {
+            home();
+            if (v.onGround()) status = "Czeka na trasę. Kliknij przystanki rozkładem jazdy, a potem helikopter";
+            return;
+        }
+        v.stop = Math.floorMod(v.stop, v.route.size());
+        BlockPos stop = v.route.get(v.stop);
+        if (v.unpaid) {
+            status = "Czeka na wypłatę";
+            v.speed = 0;
+            v.lift = 0;
+            v.setSiren(false);
+            if (v.tickCount % 20 == 0 && Payroll.settle(v, stop)) next();
+            return;
+        }
+        if (spot == null) spot = landing(level, stop, 3, 12);
+        v.setSiren(true);
+        status = "Leci na przystanek " + (v.stop + 1) + (v.trunk.isEmpty() ? "" : " z towarem");
+        if (!flyTo(Vec3.atBottomCenterOf(spot), true, 0)) return;
+        status = "Przeładowuje towar";
+        if (++timer < 60) return;
+        timer = 0;
+        StopBlock.transfer(level, stop, v.trunk);
+        BlockState s = level.getBlockState(stop);
+        if (s.getBlock() instanceof StopBlock && s.getValue(StopBlock.UNLOAD)) v.unpaid = true;
+        else next();
+    }
+
+    private void next() {
+        v.unpaid = false;
+        v.stop = (v.stop + 1) % v.route.size();
+        spot = null;
+    }
+
     // ---- gaszenie ----
 
     private void firefight(ServerLevel level) {
@@ -154,8 +193,8 @@ final class Pilot {
     }
 
     /** Ladowisko przy celu albo najblizszy plaski kawalek pod golym niebem. */
-    private static BlockPos landing(Level level, BlockPos at, int from, boolean pads) {
-        HelipadBlockEntity pad = pads ? Places.nearest(level, at, 48, HelipadBlockEntity.class) : null;
+    private static BlockPos landing(Level level, BlockPos at, int from, int pads) {
+        HelipadBlockEntity pad = pads > 0 ? Places.nearest(level, at, pads, HelipadBlockEntity.class) : null;
         if (pad != null) return pad.getBlockPos().above();
         for (int r = from; r <= 24; r++) for (int i = 0; i < 16; i++) {
             double a = i * Math.PI / 8;
@@ -177,7 +216,7 @@ final class Pilot {
                 Incidents.release(inside, v.blockPosition());
                 return;
             }
-            if (spot == null) spot = landing(level, h.getBlockPos(), 8, true);
+            if (spot == null) spot = landing(level, h.getBlockPos(), 8, 48);
             if (!flyTo(Vec3.atBottomCenterOf(spot), true, 0) || ++timer < 40) return;
             Incidents.admit(inside, h.getBlockPos());
             spot = null;
@@ -200,7 +239,7 @@ final class Pilot {
             return;
         }
         v.setSiren(true);
-        if (spot == null) spot = landing(level, casualty.blockPosition(), 3, false);
+        if (spot == null) spot = landing(level, casualty.blockPosition(), 3, 0);
         status = "Leci do rannego!";
         if (!flyTo(Vec3.atBottomCenterOf(spot), true, 0)) return;
         status = "Ratownicy opatrują rannego";
