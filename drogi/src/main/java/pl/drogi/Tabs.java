@@ -29,7 +29,7 @@ final class Tabs {
     }
 
     static void init() {
-        tab("drogi", Drogi.LIGHT, Drogi.ASPHALT, Drogi.LINE, Drogi.ZEBRA, Drogi.ROLLER, Drogi.LIGHT, Drogi.SIGN, Drogi.SIGN_STOP, Drogi.SIGN_YIELD, Drogi.SIGN_NO_ENTRY, Drogi.SIGN_CROSSING,
+        tab("drogi", Drogi.LIGHT, Drogi.ASPHALT, Drogi.LINE, Drogi.ZEBRA, Drogi.ROLLER, Drogi.LIGHT, Drogi.SIGN, Drogi.SIGN_STOP, Drogi.SIGN_YIELD, Drogi.SIGN_NO_ENTRY, Drogi.SIGN_CROSSING, Drogi.SIGN_ONE_WAY, Drogi.SIGN_FIRE, Drogi.SIGN_CHILDREN, Drogi.SIGN_ROUNDABOUT, Drogi.SIGN_WORKS, Drogi.SIGN_DEAD_END, Drogi.SIGN_PARKING, Drogi.ALARM_LIGHT,
                 Drogi.BARRIER, Drogi.TOLL, Drogi.GARAGE_DOOR, Drogi.STOP, Drogi.FUEL, Drogi.CITY_BOARD, Drogi.BOARD);
         tab("auta", Drogi.CAR_ITEM, Drogi.CAR_ITEM, Drogi.SPORT_ITEM, Drogi.SUV_ITEM, Drogi.TRUCK_ITEM, Drogi.VAN_ITEM, Drogi.MAIL_VAN_ITEM, Drogi.BUS_ITEM, Drogi.POLICE_ITEM, Drogi.FIRETRUCK_ITEM, Drogi.AMBULANCE_ITEM,
                 Drogi.LICENSE, Drogi.SCHEDULE, Drogi.DEALER, Drogi.GARAGE, () -> Items.VILLAGER_SPAWN_EGG);
@@ -38,12 +38,12 @@ final class Tabs {
         tab("bank", Drogi.MONEY.get(6), bank.toArray(Supplier[]::new));
         tab("policja", Drogi.BADGE, Drogi.POLICE_PLAN, Drogi.STATION, Drogi.BADGE, Drogi.POLICE_ITEM, Drogi.PANEL, Drogi.CAMERA, Drogi.LASER, Drogi.SIREN, Drogi.READER, Drogi.CARD, Drogi.DETECTOR, Drogi.LOCKER, Drogi.SPIKES,
                 Drogi.GUN, Drogi.AMMO);
-        tab("straz", Drogi.HELMET, Drogi.FIRE_PLAN, Drogi.FIREHOUSE, Drogi.HELMET, Drogi.FIRETRUCK_ITEM, Drogi.EXTINGUISHER, Drogi.HYDRANT);
+        tab("straz", Drogi.HELMET, Drogi.FIRE_PLAN, Drogi.FIREHOUSE, Drogi.HELMET, Drogi.FIRETRUCK_ITEM, Drogi.EXTINGUISHER, Drogi.HYDRANT, Drogi.ALARM_LIGHT, Drogi.SIGN_FIRE);
         tab("szpital", Drogi.MEDKIT, Drogi.HOSPITAL_PLAN, Drogi.HOSPITAL, Drogi.MEDIC_BAG, Drogi.AMBULANCE_ITEM, Drogi.MEDKIT);
         tab("praca", Drogi.CONTRACT, Drogi.CONTRACT, Drogi.SHOP, Drogi.HOTDOG, Drogi.COFFEE, Drogi.WAND, Drogi.PAY_WAND, Drogi.SALE_WAND);
         tab("poczta", Drogi.LETTER, Drogi.POST_PLAN, Drogi.POST, Drogi.MAILBOX, Drogi.LETTER, Drogi.POSTMAN_BAG, Drogi.MAIL_VAN_ITEM);
         tab("autobusy", Drogi.BUS_ITEM, Drogi.BUS_ITEM, Drogi.BUS_STOP, Drogi.BUS_CAP);
-        tab("szkola", Drogi.SCHOOL, Drogi.SCHOOL_PLAN, Drogi.SCHOOL, Drogi.CONTRACT);
+        tab("szkola", Drogi.SCHOOL, Drogi.SCHOOL_PLAN, Drogi.SCHOOL, Drogi.CONTRACT, Drogi.SIGN_CHILDREN);
         List<Supplier<? extends ItemLike>> food = new ArrayList<>(List.<Supplier<? extends ItemLike>>of(Drogi.RESTAURANT_PLAN, Drogi.RESTAURANT, Drogi.CONTRACT));
         food.addAll(Drogi.DISHES);
         tab("restauracja", Drogi.DISHES.getFirst(), food.toArray(Supplier[]::new));

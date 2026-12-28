@@ -299,4 +299,14 @@ public final class LicenseHelp {
     public static void quiz(ServerLevel l, BlockPos school, net.minecraft.world.entity.player.Player p) {
         if (l.getBlockEntity(school.offset(-1, 1, 12)) instanceof SchoolBlockEntity s) s.open(p);
     }
+
+    public static void signs(ServerLevel l, BlockPos at) {
+        int i = 0;
+        for (var b : java.util.List.of(Drogi.SIGN_ONE_WAY, Drogi.SIGN_FIRE, Drogi.SIGN_CHILDREN, Drogi.SIGN_ROUNDABOUT, Drogi.SIGN_WORKS, Drogi.SIGN_DEAD_END, Drogi.SIGN_PARKING, Drogi.ALARM_LIGHT)) {
+            l.setBlock(at.offset(i * 3 / 2, 0, 0), b.get().defaultBlockState(), 3);
+            i++;
+        }
+        l.setBlock(at.offset(12, 0, 0), Drogi.ALARM_LIGHT.get().defaultBlockState(), 3);
+        l.setBlock(at.offset(12, -1, 0), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+    }
 }

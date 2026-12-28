@@ -137,5 +137,21 @@
  "item.drogi.zupa_pomidorowa": "Tomato Soup",
  "item.drogi.frytki": "Fries",
  "item.drogi.lemoniada": "Lemonade",
- "tooltip.drogi.czapka_kierowcy": "Click a villager to make them drive a bus between stops"
+ "tooltip.drogi.czapka_kierowcy": "Click a villager to make them drive a bus between stops",
+ "block.drogi.znak_jednokierunkowa": "One Way Sign",
+ "tooltip.drogi.znak_jednokierunkowa": "Face it towards cars that may enter. Nobody drives the other way",
+ "block.drogi.znak_wyjazd_strazy": "Fire Station Exit Sign",
+ "tooltip.drogi.znak_wyjazd_strazy": "Drivers slow down and wait for vehicles with sirens",
+ "block.drogi.znak_dzieci": "Children Sign",
+ "tooltip.drogi.znak_dzieci": "Drivers slow to 20 km/h and let pedestrians cross",
+ "block.drogi.znak_rondo": "Roundabout Sign",
+ "tooltip.drogi.znak_rondo": "Drivers slow down and yield",
+ "block.drogi.znak_roboty": "Road Works Sign",
+ "tooltip.drogi.znak_roboty": "Drivers slow to 20 km/h",
+ "block.drogi.znak_slepa_ulica": "Dead End Sign",
+ "tooltip.drogi.znak_slepa_ulica": "Information for drivers",
+ "block.drogi.znak_parking": "Parking Sign",
+ "tooltip.drogi.znak_parking": "Information for drivers",
+ "block.drogi.sygnalizator_strazy": "Fire Station Traffic Light",
+ "tooltip.drogi.sygnalizator_strazy": "Green, but red when a vehicle with a siren is near. Redstone turns it red too"
 }

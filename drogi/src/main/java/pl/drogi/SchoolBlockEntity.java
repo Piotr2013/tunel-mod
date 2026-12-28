@@ -67,11 +67,23 @@ public class SchoolBlockEntity extends BlockEntity {
             else {
                 v.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
                 v.getNavigation().stop();
+                if (!seats.isEmpty()) sit(v, seat);
             }
             v.getLookControl().setLookAt(worldPosition.getCenter());
             if (v.distanceToSqr(worldPosition.getCenter()) < 144) present.merge(v.getUUID(), 1, Integer::sum);
         }
         if (i > 0 && ticks % 60 == 0) ((ServerLevel) level).sendParticles(ParticleTypes.ENCHANT, worldPosition.getX() + 0.5, worldPosition.getY() + 2, worldPosition.getZ() + 0.5, 12, 1.5, 0.4, 0.4, 0.2);
+    }
+
+    /** Sadza dokladnie na krzesle, przodem w strone siedziska. */
+    static void sit(Villager v, BlockPos seat) {
+        BlockState s = v.level().getBlockState(seat);
+        if (!(s.getBlock() instanceof StairBlock)) return;
+        net.minecraft.core.Direction look = s.getValue(StairBlock.FACING).getOpposite();
+        double x = seat.getX() + 0.5 + look.getStepX() * 0.2, z = seat.getZ() + 0.5 + look.getStepZ() * 0.2;
+        if (v.distanceToSqr(x, seat.getY() + 0.5, z) > 0.05) v.moveTo(x, seat.getY() + 0.5, z, look.toYRot(), 0);
+        v.setYBodyRot(look.toYRot());
+        v.setYHeadRot(look.toYRot());
     }
 
     /** Dzwonek: kto byl choc 10 sekund, ma zaliczona lekcje. */

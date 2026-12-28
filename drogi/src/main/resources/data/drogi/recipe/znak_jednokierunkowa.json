@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "BAB",
+  " I "
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:blue_dye"
+  },
+  "A": {
+   "item": "minecraft:arrow"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  }
+ },
+ "result": {
+  "id": "drogi:znak_jednokierunkowa",
+  "count": 2
+ }
+}

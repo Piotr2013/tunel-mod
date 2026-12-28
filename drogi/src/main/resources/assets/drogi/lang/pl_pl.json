@@ -137,5 +137,21 @@
  "item.drogi.zupa_pomidorowa": "Zupa pomidorowa",
  "item.drogi.frytki": "Frytki",
  "item.drogi.lemoniada": "Lemoniada",
- "tooltip.drogi.czapka_kierowcy": "Kliknij villagera, żeby jeździł autobusem po przystankach"
+ "tooltip.drogi.czapka_kierowcy": "Kliknij villagera, żeby jeździł autobusem po przystankach",
+ "block.drogi.znak_jednokierunkowa": "Znak: droga jednokierunkowa",
+ "tooltip.drogi.znak_jednokierunkowa": "Postaw przodem do aut, które mogą wjechać. Z drugiej strony nikt nie pojedzie",
+ "block.drogi.znak_wyjazd_strazy": "Znak: wyjazd straży",
+ "tooltip.drogi.znak_wyjazd_strazy": "Kierowcy zwalniają, a gdy jedzie wóz na sygnale, czekają",
+ "block.drogi.znak_dzieci": "Znak: uwaga, dzieci",
+ "tooltip.drogi.znak_dzieci": "Kierowcy zwalniają do 20 km/h i przepuszczają pieszych",
+ "block.drogi.znak_rondo": "Znak: rondo",
+ "tooltip.drogi.znak_rondo": "Kierowcy zwalniają i ustępują autom na rondzie",
+ "block.drogi.znak_roboty": "Znak: roboty drogowe",
+ "tooltip.drogi.znak_roboty": "Kierowcy zwalniają do 20 km/h",
+ "block.drogi.znak_slepa_ulica": "Znak: ślepa ulica",
+ "tooltip.drogi.znak_slepa_ulica": "Informacja dla kierowców",
+ "block.drogi.znak_parking": "Znak: parking",
+ "tooltip.drogi.znak_parking": "Informacja dla kierowców",
+ "block.drogi.sygnalizator_strazy": "Światła przy wyjeździe straży",
+ "tooltip.drogi.sygnalizator_strazy": "Zielone, a gdy obok jedzie wóz na sygnale, robi się czerwone. Redstone też włącza czerwone"
 }

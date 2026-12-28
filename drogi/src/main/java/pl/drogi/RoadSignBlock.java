@@ -22,7 +22,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Znak przy drodze. Przodem stoi do kierowcy, ktorego dotyczy. */
 public class RoadSignBlock extends Block implements EntityBlock {
-    enum Kind { STOP, YIELD, NO_ENTRY, CROSSING }
+    enum Kind { STOP, YIELD, NO_ENTRY, CROSSING, ONE_WAY, FIRE_EXIT, CHILDREN, ROUNDABOUT, WORKS, DEAD_END, PARKING }
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     final Kind kind;
@@ -48,11 +48,11 @@ public class RoadSignBlock extends Block implements EntityBlock {
         return s.setValue(FACING, r.rotate(s.getValue(FACING)));
     }
 
-    /** Zakaz wjazdu musi byc widoczny z daleka dla szukania trasy, dlatego ma swoj wpis w chunku. */
+    /** Zakaz wjazdu i droga jednokierunkowa musza byc widoczne z daleka dla szukania trasy, dlatego maja swoj wpis w chunku. */
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos p, BlockState s) {
-        return kind == Kind.NO_ENTRY ? new NoEntryBlockEntity(p, s) : null;
+        return kind == Kind.NO_ENTRY || kind == Kind.ONE_WAY ? new NoEntryBlockEntity(p, s) : null;
     }
 
     @Override

@@ -46,10 +46,18 @@ public final class Drogi {
     public static final DeferredBlock<RoadSignBlock> SIGN_STOP = BLOCKS.register("znak_stop", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.STOP));
     public static final DeferredBlock<RoadSignBlock> SIGN_YIELD = BLOCKS.register("znak_ustap", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.YIELD));
     public static final DeferredBlock<RoadSignBlock> SIGN_NO_ENTRY = BLOCKS.register("znak_zakaz", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.NO_ENTRY));
+    public static final DeferredBlock<RoadSignBlock> SIGN_ONE_WAY = BLOCKS.register("znak_jednokierunkowa", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.ONE_WAY));
+    public static final DeferredBlock<RoadSignBlock> SIGN_FIRE = BLOCKS.register("znak_wyjazd_strazy", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.FIRE_EXIT));
+    public static final DeferredBlock<RoadSignBlock> SIGN_CHILDREN = BLOCKS.register("znak_dzieci", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.CHILDREN));
+    public static final DeferredBlock<RoadSignBlock> SIGN_ROUNDABOUT = BLOCKS.register("znak_rondo", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.ROUNDABOUT));
+    public static final DeferredBlock<RoadSignBlock> SIGN_WORKS = BLOCKS.register("znak_roboty", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.WORKS));
+    public static final DeferredBlock<RoadSignBlock> SIGN_DEAD_END = BLOCKS.register("znak_slepa_ulica", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.DEAD_END));
+    public static final DeferredBlock<RoadSignBlock> SIGN_PARKING = BLOCKS.register("znak_parking", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.PARKING));
+    public static final DeferredBlock<AlarmLightBlock> ALARM_LIGHT = BLOCKS.register("sygnalizator_strazy", () -> new AlarmLightBlock(metal().randomTicks().lightLevel(s -> 5)));
     public static final DeferredBlock<RoadSignBlock> SIGN_CROSSING = BLOCKS.register("znak_przejscie", () -> new RoadSignBlock(metal(), RoadSignBlock.Kind.CROSSING));
     public static final DeferredBlock<LineBlock> ZEBRA = BLOCKS.register("pasy", () -> new LineBlock(stone()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NoEntryBlockEntity>> NO_ENTRY_BE = BLOCK_ENTITIES.register("znak_zakaz",
-            () -> BlockEntityType.Builder.of(NoEntryBlockEntity::new, SIGN_NO_ENTRY.get()).build(null));
+            () -> BlockEntityType.Builder.of(NoEntryBlockEntity::new, SIGN_NO_ENTRY.get(), SIGN_ONE_WAY.get()).build(null));
     public static final DeferredItem<SaleWandItem> SALE_WAND = ITEMS.register("rozdzka_skupu", () -> new SaleWandItem(new Item.Properties().stacksTo(1)));
     public static final DeferredBlock<StopBlock> STOP = BLOCKS.register("przystanek", () -> new StopBlock(metal()));
 
@@ -173,7 +181,7 @@ public final class Drogi {
             () -> BlockEntityType.Builder.of(StopBlockEntity::new, STOP.get()).build(null));
 
     static {
-        for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, LIGHT, SIGN_STOP, SIGN_YIELD, SIGN_NO_ENTRY, SIGN_CROSSING, ZEBRA, STOP, FUEL, COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, CITY_BOARD, BOARD,
+        for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, LIGHT, SIGN_STOP, SIGN_YIELD, SIGN_NO_ENTRY, SIGN_CROSSING, SIGN_ONE_WAY, SIGN_FIRE, SIGN_CHILDREN, SIGN_ROUNDABOUT, SIGN_WORKS, SIGN_DEAD_END, SIGN_PARKING, ALARM_LIGHT, ZEBRA, STOP, FUEL, COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, CITY_BOARD, BOARD,
                 HOSPITAL, FIREHOUSE, POST, MAILBOX, BUS_STOP, SCHOOL, RESTAURANT, HYDRANT, PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
         Tabs.init();
     }

@@ -924,4 +924,35 @@ public final class DrogiTests {
         h.assertTrue(shop.diners.size() == 1, "nikt nie przyszedl");
         h.succeedWhen(() -> h.assertTrue(shop.till >= ShopBlockEntity.START + 1100 && shop.diners.size() == 0 && guest.getMainHandItem().isEmpty(), "kasa " + shop.till + ", gosc w " + h.relativePos(guest.blockPosition())));
     }
+
+    @GameTest(template = EMPTY, batch = "jednokierunkowa")
+    public static void jednokierunkowaDzialaWJednaStrone(GameTestHelper h) {
+        road(h);
+        BlockPos west = h.absolutePos(new BlockPos(3, 2, 4)), south = h.absolutePos(new BlockPos(20, 2, 20));
+        h.setBlock(new BlockPos(12, 2, 7), west(Drogi.SIGN_ONE_WAY.get()));
+        h.assertTrue(RoadPath.find(h.getLevel(), west, south) != null, "nie wjezdza zgodnie ze strzalka");
+        h.assertTrue(RoadPath.find(h.getLevel(), south, west) == null, "jedzie pod prad");
+        h.succeed();
+    }
+
+    /** Swiatla przy strazy: zielone, a przy wozie na sygnale czerwone i auto czeka. */
+    @GameTest(template = EMPTY, batch = "wyjazd_strazy", timeoutTicks = 3000)
+    public static void swiatlaPrzyStrazyZatrzymujaRuch(GameTestHelper h) {
+        Vehicle v = shuttle(h);
+        BlockPos at = new BlockPos(9, 2, 7);
+        h.setBlock(at, west(Drogi.ALARM_LIGHT.get()));
+        h.setBlock(new BlockPos(16, 2, 14), Blocks.STONE);
+        Vehicle engine = vehicle(h, Kind.FIRETRUCK, new BlockPos(12, 2, 20), 0);
+        engine.setSiren(true);
+        double line = h.absolutePos(at).getX() + 0.5;
+        int[] n = {0};
+        h.onEachTick(() -> {
+            if (n[0] < 100) {
+                engine.setSiren(true);
+                h.assertTrue(v.getX() < line, "wjechal przed straz");
+                if (v.waiting() && v.speed < 0.01 && ++n[0] == 100) engine.discard();
+            }
+        });
+        h.succeedWhen(() -> h.assertTrue(n[0] >= 100 && v.getX() > line + 3 && h.getBlockState(at).getValue(TrafficLightBlock.PHASE) == TrafficLightBlock.GREEN, v.status() + ", czekal " + n[0]));
+    }
 }

@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "BCB",
+  " I "
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:blue_dye"
+  },
+  "C": {
+   "item": "minecraft:compass"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  }
+ },
+ "result": {
+  "id": "drogi:znak_rondo",
+  "count": 2
+ }
+}

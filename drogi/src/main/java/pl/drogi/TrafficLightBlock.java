@@ -48,6 +48,7 @@ public class TrafficLightBlock extends Block {
 
     /** Co teraz obowiazuje kierowce. Migajace zolte (OFF) znaczy: jedz ostroznie. */
     static int now(Level level, BlockPos p, BlockState s) {
+        if (s.getBlock() instanceof AlarmLightBlock) return s.getValue(PHASE);
         return level.hasNeighborSignal(p) ? OFF : phase(level.getGameTime(), s.getValue(FACING).getAxis());
     }
 

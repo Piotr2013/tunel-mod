@@ -251,7 +251,6 @@ public final class Fotki {
             mc.getWindow().setWindowed(1280, 720);
             server((l, p) -> { l.setDayTime(3000); p.getAbilities().flying = true; p.onUpdateAbilities(); LicenseHelp.building(l, Building.SCHOOL, a); LicenseHelp.building(l, Building.RESTAURANT, b); p.teleportTo(l, -292, G + 6, -16, 22, 16); LicenseHelp.fresh(l, a, b); });
         }
-        if (t == 100) shot("n1-szkola");
         if (t == 105) server((l, p) -> p.teleportTo(l, -306.5, G + 2.6, 5.5, -42, 24));
         if (t == 500) shot("n2-klasa");
         if (t == 505) server((l, p) -> p.teleportTo(l, -331, G + 5, -13, 32, 16));
@@ -266,6 +265,10 @@ public final class Fotki {
         if (t == 790) shot("n7-autobus-bok");
         if (t == 795) server((l, p) -> { p.teleportTo(l, -299.5, G + 1, 10, 0, 10); LicenseHelp.quiz(l, a, p); });
         if (t == 840) shot("n8-sprawdzian");
-        if (t == 850) mc.stop();
+        if (t == 850) { mc.setScreen(null); server((l, p) -> p.teleportTo(l, -292, G + 6, -16, 22, 16)); }
+        if (t == 930) shot("n1-szkola");
+        if (t == 935) server((l, p) -> { LicenseHelp.signs(l, new BlockPos(-380, G + 1, 0)); p.teleportTo(l, -374.5, G + 1.5, -8, 0, 4); });
+        if (t == 1000) shot("n9-znaki");
+        if (t == 1010) mc.stop();
     }
 }

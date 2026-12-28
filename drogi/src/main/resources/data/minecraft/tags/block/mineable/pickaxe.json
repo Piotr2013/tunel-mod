@@ -39,6 +39,14 @@
   "drogi:skrzynka_pocztowa",
   "drogi:szkola",
   "drogi:restauracja",
-  "drogi:przystanek_autobusowy"
+  "drogi:przystanek_autobusowy",
+  "drogi:znak_jednokierunkowa",
+  "drogi:znak_wyjazd_strazy",
+  "drogi:znak_dzieci",
+  "drogi:znak_rondo",
+  "drogi:znak_roboty",
+  "drogi:znak_slepa_ulica",
+  "drogi:znak_parking",
+  "drogi:sygnalizator_strazy"
  ]
 }

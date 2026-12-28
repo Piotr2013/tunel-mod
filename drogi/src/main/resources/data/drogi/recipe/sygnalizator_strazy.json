@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "RSR"
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:red_dye"
+  },
+  "S": {
+   "item": "drogi:sygnalizator"
+  }
+ },
+ "result": {
+  "id": "drogi:sygnalizator_strazy",
+  "count": 1
+ }
+}

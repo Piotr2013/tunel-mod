@@ -133,6 +133,28 @@ final class Signs {
                             waited++;
                         }
                     }
+                    case CHILDREN -> {
+                        target = Math.min(target, 20.0 / Vehicle.KMH);
+                        if (waited < 300 && pedestrian(s.pos, d)) {
+                            target = hold(target, gap, "Przepuszcza dzieci");
+                            waited++;
+                        }
+                    }
+                    case ROUNDABOUT -> {
+                        target = Math.min(target, 0.3);
+                        if (gap < 5 && !clear(d) && waited < 300) {
+                            target = hold(target, gap, "Ustępuje autom na rondzie");
+                            waited++;
+                        } else if (gap < 0.8) done(s.pos);
+                    }
+                    case WORKS -> target = Math.min(target, 20.0 / Vehicle.KMH);
+                    case FIRE_EXIT -> {
+                        target = Math.min(target, 30.0 / Vehicle.KMH);
+                        if (waited < 600 && AlarmLightBlock.alarm(v.level(), s.pos)) {
+                            target = hold(target, gap, "Przepuszcza wóz na sygnale");
+                            waited++;
+                        }
+                    }
                     default -> { }
                 }
             }
@@ -168,6 +190,10 @@ final class Signs {
             if (s.state.getBlock() instanceof TrafficLightBlock && TrafficLightBlock.now(v.level(), s.pos, s.state) == TrafficLightBlock.RED) return "przejazd na czerwonym świetle";
             if (s.state.getBlock() instanceof RoadSignBlock r && r.kind == RoadSignBlock.Kind.NO_ENTRY) return "wjazd pod zakaz";
         }
+        for (Seen s : scan(v, d.getOpposite(), -2, 2)) { // znak widziany od tylu
+            double a = ahead(v, s.pos, d);
+            if (a <= 0 && a >= -1.5 && s.state.getBlock() instanceof RoadSignBlock r && r.kind == RoadSignBlock.Kind.ONE_WAY) return "jazda pod prąd";
+        }
         return null;
     }
 
@@ -177,7 +203,10 @@ final class Signs {
     static Map<BlockPos, Direction> bans(Level level, BlockPos around) {
         Map<BlockPos, Direction> out = new HashMap<>();
         for (NoEntryBlockEntity be : Places.all(level, around, 160, NoEntryBlockEntity.class)) {
-            Direction go = be.getBlockState().getValue(RoadSignBlock.FACING).getOpposite();
+            BlockState sign = be.getBlockState();
+            if (!(sign.getBlock() instanceof RoadSignBlock b)) continue;
+            Direction go = sign.getValue(RoadSignBlock.FACING);
+            if (b.kind == RoadSignBlock.Kind.NO_ENTRY) go = go.getOpposite(); // jednokierunkowa zabrania jazdy z drugiej strony
             List<BlockPos> left = row(level, be.getBlockPos().below(), go.getCounterClockWise()), right = row(level, be.getBlockPos().below(), go.getClockWise());
             boolean l = !left.isEmpty() && (right.isEmpty() || left.getFirst().distSqr(be.getBlockPos()) <= right.getFirst().distSqr(be.getBlockPos()));
             for (BlockPos p : l ? left : right) out.put(p, go);

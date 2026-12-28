@@ -79,6 +79,7 @@ final class Diners {
         if (open) {
             v.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
             v.getNavigation().stop();
+            SchoolBlockEntity.sit(v, g.seat);
             if (held.isEmpty()) v.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(dish(g.dish)));
             g.eating += 20;
             level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(dish(g.dish))), v.getX(), v.getEyeY() - 0.2, v.getZ(), 5, 0.15, 0.1, 0.15, 0.03);
