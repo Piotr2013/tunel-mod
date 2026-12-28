@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "U",
+  "H",
+  "G"
+ ],
+ "key": {
+  "U": {
+   "item": "minecraft:blue_dye"
+  },
+  "H": {
+   "item": "drogi:helikopter"
+  },
+  "G": {
+   "item": "minecraft:gold_block"
+  }
+ },
+ "result": {
+  "id": "drogi:helikopter_bankowy",
+  "count": 1
+ }
+}

@@ -413,4 +413,15 @@ public final class LicenseHelp {
         put(l, Kind.CAR, g.getX() - 16, g.getY() + 1, g.getZ() + 5.5, 90).setColor(0x2C64C8);
         put(l, Kind.SUV, g.getX() + 10.5, g.getY() + 1, g.getZ() - 3, 0).setColor(0xD87A20);
     }
+
+    public static void transfer(ServerLevel l, BlockPos g, net.minecraft.world.entity.player.Player p) {
+        for (int x = -40; x <= 20; x++) for (int z = -2; z <= 2; z++) l.setBlock(g.offset(x, 0, z - 14), Drogi.ASPHALT.get().defaultBlockState(), 2);
+        var dir = net.minecraft.core.Direction.SOUTH;
+        Building.TRANSFER.build(l, g, dir);
+        RoadBuilder.connect(l, Building.TRANSFER.exit(g, dir), Building.TRANSFER.plan(g, dir).keySet(), p);
+        put(l, Kind.BANK_HELI, g.getX() + 0.5, g.getY() + 1, g.getZ() + 11.5, 90);
+        put(l, Kind.VAN, g.getX() + 0.5, g.getY() + 1, g.getZ() + 2.5, 90).setColor(0x2B3A4A);
+        put(l, Kind.CARGO_HELI, g.getX() + 26, g.getY() + 1, g.getZ() + 1, 140);
+        put(l, Kind.BANK_HELI, g.getX() + 34, g.getY() + 1, g.getZ() + 1, 140);
+    }
 }

@@ -33,7 +33,7 @@ final class Tabs {
                 Drogi.BARRIER, Drogi.TOLL, Drogi.GARAGE_DOOR, Drogi.STOP, Drogi.FUEL, Drogi.CITY_BOARD, Drogi.BOARD);
         tab("auta", Drogi.CAR_ITEM, Drogi.CAR_ITEM, Drogi.SPORT_ITEM, Drogi.SUV_ITEM, Drogi.TRUCK_ITEM, Drogi.VAN_ITEM, Drogi.MAIL_VAN_ITEM, Drogi.BUS_ITEM, Drogi.POLICE_ITEM, Drogi.FIRETRUCK_ITEM, Drogi.AMBULANCE_ITEM,
                 Drogi.FUEL_PLAN, Drogi.LICENSE, Drogi.SCHEDULE, Drogi.DEALER, Drogi.GARAGE, () -> Items.VILLAGER_SPAWN_EGG);
-        List<Supplier<? extends ItemLike>> bank = new ArrayList<>(List.<Supplier<? extends ItemLike>>of(Drogi.BANK_PLAN, Drogi.COUNTER, Drogi.VAULT, Drogi.PRESS, () -> Items.PAPER, Drogi.VAN_ITEM));
+        List<Supplier<? extends ItemLike>> bank = new ArrayList<>(List.<Supplier<? extends ItemLike>>of(Drogi.BANK_PLAN, Drogi.COUNTER, Drogi.VAULT, Drogi.PRESS, () -> Items.PAPER, Drogi.VAN_ITEM, Drogi.BANK_HELI_ITEM, Drogi.TRANSFER_PLAN, Drogi.TRANSFER));
         bank.addAll(Drogi.MONEY);
         tab("bank", Drogi.MONEY.get(6), bank.toArray(Supplier[]::new));
         tab("policja", Drogi.BADGE, Drogi.POLICE_PLAN, Drogi.STATION, Drogi.BADGE, Drogi.POLICE_ITEM, Drogi.PANEL, Drogi.CAMERA, Drogi.LASER, Drogi.SIREN, Drogi.READER, Drogi.CARD, Drogi.DETECTOR, Drogi.LOCKER, Drogi.SPIKES,
@@ -48,7 +48,7 @@ final class Tabs {
         food.addAll(Drogi.DISHES);
         tab("urzad", Drogi.TOWN_HALL, Drogi.TOWN_HALL_PLAN, Drogi.TOWN_HALL, Drogi.CONTRACT, Drogi.ID_CARD, Drogi.BANNER);
         tab("telefon", Drogi.PHONE, Drogi.PHONE, Drogi.GAZETTE);
-        tab("lotnictwo", Drogi.HELI_ITEM, Drogi.AIRPORT_PLAN, Drogi.PLANE_ITEM, Drogi.HELI_ITEM, Drogi.FIRE_HELI_ITEM, Drogi.MED_HELI_ITEM, Drogi.PILOT_HELMET, Drogi.HELIPAD);
+        tab("lotnictwo", Drogi.HELI_ITEM, Drogi.AIRPORT_PLAN, Drogi.PLANE_ITEM, Drogi.HELI_ITEM, Drogi.CARGO_HELI_ITEM, Drogi.BANK_HELI_ITEM, Drogi.FIRE_HELI_ITEM, Drogi.MED_HELI_ITEM, Drogi.PILOT_HELMET, Drogi.HELIPAD, Drogi.TRANSFER_PLAN, Drogi.TRANSFER, Drogi.STOP, Drogi.SCHEDULE);
         tab("wyscigi", Drogi.RACE_FLAG, Drogi.RACE_FLAG, Drogi.SPORT_ITEM, Drogi.SPIKES, Drogi.BADGE, Drogi.POLICE_ITEM);
         tab("restauracja", Drogi.DISHES.getFirst(), food.toArray(Supplier[]::new));
     }

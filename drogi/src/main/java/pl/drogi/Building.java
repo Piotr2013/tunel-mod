@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** Gotowe budynki miejskie. Uklad lokalny: x w bok, y w gore (0 = podloga), z w glab (0 = front). */
 public enum Building {
-    POLICE(BoardStyle.POLICE), BANK(BoardStyle.BANK), FIRE(BoardStyle.FIRE), HOSPITAL(BoardStyle.HOSPITAL), POST(BoardStyle.POST), SCHOOL(BoardStyle.SCHOOL), RESTAURANT(BoardStyle.RESTAURANT), TOWN_HALL(BoardStyle.TOWN_HALL), AIRPORT(BoardStyle.AIRPORT), FUEL(BoardStyle.FUEL), SHOP(BoardStyle.SHOP);
+    POLICE(BoardStyle.POLICE), BANK(BoardStyle.BANK), FIRE(BoardStyle.FIRE), HOSPITAL(BoardStyle.HOSPITAL), POST(BoardStyle.POST), SCHOOL(BoardStyle.SCHOOL), RESTAURANT(BoardStyle.RESTAURANT), TOWN_HALL(BoardStyle.TOWN_HALL), AIRPORT(BoardStyle.AIRPORT), FUEL(BoardStyle.FUEL), SHOP(BoardStyle.SHOP), TRANSFER(BoardStyle.TRANSFER);
 
     private final BoardStyle style;
 
@@ -90,6 +90,7 @@ public enum Building {
             case AIRPORT -> airport(d);
             case FUEL -> fuel(d);
             case SHOP -> shop(d);
+            case TRANSFER -> transfer(d);
         }
         Rotation r = Rotation.NONE;
         for (Rotation x : Rotation.values()) if (x.rotate(Direction.SOUTH) == dir) r = x;
@@ -428,6 +429,33 @@ public enum Building {
         for (int x = -1; x <= 1; x++) d.set(x, 7, 3, Blocks.PINK_CONCRETE);
     }
 
+    /** Punkt przeladunku 17 na 16: podjazd dla auta, blok ze strzalka i ladowisko. */
+    private static void transfer(Draft d) {
+        d.fill(-8, 0, 0, 8, 0, 4, Drogi.ASPHALT.get());
+        d.fill(-8, 0, 5, 8, 0, 15, Blocks.LIGHT_GRAY_CONCRETE);
+        d.fill(-8, 1, 0, 8, 6, 15, Blocks.AIR);
+        for (int x = -7; x <= 7; x += 2) d.set(x, 0, 5, Blocks.YELLOW_CONCRETE); // granica podjazdu
+        for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) {
+            double r = Math.sqrt(dx * dx + dz * dz);
+            if (r < 4.5) d.set(dx, 0, 11 + dz, r > 3.4 ? Blocks.YELLOW_CONCRETE : Blocks.GRAY_CONCRETE);
+        }
+        d.set(0, 0, 11, Drogi.HELIPAD.get());
+        d.set(0, 1, 6, Drogi.TRANSFER.get().defaultBlockState().setValue(TransferBlock.FACING, Direction.NORTH));
+        for (int side = -1; side <= 1; side += 2) {
+            for (int x : new int[] {4, 5, 6}) d.set(side * x, 1, 6, x == 5 ? Blocks.BARREL : Blocks.IRON_BLOCK);
+            d.set(side * 5, 2, 6, Blocks.BARREL);
+            for (int z : new int[] {6, 15}) {
+                d.set(side * 8, 1, z, Blocks.IRON_BARS);
+                d.set(side * 8, 2, z, Blocks.IRON_BARS);
+                d.set(side * 8, 3, z, Blocks.SEA_LANTERN);
+            }
+        }
+        // szyld na slupkach
+        for (int x : new int[] {-2, 2}) for (int y = 1; y <= 3; y++) d.set(x, y, 6, Blocks.IRON_BARS);
+        for (int x = -2; x <= 2; x++) d.set(x, 4, 6, Blocks.GRAY_CONCRETE);
+        d.set(0, 4, 5, Drogi.BOARD.get());
+    }
+
     /** Lotnisko: pas 65 na 9, wieza, hangar na samolot i dwa ladowiska. */
     private static void airport(Draft d) {
         Block white = Blocks.WHITE_CONCRETE, grey = Blocks.LIGHT_GRAY_CONCRETE, blue = Blocks.BLUE_CONCRETE;
@@ -709,7 +737,7 @@ public enum Building {
             }
             return;
         }
-        if (this == SCHOOL || this == RESTAURANT || this == TOWN_HALL || this == FUEL || this == SHOP) return;
+        if (this == SCHOOL || this == RESTAURANT || this == TOWN_HALL || this == FUEL || this == SHOP || this == TRANSFER) return;
         Kind kind = this == POLICE ? Kind.POLICE : this == BANK ? Kind.VAN : this == FIRE ? Kind.FIRETRUCK : this == POST ? Kind.MAIL : Kind.AMBULANCE;
         BlockPos at = this == POLICE ? local(ground, dir, 8, 1, 5) : this == BANK ? local(ground, dir, -4, 1, 18) : this == FIRE ? local(ground, dir, 8, 1, 6) : this == POST ? local(ground, dir, 8, 1, 5) : local(ground, dir, 10, 1, 6);
         Vehicle car = kind.type().create(level); // przodem do wyjazdu, furgonetka na podjezdzie z tylu
@@ -737,6 +765,7 @@ public enum Building {
             case AIRPORT -> local(ground, dir, 0, 0, -20);
             case FUEL -> local(ground, dir, 0, 0, -3);
             case SHOP -> local(ground, dir, 0, 0, -8);
+            case TRANSFER -> local(ground, dir, 0, 0, -3);
         };
     }
 

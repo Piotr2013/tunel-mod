@@ -157,29 +157,53 @@ final class DriverAI {
             station = null;
             return;
         }
-        StopBlock.transfer(v.level(), stop, v.trunk);
+        if (v.level().getBlockEntity(stop) instanceof TransferBlockEntity t) t.exchange(v);
+        else StopBlock.transfer(v.level(), stop, v.trunk);
         BlockState s = v.level().getBlockState(stop);
         if (s.getBlock() instanceof StopBlock && s.getValue(StopBlock.UNLOAD)) v.unpaid = true;
         else nextStop();
     }
 
     /** Ile gotowki czeka razem we wszystkich prasach jednej fabryki. */
-    private int ready(BlockPos press) {
-        return Places.all(v.level(), press, FACTORY, PressBlockEntity.class).stream().mapToInt(x -> x.printed).sum();
+    static int ready(Level level, BlockPos press) {
+        return Places.all(level, press, FACTORY, PressBlockEntity.class).stream().mapToInt(x -> x.printed).sum();
     }
 
-    /** Furgonetka: z fabryki pieniedzy do skarbca i z powrotem. */
+    /** Zbiera gotowke ze wszystkich pras fabryki, najwyzej pelny kurs. */
+    static void collect(Vehicle v, BlockPos press) {
+        for (PressBlockEntity x : Places.all(v.level(), press, FACTORY, PressBlockEntity.class)) {
+            int n = Math.min(MAX_LOAD - v.cash, x.printed);
+            x.printed -= n;
+            v.cash += n;
+            x.setChanged();
+        }
+    }
+
+    /** Punkty przeladunku w zasiegu, w ktorych auto oddaje (true) albo zabiera pieniadze. */
+    private List<TransferBlockEntity> points(boolean drop) {
+        return Places.all(v.level(), v.blockPosition(), COURIER_RANGE, TransferBlockEntity.class).stream().filter(x -> x.toAir() == drop).toList();
+    }
+
+    /** Skad furgonetka moze wziac pieniadze i ile ich tam czeka. */
+    private int waiting(BlockPos p) {
+        return v.level().getBlockEntity(p) instanceof TransferBlockEntity t ? t.toAir() ? 0 : t.cash : v.level().getBlockEntity(p) instanceof PressBlockEntity ? ready(v.level(), p) : 0;
+    }
+
+    /** Furgonetka: z fabryki albo od helikoptera do skarbca albo do helikoptera, i z powrotem. */
     private void courier() {
         boolean loaded = v.cash > 0;
         if (path == null) {
             goal = null;
             List<BlockPos> options = new java.util.ArrayList<>();
-            if (loaded) Places.all(v.level(), v.blockPosition(), COURIER_RANGE, VaultBlockEntity.class).forEach(x -> options.add(x.getBlockPos()));
-            else {
-                // najpierw fabryki, w ktorych czeka juz gotowka na caly kurs
-                List<PressBlockEntity> all = Places.all(v.level(), v.blockPosition(), COURIER_RANGE, PressBlockEntity.class);
-                all.stream().filter(x -> ready(x.getBlockPos()) >= MIN_LOAD).forEach(x -> options.add(x.getBlockPos()));
-                all.stream().filter(x -> !options.contains(x.getBlockPos())).forEach(x -> options.add(x.getBlockPos()));
+            if (loaded) {
+                points(true).forEach(x -> options.add(x.getBlockPos())); // punkt "z auta do helikoptera" jest wazniejszy niz bank
+                Places.all(v.level(), v.blockPosition(), COURIER_RANGE, VaultBlockEntity.class).forEach(x -> options.add(x.getBlockPos()));
+            } else {
+                // najpierw miejsca, w ktorych czeka juz gotowka na caly kurs
+                List<BlockPos> all = new java.util.ArrayList<>(points(false).stream().map(x -> x.getBlockPos()).toList());
+                Places.all(v.level(), v.blockPosition(), COURIER_RANGE, PressBlockEntity.class).forEach(x -> all.add(x.getBlockPos()));
+                all.stream().filter(x -> waiting(x) >= MIN_LOAD).forEach(options::add);
+                all.stream().filter(x -> !options.contains(x)).forEach(options::add);
             }
             if (options.isEmpty()) {
                 status = loaded ? "Nie widzi skarbca w promieniu " + COURIER_RANGE + " bloków" : "Nie widzi fabryki pieniędzy w promieniu " + COURIER_RANGE + " bloków";
@@ -197,28 +221,37 @@ final class DriverAI {
                 return;
             }
         }
-        status = loaded ? "Wiezie " + v.cash + " zł do banku" : "Jedzie po pieniądze do fabryki";
+        boolean point = v.level().getBlockEntity(goal) instanceof TransferBlockEntity;
+        status = loaded ? "Wiezie " + v.cash + " zł do " + (point ? "helikoptera" : "banku") : point ? "Jedzie po pieniądze od helikoptera" : "Jedzie po pieniądze do fabryki";
         if (!follow(v.maxSpeed() * 0.7)) return;
         if (loaded && v.level().getBlockEntity(goal) instanceof VaultBlockEntity vault) {
             vault.add(Math.max(0, v.cash - Wages.COURIER)); // konwojent bierze swoje
             v.cash = 0;
             path = null;
             wait = 100;
-        } else if (!loaded && v.level().getBlockEntity(goal) instanceof PressBlockEntity) {
-            if (ready(goal) < MIN_LOAD) {
-                status = "Czeka pod fabryką. Gotowe jest " + ready(goal) + " zł z " + MIN_LOAD + ". Sprawdź papier i drukarzy";
+        } else if (loaded && v.level().getBlockEntity(goal) instanceof TransferBlockEntity t && t.toAir()) {
+            t.cash += v.cash;
+            v.cash = 0;
+            t.done();
+            path = null;
+            wait = 100;
+        } else if (!loaded && (v.level().getBlockEntity(goal) instanceof PressBlockEntity || v.level().getBlockEntity(goal) instanceof TransferBlockEntity t && !t.toAir())) {
+            BlockPos here = goal;
+            if (waiting(here) < MIN_LOAD) {
+                status = point ? "Czeka na helikopter z pieniędzmi. W punkcie jest " + waiting(here) + " zł z " + MIN_LOAD
+                        : "Czeka pod fabryką. Gotowe jest " + waiting(here) + " zł z " + MIN_LOAD + ". Sprawdź papier i drukarzy";
                 wait = 40;
-                BlockPos here = goal;
-                if (Places.all(v.level(), v.blockPosition(), COURIER_RANGE, PressBlockEntity.class).stream()
-                        .anyMatch(x -> !x.getBlockPos().closerThan(here, FACTORY) && ready(x.getBlockPos()) >= MIN_LOAD)) path = null; // inna fabryka ma juz pieniadze
+                boolean other = points(false).stream().anyMatch(x -> !x.getBlockPos().equals(here) && x.cash >= MIN_LOAD)
+                        || Places.all(v.level(), v.blockPosition(), COURIER_RANGE, PressBlockEntity.class).stream().anyMatch(x -> !x.getBlockPos().closerThan(here, FACTORY) && waiting(x.getBlockPos()) >= MIN_LOAD);
+                if (other) path = null; // gdzie indziej sa juz pieniadze
                 return;
             }
-            for (PressBlockEntity x : Places.all(v.level(), goal, FACTORY, PressBlockEntity.class)) { // zbiera ze wszystkich pras w fabryce
-                int n = Math.min(MAX_LOAD - v.cash, x.printed);
-                x.printed -= n;
+            if (v.level().getBlockEntity(here) instanceof TransferBlockEntity t) {
+                int n = Math.min(MAX_LOAD, t.cash);
+                t.cash -= n;
                 v.cash += n;
-                x.setChanged();
-            }
+                t.done();
+            } else collect(v, here);
             path = null;
             wait = 100;
         } else {

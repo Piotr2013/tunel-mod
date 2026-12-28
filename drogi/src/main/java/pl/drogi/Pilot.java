@@ -40,7 +40,8 @@ final class Pilot {
 
     void tick() {
         var level = (ServerLevel) v.level();
-        if (v.kind == Kind.HELI) cargo(level);
+        if (v.kind == Kind.HELI || v.kind == Kind.CARGO_HELI) cargo(level);
+        else if (v.kind == Kind.BANK_HELI) bank(level);
         else if (v.kind == Kind.FIRE_HELI) firefight(level);
         else rescue(level);
     }
@@ -128,7 +129,8 @@ final class Pilot {
         status = "Przeładowuje towar";
         if (++timer < 60) return;
         timer = 0;
-        StopBlock.transfer(level, stop, v.trunk);
+        if (level.getBlockEntity(stop) instanceof TransferBlockEntity t) t.exchange(v);
+        else StopBlock.transfer(level, stop, v.trunk);
         BlockState s = level.getBlockState(stop);
         if (s.getBlock() instanceof StopBlock && s.getValue(StopBlock.UNLOAD)) v.unpaid = true;
         else next();
@@ -138,6 +140,78 @@ final class Pilot {
         v.unpaid = false;
         v.stop = (v.stop + 1) % v.route.size();
         spot = null;
+    }
+
+    // ---- bank ----
+
+    /** Miejsce, do ktorego leci helikopter bankowy. */
+    @Nullable private BlockPos goal;
+
+    /** Skad brac: punkt "z auta do helikoptera", a gdy go nie ma, prosto z fabryki. */
+    @Nullable
+    private static BlockPos source(ServerLevel level, BlockPos at) {
+        var points = Places.all(level, at, TransferBlockEntity.RANGE, TransferBlockEntity.class).stream().filter(TransferBlockEntity::toAir).toList();
+        for (TransferBlockEntity t : points) if (t.cash >= DriverAI.MIN_LOAD) return t.getBlockPos();
+        if (!points.isEmpty()) return null; // auto dopiero przywiezie
+        for (PressBlockEntity x : Places.all(level, at, TransferBlockEntity.RANGE, PressBlockEntity.class)) if (DriverAI.ready(level, x.getBlockPos()) >= DriverAI.MIN_LOAD) return x.getBlockPos();
+        return null;
+    }
+
+    /** Dokad wiezc: punkt "z helikoptera do auta", a gdy go nie ma, prosto do banku. */
+    @Nullable
+    private static BlockPos target(ServerLevel level, BlockPos at) {
+        for (TransferBlockEntity t : Places.all(level, at, TransferBlockEntity.RANGE, TransferBlockEntity.class)) if (!t.toAir()) return t.getBlockPos();
+        VaultBlockEntity v = Places.nearest(level, at, TransferBlockEntity.RANGE, VaultBlockEntity.class);
+        return v == null ? null : v.getBlockPos();
+    }
+
+    /** Zaladunek albo oddanie pieniedzy na ziemi. Zwraca, ile zmienilo miejsce. */
+    static int handle(Vehicle v, BlockPos p) {
+        var be = v.level().getBlockEntity(p);
+        int had = v.cash;
+        if (v.cash == 0 && be instanceof TransferBlockEntity t && t.toAir()) {
+            v.cash = Math.min(1000, t.cash);
+            t.cash -= v.cash;
+            t.done();
+            return v.cash;
+        }
+        if (v.cash == 0 && be instanceof PressBlockEntity) {
+            DriverAI.collect(v, p);
+            return v.cash;
+        }
+        if (v.cash > 0 && be instanceof TransferBlockEntity t && !t.toAir()) {
+            t.cash += v.cash;
+            t.done();
+        } else if (v.cash > 0 && be instanceof VaultBlockEntity x) x.add(Math.max(0, v.cash - Wages.COURIER));
+        else return 0;
+        v.cash = 0;
+        return had;
+    }
+
+    private void bank(ServerLevel level) {
+        boolean loaded = v.cash > 0;
+        if (goal != null && (level.getBlockEntity(goal) == null || goal.equals(v.home))) goal = null;
+        if (goal == null && v.tickCount % 20 == 0) {
+            goal = loaded ? target(level, v.blockPosition()) : source(level, v.blockPosition());
+            spot = null;
+            timer = 0;
+        }
+        if (goal == null) {
+            home();
+            if (v.onGround()) status = loaded ? "Ma " + v.cash + " zł, ale nie widzi banku ani punktu przeładunku" : "Czeka na pieniądze do przewiezienia";
+            return;
+        }
+        boolean point = level.getBlockEntity(goal) instanceof TransferBlockEntity;
+        if (spot == null) spot = landing(level, goal, point ? 3 : 8, point ? 12 : 24);
+        v.setSiren(true);
+        status = loaded ? "Wiezie " + v.cash + " zł do " + (point ? "punktu przeładunku" : "banku") : "Leci po pieniądze do " + (point ? "punktu przeładunku" : "fabryki");
+        if (!flyTo(Vec3.atBottomCenterOf(spot), true, 0)) return;
+        status = loaded ? "Rozładowuje pieniądze" : "Ładuje pieniądze";
+        if (++timer < 60) return;
+        handle(v, goal);
+        goal = null;
+        spot = null;
+        timer = 0;
     }
 
     // ---- gaszenie ----
@@ -199,7 +273,7 @@ final class Pilot {
         for (int r = from; r <= 24; r++) for (int i = 0; i < 16; i++) {
             double a = i * Math.PI / 8;
             int x = at.getX() + (int) Math.round(Math.cos(a) * r), z = at.getZ() + (int) Math.round(Math.sin(a) * r), y = top(level, x, z);
-            boolean flat = Math.abs(y - at.getY()) <= 3;
+            boolean flat = Math.abs(y - at.getY()) <= 3 && !RoadPath.isRoad(level, new BlockPos(x, y - 1, z)); // nie blokuje jezdni
             for (int dx = -2; dx <= 2 && flat; dx += 2) for (int dz = -2; dz <= 2 && flat; dz += 2) flat = top(level, x + dx, z + dz) == y;
             if (flat) return new BlockPos(x, y, z);
         }
@@ -258,6 +332,18 @@ final class Pilot {
         if (v.kind == Kind.FIRE_HELI && !v.onGround()) {
             drop(v);
             return;
+        }
+        if (v.kind == Kind.BANK_HELI && v.onGround() && v.measured < 0.05 && v.tickCount % 40 == 0) {
+            BlockPos at = v.blockPosition();
+            for (var be : Places.all(level, at, 16, net.minecraft.world.level.block.entity.BlockEntity.class)) {
+                if (v.cash == 0 && be instanceof PressBlockEntity && DriverAI.ready(level, be.getBlockPos()) == 0 || be instanceof TransferBlockEntity t && t.toAir() && t.cash == 0) continue;
+                boolean load = v.cash == 0;
+                int n = handle(v, be.getBlockPos());
+                if (n == 0) continue;
+                if (!load) Money.give(p, 5);
+                Drogi.say(p, load ? "§aZaładowano " + n + " zł. §fZawieź je do banku albo do punktu przeładunku." : "§aOddano " + n + " zł. §fTwoja nagroda: 5 zł.");
+                return;
+            }
         }
         if (v.kind != Kind.MED_HELI || !v.onGround() || v.measured > 0.05 || v.tickCount % 20 != 0) return;
         Staff inside = aboard(v);

@@ -46,6 +46,7 @@ public class BuildingItem extends Item {
             case POST -> "§aPoczta gotowa! §fZatrudnij pocztowca umową, a listonosza torbą listonosza, auto stoi w garażu. Podjazd połącz z drogą. Napisz list i wrzuć go do skrzynki.";
             case FUEL -> "§aStacja paliw gotowa! §fPodjedź autem do dystrybutora. W sklepiku zatrudnij sprzedawcę umową, a wypłatę włóż do beczki za ladą.";
             case SHOP -> "§aRopuszka gotowa! §fZatrudnij sprzedawcę umową, a wypłatę włóż do beczki za ladą. Zysk zabierasz, klikając ladę z Shiftem.";
+            case TRANSFER -> "§aPunkt przeładunku gotowy! §fKliknij blok ze strzałką, żeby wybrać kierunek: z helikoptera do auta albo z auta do helikoptera.";
             case AIRPORT -> "§aLotnisko gotowe! §fW hangarze stoi samolot, a na ladowisku helikopter. Wsiądź pustą ręką, sterowanie pokaże się na czacie.";
             case TOWN_HALL -> "§aUrząd gotowy, zostajesz burmistrzem! §fZatrudnij urzędnika umową. W okienku ustawisz podatki, a gdy będą za wysokie, mieszkańcy przyjdą protestować.";
             case SCHOOL -> "§aSzkoła gotowa! §fZatrudnij nauczyciela umową. Dzieci przychodzą rano, a Ty możesz zrobić sprawdzian przy biurku. Do przystanku przed wejściem doprowadź drogę.";

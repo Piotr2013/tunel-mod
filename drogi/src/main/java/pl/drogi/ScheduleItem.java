@@ -30,7 +30,7 @@ public class ScheduleItem extends Item {
     @Override
     public InteractionResult onItemUseFirst(ItemStack s, UseOnContext c) {
         BlockPos pos = c.getClickedPos();
-        if (c.getPlayer() == null || !(c.getLevel().getBlockState(pos).getBlock() instanceof StopBlock)) return InteractionResult.PASS;
+        if (c.getPlayer() == null || !(c.getLevel().getBlockState(pos).getBlock() instanceof StopBlock || c.getLevel().getBlockState(pos).getBlock() instanceof TransferBlock)) return InteractionResult.PASS;
         if (c.getLevel().isClientSide) return InteractionResult.SUCCESS;
         long[] old = stops(s), now = Arrays.copyOf(old, old.length + 1);
         now[old.length] = pos.asLong();
@@ -45,6 +45,10 @@ public class ScheduleItem extends Item {
         long[] stops = stops(s);
         if (stops.length < 2) {
             Drogi.say(p, "Najpierw kliknij co najmniej 2 przystanki.");
+            return InteractionResult.CONSUME;
+        }
+        if (v.kind == Kind.VAN || v.kind == Kind.BANK_HELI) {
+            Drogi.say(p, "§ePojazd bankowy nie potrzebuje rozkładu, sam wozi pieniądze.");
             return InteractionResult.CONSUME;
         }
         v.route.clear();

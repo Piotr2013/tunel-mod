@@ -537,7 +537,7 @@ public class Vehicle extends VehicleEntity {
             Drogi.say(p, "§aZapraszam! §f" + status() + ". Wysiadasz, wciskając Shift.");
         }
         if (kind.air() && getPassengers().isEmpty()) Drogi.say(p, kind == Kind.PLANE ? "§bSamolot: §fW = gaz, S = hamulec, A i D = skręt. Rozpędź się na pasie, potem Spacja = w górę, Ctrl = w dół."
-                : "§bHelikopter: §fSpacja = w górę, Ctrl = w dół, W i S = przód i tył, A i D = obrót." + (kind == Kind.FIRE_HELI ? " Przeleć nad ogniem, a woda zrzuci się sama." : kind == Kind.MED_HELI ? " Wyląduj obok rannego, a potem przy szpitalu." : ""));
+                : "§bHelikopter: §fSpacja = w górę, Ctrl = w dół, W i S = przód i tył, A i D = obrót." + (kind == Kind.FIRE_HELI ? " Przeleć nad ogniem, a woda zrzuci się sama." : kind == Kind.MED_HELI ? " Wyląduj obok rannego, a potem przy szpitalu." : kind == Kind.BANK_HELI ? " Wyląduj przy fabryce pieniędzy, a potem przy banku albo punkcie przeładunku." : ""));
         return p.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
     }
 

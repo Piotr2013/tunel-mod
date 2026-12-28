@@ -50,6 +50,7 @@
   "drogi:sygnalizator_strazy",
   "drogi:urzad",
   "drogi:rampa",
-  "drogi:ladowisko"
+  "drogi:ladowisko",
+  "drogi:przeladunek"
  ]
 }

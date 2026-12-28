@@ -7,7 +7,8 @@ import net.minecraft.world.item.Item;
 public enum Kind {
     CAR(27, 4, 1.0, 1000), TRUCK(54, 2, 0.65, 1500), POLICE(27, 4, 1.2, 1000), VAN(27, 2, 0.85, 1000), SPORT(27, 2, 1.4, 1200), SUV(54, 4, 0.95, 1300),
     FIRETRUCK(27, 2, 1.0, 1500), AMBULANCE(27, 3, 1.15, 1200), MAIL(27, 2, 0.95, 1000), BUS(27, 9, 0.8, 2000),
-    PLANE(54, 4, 1.7, 6000), HELI(54, 5, 1.0, 5000), FIRE_HELI(27, 3, 0.95, 5000), MED_HELI(27, 4, 1.15, 5000);
+    PLANE(54, 4, 1.7, 6000), HELI(54, 5, 1.0, 5000), FIRE_HELI(27, 3, 0.95, 5000), MED_HELI(27, 4, 1.15, 5000),
+    CARGO_HELI(54, 2, 0.95, 6000), BANK_HELI(27, 2, 1.05, 5000);
 
     final int slots;
     final int seats;
@@ -32,7 +33,7 @@ public enum Kind {
     }
 
     public boolean helicopter() {
-        return this == HELI || rescue();
+        return this == HELI || this == CARGO_HELI || this == BANK_HELI || rescue();
     }
 
     /** Helikoptery, ktorymi latają tez villagerzy. */
@@ -47,7 +48,7 @@ public enum Kind {
 
     /** Tych pojazdow nie da sie malowac. */
     boolean ownColors() {
-        return service() || this == VAN || this == MAIL || this == BUS || rescue();
+        return service() || this == VAN || this == MAIL || this == BUS || air() && this != PLANE && this != HELI;
     }
 
     Item item() {
@@ -66,6 +67,8 @@ public enum Kind {
             case HELI -> Drogi.HELI_ITEM.get();
             case FIRE_HELI -> Drogi.FIRE_HELI_ITEM.get();
             case MED_HELI -> Drogi.MED_HELI_ITEM.get();
+            case CARGO_HELI -> Drogi.CARGO_HELI_ITEM.get();
+            case BANK_HELI -> Drogi.BANK_HELI_ITEM.get();
         };
     }
 
@@ -85,6 +88,8 @@ public enum Kind {
             case HELI -> Drogi.HELI.get();
             case FIRE_HELI -> Drogi.FIRE_HELI.get();
             case MED_HELI -> Drogi.MED_HELI.get();
+            case CARGO_HELI -> Drogi.CARGO_HELI.get();
+            case BANK_HELI -> Drogi.BANK_HELI.get();
         };
     }
 }

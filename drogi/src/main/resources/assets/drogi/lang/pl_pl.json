@@ -180,11 +180,18 @@
  "item.drogi.helikopter_gasniczy": "Helikopter gaśniczy",
  "item.drogi.helikopter_ratunkowy": "Helikopter ratunkowy",
  "tooltip.drogi.rampa_droga": "Stawia rampę 5 na 4, wyższą o blok. Kliknij gotową rampę, żeby budować dalej w górę",
- "tooltip.drogi.helm_pilota": "Kliknij villagera, żeby latał helikopterem: transportowym, gaśniczym albo ratunkowym",
+ "tooltip.drogi.helm_pilota": "Kliknij villagera, żeby latał najbliższym wolnym helikopterem",
  "entity.drogi.samolot": "Samolot",
  "entity.drogi.helikopter": "Helikopter",
  "entity.drogi.helikopter_gasniczy": "Helikopter gaśniczy",
  "entity.drogi.helikopter_ratunkowy": "Helikopter ratunkowy",
  "item.drogi.plan_stacji_paliw": "Plan: stacja paliw",
- "item.drogi.plan_ropuszki": "Plan: sklep Ropuszka"
+ "item.drogi.plan_ropuszki": "Plan: sklep Ropuszka",
+ "block.drogi.przeladunek": "Punkt przeładunku",
+ "item.drogi.plan_przeladunku": "Plan: punkt przeładunku",
+ "item.drogi.helikopter_transportowy": "Helikopter transportowy",
+ "item.drogi.helikopter_bankowy": "Helikopter bankowy",
+ "entity.drogi.helikopter_transportowy": "Helikopter transportowy",
+ "entity.drogi.helikopter_bankowy": "Helikopter bankowy",
+ "tooltip.drogi.przeladunek": "Kliknij, żeby wybrać: z helikoptera do auta albo z auta do helikoptera"
 }

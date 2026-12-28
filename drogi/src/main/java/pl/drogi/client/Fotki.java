@@ -243,25 +243,21 @@ public final class Fotki {
         if (at == 60) shot("auto-" + k.name().toLowerCase(java.util.Locale.ROOT));
     }
 
-    /** Zdjecia tylko nowych rzeczy: stacja paliw i Ropuszka. */
+    /** Zdjecia tylko nowych rzeczy: przeladunek i nowe helikoptery. */
     private void fresh(Minecraft mc) {
         if (t == 5) {
             mc.options.fov().set(70);
             mc.options.renderDistance().set(8);
             mc.getWindow().setWindowed(1280, 720);
-            server((l, p) -> { l.setDayTime(3000); p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -300, G + 14, -34, 0, 24); });
+            server((l, p) -> { l.setDayTime(3000); p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -300, G + 9, -12, 0, 24); });
         }
-        if (t == 60) server((l, p) -> LicenseHelp.shops(l, new BlockPos(-300, G, 0), p));
-        if (t == 180) server((l, p) -> { p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -302, G + 13, -34, 0, 24); });
-        if (t == 220) shot("n1-razem");
-        if (t == 225) server((l, p) -> { p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -304, G + 4, -11, 48, 6); });
-        if (t == 270) shot("n2-stacja");
-        if (t == 275) server((l, p) -> { p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -291, G + 6, -14, -28, 8); });
-        if (t == 320) shot("n3-ropuszka");
-        if (t == 325) server((l, p) -> p.teleportTo(l, -289.5, G + 1.4, 1.5, -40, 10));
-        if (t == 380) shot("n4-ropuszka-srodek");
-        if (t == 385) server((l, p) -> p.teleportTo(l, -315.5, G + 1.4, 10.5, -20, 10));
-        if (t == 440) shot("n5-sklepik");
-        if (t == 450) mc.stop();
+        if (t == 60) server((l, p) -> LicenseHelp.transfer(l, new BlockPos(-300, G, 0), p));
+        if (t == 150) server((l, p) -> { p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -309, G + 7.5, -8, -32, 22); });
+        if (t == 200) shot("n1-przeladunek");
+        if (t == 205) server((l, p) -> p.teleportTo(l, -300, G + 1.2, 2.6, 0, 10));
+        if (t == 250) shot("n2-blok");
+        if (t == 255) server((l, p) -> { p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -270, G + 4, -9, 0, 8); });
+        if (t == 320) shot("n3-helikoptery");
+        if (t == 330) mc.stop();
     }
 }

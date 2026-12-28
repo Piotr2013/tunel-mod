@@ -1206,6 +1206,10 @@ public final class DrogiTests {
 
     @GameTest(template = EMPTY, batch = "gotowe_sklepy")
     public static void planyMajaWszystkoCoTrzeba(GameTestHelper h) {
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            var plan = Building.TRANSFER.plan(BlockPos.ZERO, d);
+            h.assertTrue(plan.values().stream().filter(s -> s.is(Drogi.TRANSFER.get())).count() == 1 && plan.values().stream().filter(s -> s.is(Drogi.HELIPAD.get())).count() == 1 && !plan.containsKey(Building.TRANSFER.exit(BlockPos.ZERO, d)), "zly plan przeladunku");
+        }
         for (Building b : new Building[] {Building.FUEL, Building.SHOP}) for (Direction d : Direction.Plane.HORIZONTAL) {
             var plan = b.plan(BlockPos.ZERO, d);
             long pumps = plan.values().stream().filter(s -> s.is(Drogi.FUEL.get())).count(), counters = plan.values().stream().filter(s -> s.is(Drogi.SHOP.get())).count(), boards = plan.values().stream().filter(s -> s.is(Drogi.BOARD.get())).count();
@@ -1214,6 +1218,72 @@ public final class DrogiTests {
             h.assertTrue(plan.entrySet().stream().anyMatch(e -> e.getValue().is(Blocks.BARREL) && e.getKey().closerThan(lada, 7)), "nie ma beczki na wyplate");
             h.assertTrue(!plan.containsKey(b.exit(BlockPos.ZERO, d)), "droga zaczyna sie w budynku");
         }
+        h.succeed();
+    }
+
+    private static Vehicle bankHeli(GameTestHelper h, BlockPos at) {
+        Vehicle v = vehicle(h, Kind.BANK_HELI, at, 0);
+        var pilot = h.spawn(EntityType.VILLAGER, at.offset(2, 0, 0));
+        PoliceBadgeItem.hire(pilot, Kind.FIRE_HELI);
+        h.assertTrue(PoliceBadgeItem.board(pilot, Kind.FIRE_HELI) == v, "pilot nie wsiadl");
+        return v;
+    }
+
+    /** Fabryka z dala od drogi: helikopter zabiera pieniadze do punktu, a furgonetka wiezie je do banku. */
+    @GameTest(template = EMPTY, batch = "bank_z_nieba", timeoutTicks = 5000)
+    public static void pieniadzeZHelikopteraDoAuta(GameTestHelper h) {
+        road(h);
+        BlockPos press = new BlockPos(3, 2, 21), point = new BlockPos(15, 2, 10), vault = new BlockPos(3, 2, 8);
+        h.setBlock(press, Drogi.PRESS.get());
+        h.setBlock(point, Drogi.TRANSFER.get());
+        h.setBlock(vault, Drogi.VAULT.get());
+        ((PressBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(press))).printed = 300;
+        VaultBlockEntity bank = (VaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(vault));
+        int had = bank.cash;
+        Vehicle heli = bankHeli(h, new BlockPos(9, 2, 19));
+        Vehicle van = vehicle(h, Kind.VAN, new BlockPos(6, 2, 4), -90);
+        van.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 9)));
+        h.succeedWhen(() -> h.assertTrue(bank.cash == had + 300 - Wages.COURIER && heli.cash == 0 && van.cash == 0, "w banku " + (bank.cash - had) + ", helikopter: " + heli.pilotStatus() + ", auto: " + van.status()));
+    }
+
+    /** W druga strone: furgonetka przywozi do punktu, a helikopter leci do banku bez drogi. */
+    @GameTest(template = EMPTY, batch = "bank_z_ziemi", timeoutTicks = 5000)
+    public static void pieniadzeZAutaDoHelikoptera(GameTestHelper h) {
+        road(h);
+        BlockPos press = new BlockPos(3, 2, 8), point = new BlockPos(15, 2, 10), vault = new BlockPos(3, 2, 21);
+        h.setBlock(press, Drogi.PRESS.get());
+        h.setBlock(point, Drogi.TRANSFER.get().defaultBlockState().setValue(TransferBlock.TO_AIR, true));
+        h.setBlock(vault, Drogi.VAULT.get());
+        ((PressBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(press))).printed = 300;
+        VaultBlockEntity bank = (VaultBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(vault));
+        int had = bank.cash;
+        Vehicle heli = bankHeli(h, new BlockPos(9, 2, 19));
+        Vehicle van = vehicle(h, Kind.VAN, new BlockPos(6, 2, 4), -90);
+        van.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 9)));
+        h.succeedWhen(() -> h.assertTrue(bank.cash == had + 300 - Wages.COURIER && heli.cash == 0 && van.cash == 0, "w banku " + (bank.cash - had) + ", helikopter: " + heli.pilotStatus() + ", auto: " + van.status()));
+    }
+
+    @GameTest(template = EMPTY, batch = "przeladunek_towaru")
+    public static void towarPrzechodziWObieStrony(GameTestHelper h) {
+        BlockPos at = new BlockPos(12, 2, 12);
+        h.setBlock(at, Drogi.TRANSFER.get());
+        TransferBlockEntity t = (TransferBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(at));
+        Vehicle truck = vehicle(h, Kind.TRUCK, new BlockPos(5, 2, 5), 0), heli = vehicle(h, Kind.CARGO_HELI, new BlockPos(18, 2, 5), 0);
+        heli.trunk.setItem(3, new ItemStack(Items.DIAMOND, 40));
+        t.exchange(truck);
+        t.exchange(heli);
+        h.assertTrue(heli.trunk.isEmpty() && t.goods.countItem(Items.DIAMOND) == 40, "helikopter nie oddal");
+        t.exchange(truck);
+        h.assertTrue(truck.trunk.countItem(Items.DIAMOND) == 40 && t.goods.isEmpty(), "ciezarowka nie zabrala");
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        h.useBlock(at, p);
+        h.assertTrue(h.getBlockState(at).getValue(TransferBlock.TO_AIR), "klik nie zmienia kierunku");
+        t.exchange(heli);
+        t.exchange(truck);
+        t.exchange(heli);
+        h.assertTrue(heli.trunk.countItem(Items.DIAMOND) == 40 && truck.trunk.isEmpty() && t.goods.isEmpty(), "w druga strone");
+        var tag = t.saveWithoutMetadata(h.getLevel().registryAccess());
+        h.assertTrue(tag.contains("gotowka"), "nie zapisuje");
         h.succeed();
     }
 }

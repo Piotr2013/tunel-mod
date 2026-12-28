@@ -179,6 +179,14 @@ public final class Drogi {
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> MED_HELI = vehicle("helikopter_ratunkowy", Kind.MED_HELI, 2.4F, 3.2F);
     public static final DeferredItem<BuildingItem> FUEL_PLAN = ITEMS.register("plan_stacji_paliw", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.FUEL));
     public static final DeferredItem<BuildingItem> SHOP_PLAN = ITEMS.register("plan_ropuszki", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.SHOP));
+    public static final DeferredItem<VehicleItem> CARGO_HELI_ITEM = vehicleItem("helikopter_transportowy", Kind.CARGO_HELI);
+    public static final DeferredItem<VehicleItem> BANK_HELI_ITEM = vehicleItem("helikopter_bankowy", Kind.BANK_HELI);
+    public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> CARGO_HELI = vehicle("helikopter_transportowy", Kind.CARGO_HELI, 2.4F, 3.2F);
+    public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> BANK_HELI = vehicle("helikopter_bankowy", Kind.BANK_HELI, 2.4F, 3.2F);
+    public static final DeferredBlock<TransferBlock> TRANSFER = BLOCKS.register("przeladunek", () -> new TransferBlock(stone()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TransferBlockEntity>> TRANSFER_BE = BLOCK_ENTITIES.register("przeladunek",
+            () -> BlockEntityType.Builder.of(TransferBlockEntity::new, TRANSFER.get()).build(null));
+    public static final DeferredItem<BuildingItem> TRANSFER_PLAN = ITEMS.register("plan_przeladunku", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.TRANSFER));
     public static final DeferredItem<VehicleItem> SPORT_ITEM = vehicleItem("auto_sportowe", Kind.SPORT);
     public static final DeferredItem<VehicleItem> SUV_ITEM = vehicleItem("auto_terenowe", Kind.SUV);
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> SPORT = vehicle("auto_sportowe", Kind.SPORT, 2.0F, 1.3F);
@@ -209,7 +217,7 @@ public final class Drogi {
 
     static {
         for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, LIGHT, SIGN_STOP, SIGN_YIELD, SIGN_NO_ENTRY, SIGN_CROSSING, SIGN_ONE_WAY, SIGN_FIRE, SIGN_CHILDREN, SIGN_ROUNDABOUT, SIGN_WORKS, SIGN_DEAD_END, SIGN_PARKING, ALARM_LIGHT, ZEBRA, STOP, FUEL, COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, CITY_BOARD, BOARD,
-                HOSPITAL, FIREHOUSE, POST, MAILBOX, BUS_STOP, SCHOOL, RESTAURANT, TOWN_HALL, RAMP, HELIPAD, HYDRANT, PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
+                HOSPITAL, FIREHOUSE, POST, MAILBOX, BUS_STOP, SCHOOL, RESTAURANT, TOWN_HALL, RAMP, HELIPAD, TRANSFER, HYDRANT, PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
         Tabs.init();
     }
 

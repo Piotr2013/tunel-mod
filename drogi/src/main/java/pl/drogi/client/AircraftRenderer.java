@@ -49,12 +49,15 @@ final class AircraftRenderer extends EntityRenderer<Vehicle> {
         pose.translate(0, -1.2, 0);
         if (v.getHurtTime() > 0) pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(v.getHurtTime()) * 2));
         VertexConsumer solid = buf.getBuffer(RenderType.entityCutoutNoCull(PAINT));
-        int body = kind == Kind.FIRE_HELI ? 0xD02A1E : kind == Kind.MED_HELI ? 0xF4C81E : v.color();
+        int body = kind == Kind.FIRE_HELI ? 0xD02A1E : kind == Kind.MED_HELI ? 0xF4C81E : kind == Kind.CARGO_HELI ? 0xE0761A : kind == Kind.BANK_HELI ? 0x24384E : v.color();
         draw("body", pose, solid, light, body);
         draw("dark", pose, solid, light, 0x2A2A30);
         draw("seats", pose, solid, light, 0x5A4634);
-        draw("stripe", pose, solid, light, kind == Kind.MED_HELI ? 0xD02828 : kind == Kind.PLANE ? 0xC8323C : 0xF4F4F0);
+        draw("stripe", pose, solid, light, kind == Kind.MED_HELI ? 0xD02828 : kind == Kind.PLANE ? 0xC8323C : kind == Kind.CARGO_HELI ? 0x2A2A30 : kind == Kind.BANK_HELI ? 0xE8B830 : 0xF4F4F0);
         if (kind == Kind.FIRE_HELI) draw("tank", pose, solid, light, 0xE8E8EC);
+        if (kind == Kind.CARGO_HELI || kind == Kind.BANK_HELI) draw("hold", pose, solid, light, kind == Kind.BANK_HELI ? 0x8C98A4 : 0x565C66);
+        if (kind == Kind.CARGO_HELI) draw("crates", pose, solid, light, 0x9A6B3C);
+        if (kind == Kind.BANK_HELI) draw("sign", pose, solid, light, 0xE8B830);
         if (kind == Kind.MED_HELI) draw("cross", pose, solid, light, 0xF4F4F0);
         draw("front", pose, solid, LightTexture.FULL_BRIGHT, 0xFFF6C8);
         boolean blink = v.tickCount / 8 % 2 == 0;

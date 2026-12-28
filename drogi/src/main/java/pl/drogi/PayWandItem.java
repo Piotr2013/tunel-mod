@@ -77,7 +77,7 @@ public class PayWandItem extends Item {
 
     /** Czy kierowcy tego pojazdu placi gracz. */
     private static boolean driver(Vehicle v, Player p) {
-        String no = v.kind == Kind.VAN ? "Konwojentowi płaci bank, 2 zł za kurs." : v.kind.service() ? "Policji, straży i pogotowiu płaci państwo." : v.civil ? "To prywatne auto mieszkańca." : null;
+        String no = v.kind == Kind.VAN || v.kind == Kind.BANK_HELI ? "Konwojentowi płaci bank, 2 zł za kurs." : v.kind.service() ? "Policji, straży i pogotowiu płaci państwo." : v.civil ? "To prywatne auto mieszkańca." : null;
         if (no != null) Drogi.say(p, no);
         return no == null;
     }

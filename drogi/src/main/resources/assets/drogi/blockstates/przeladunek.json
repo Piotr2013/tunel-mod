@@ -1,0 +1,36 @@
+{
+ "variants": {
+  "facing=north,do_helikoptera=true": {
+   "model": "drogi:block/przeladunek_niebo",
+   "y": 0
+  },
+  "facing=north,do_helikoptera=false": {
+   "model": "drogi:block/przeladunek_ziemia",
+   "y": 0
+  },
+  "facing=east,do_helikoptera=true": {
+   "model": "drogi:block/przeladunek_niebo",
+   "y": 90
+  },
+  "facing=east,do_helikoptera=false": {
+   "model": "drogi:block/przeladunek_ziemia",
+   "y": 90
+  },
+  "facing=south,do_helikoptera=true": {
+   "model": "drogi:block/przeladunek_niebo",
+   "y": 180
+  },
+  "facing=south,do_helikoptera=false": {
+   "model": "drogi:block/przeladunek_ziemia",
+   "y": 180
+  },
+  "facing=west,do_helikoptera=true": {
+   "model": "drogi:block/przeladunek_niebo",
+   "y": 270
+  },
+  "facing=west,do_helikoptera=false": {
+   "model": "drogi:block/przeladunek_ziemia",
+   "y": 270
+  }
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "O",
+  "H",
+  "B"
+ ],
+ "key": {
+  "O": {
+   "item": "minecraft:orange_dye"
+  },
+  "H": {
+   "item": "drogi:helikopter"
+  },
+  "B": {
+   "item": "minecraft:barrel"
+  }
+ },
+ "result": {
+  "id": "drogi:helikopter_transportowy",
+  "count": 1
+ }
+}

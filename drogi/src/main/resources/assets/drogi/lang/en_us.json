@@ -180,11 +180,18 @@
  "item.drogi.helikopter_gasniczy": "Firefighting Helicopter",
  "item.drogi.helikopter_ratunkowy": "Rescue Helicopter",
  "tooltip.drogi.rampa_droga": "Places a 5 by 4 ramp, one block high. Click a finished ramp to keep going up",
- "tooltip.drogi.helm_pilota": "Click a villager to make them fly a cargo, firefighting or rescue helicopter",
+ "tooltip.drogi.helm_pilota": "Click a villager to make them fly the nearest free helicopter",
  "entity.drogi.samolot": "Plane",
  "entity.drogi.helikopter": "Helicopter",
  "entity.drogi.helikopter_gasniczy": "Firefighting Helicopter",
  "entity.drogi.helikopter_ratunkowy": "Rescue Helicopter",
  "item.drogi.plan_stacji_paliw": "Plan: Gas Station",
- "item.drogi.plan_ropuszki": "Plan: Ropuszka Shop"
+ "item.drogi.plan_ropuszki": "Plan: Ropuszka Shop",
+ "block.drogi.przeladunek": "Transfer Point",
+ "item.drogi.plan_przeladunku": "Plan: Transfer Point",
+ "item.drogi.helikopter_transportowy": "Cargo Helicopter",
+ "item.drogi.helikopter_bankowy": "Bank Helicopter",
+ "entity.drogi.helikopter_transportowy": "Cargo Helicopter",
+ "entity.drogi.helikopter_bankowy": "Bank Helicopter",
+ "tooltip.drogi.przeladunek": "Click to choose: helicopter to car or car to helicopter"
 }
