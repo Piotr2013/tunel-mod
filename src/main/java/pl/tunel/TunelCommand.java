@@ -89,7 +89,7 @@ final class TunelCommand {
         }
         TunnelManager.HISTORY.remove(p.getUUID());
         TunnelManager.JOBS.put(p.getUUID(), new UndoJob(h, p.getUUID()));
-        return ok(c, h.fast ? "Cofam gore..." : "Cofam ostatni tunel...");
+        return ok(c, h.fast ? "Cofam ostatnia budowe..." : "Cofam ostatni tunel...");
     }
 
     private static boolean busy(CommandContext<CommandSourceStack> c, ServerPlayer p) {

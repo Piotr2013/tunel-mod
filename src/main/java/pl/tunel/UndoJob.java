@@ -54,7 +54,7 @@ final class UndoJob extends TunnelJob {
         }
         if (it.hasNext()) return false;
         cancel();
-        say(history.fast ? "Góry już nie ma, teren wrócił." : "Gora wrocila na miejsce.");
+        say(history.fast ? "Gotowe, teren wygląda jak wcześniej." : "Gora wrocila na miejsce.");
         return true;
     }
 }

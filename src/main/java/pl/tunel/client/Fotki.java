@@ -50,20 +50,16 @@ public final class Fotki {
             mc.options.renderDistance().set(12);
             server((l, p) -> { l.setDayTime(3000); p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, 0, G + 40, 20, 0, 40); });
         }
-        if (t == 60) server((l, p) -> { TunelTests.show(l, G); p.teleportTo(l, 40, G + 32, -30, 25, 10); });
-        if (t == 110) shot("g1-rosnie");
-        if (t == 1000) shot("g2-trawa");
-        if (t == 1005) server((l, p) -> p.teleportTo(l, 2.5, G + 2.5, 18, 6, -2));
-        if (t == 1080) shot("g3-tunel");
-        if (t == 1085) server((l, p) -> p.teleportTo(l, 0.5, G + 2, 62, 0, 2));
-        if (t == 1150) shot("g4-w-tunelu");
-        if (t == 1155) server((l, p) -> p.teleportTo(l, 90, G + 30, -30, 0, 8));
-        if (t == 1300) shot("g5-skala");
-        if (t == 1305) server((l, p) -> p.teleportTo(l, 180, G + 30, -30, 0, 8));
-        if (t == 1450) shot("g6-snieg");
-        if (t == 1455) server((l, p) -> p.teleportTo(l, 270, G + 30, -30, 0, 8));
-        if (t == 1900) shot("g7-pustynia");
-        if (t == 1910) mc.stop();
+        if (t == 20) server((l, p) -> p.teleportTo(l, 515, G + 14, 62, 160, 22));
+        if (t == 60) server((l, p) -> TunelTests.showMines(l, G));
+        if (t == 300) shot("k1-skala");
+        if (t == 305) server((l, p) -> p.teleportTo(l, 515.5, G + 1.2, 40.5, 180, 4));
+        if (t == 370) shot("k2-korytarz");
+        if (t == 375) server((l, p) -> p.teleportTo(l, 622, 55, 16, 142, 22));
+        if (t == 470) shot("k3-wejscie");
+        if (t == 475) server((l, p) -> p.teleportTo(l, 615.5, 43.2, 13.5, 180, 12));
+        if (t == 540) shot("k4-schody");
+        if (t == 550) mc.stop();
     }
 
     private interface Scene { void run(ServerLevel l, ServerPlayer p); }

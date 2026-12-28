@@ -104,15 +104,19 @@ final class Mountains {
     /** Ramka zaznaczenia i orientacyjny szczyt, widoczne z rozdzka w rece. */
     static void outline(ServerPlayer p) {
         Selection s = ALL.get(p.getUUID());
-        if (s == null || s.a == null) return;
+        if (s != null) frame(p, s.a, s.b, s.height);
+    }
+
+    static void frame(ServerPlayer p, @Nullable BlockPos a, @Nullable BlockPos end, int height) {
+        if (a == null) return;
         ServerLevel l = p.serverLevel();
-        BlockPos b = s.b != null ? s.b : s.a;
-        int x0 = Math.min(s.a.getX(), b.getX()), x1 = Math.max(s.a.getX(), b.getX()) + 1, z0 = Math.min(s.a.getZ(), b.getZ()), z1 = Math.max(s.a.getZ(), b.getZ()) + 1;
-        double y = Math.max(s.a.getY(), b.getY()) + 1.2;
+        BlockPos b = end != null ? end : a;
+        int x0 = Math.min(a.getX(), b.getX()), x1 = Math.max(a.getX(), b.getX()) + 1, z0 = Math.min(a.getZ(), b.getZ()), z1 = Math.max(a.getZ(), b.getZ()) + 1;
+        double y = Math.max(a.getY(), b.getY()) + 1.2;
         int step = Math.max(1, (x1 - x0 + z1 - z0) / 60);
         for (int x = x0; x <= x1; x += step) for (int z : new int[] {z0, z1}) dot(l, p, x, y, z);
         for (int z = z0; z <= z1; z += step) for (int x : new int[] {x0, x1}) dot(l, p, x, y, z);
-        if (s.b != null) for (int i = 0; i <= s.height; i += 3) dot(l, p, (x0 + x1) / 2.0, y + i, (z0 + z1) / 2.0);
+        if (end != null && height > 0) for (int i = 0; i <= height; i += 3) dot(l, p, (x0 + x1) / 2.0, y + i, (z0 + z1) / 2.0);
     }
 
     private static void dot(ServerLevel l, ServerPlayer p, double x, double y, double z) {

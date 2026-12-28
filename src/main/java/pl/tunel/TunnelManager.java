@@ -38,6 +38,7 @@ final class TunnelManager {
         PLANS.clear();
         HISTORY.clear();
         Mountains.ALL.clear();
+        Mines.ALL.clear();
     }
 
     private TunnelManager() {}

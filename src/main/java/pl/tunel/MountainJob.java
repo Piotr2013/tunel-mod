@@ -75,7 +75,7 @@ final class MountainJob extends TunnelJob {
         return x * l + z;
     }
 
-    private static boolean natural(BlockState b) {
+    static boolean natural(BlockState b) {
         return b.is(BlockTags.DIRT) || b.is(BlockTags.SAND) || b.is(BlockTags.BASE_STONE_OVERWORLD) || b.is(BlockTags.TERRACOTTA) || b.is(BlockTags.SNOW) || b.is(BlockTags.ICE)
                 || b.is(BlockTags.COAL_ORES) || b.is(BlockTags.IRON_ORES) || b.is(Blocks.GRAVEL) || b.is(Blocks.CLAY) || b.is(Blocks.SANDSTONE) || b.is(Blocks.RED_SANDSTONE)
                 || b.is(Blocks.CALCITE) || b.is(Blocks.COBBLESTONE) || b.is(Blocks.MOSSY_COBBLESTONE) || b.is(Blocks.BEDROCK) || b.is(Blocks.DIRT_PATH) || b.is(Blocks.MAGMA_BLOCK);

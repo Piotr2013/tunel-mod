@@ -22,10 +22,14 @@ public final class TunelMod {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
     public static final DeferredItem<MountainWandItem> WAND = ITEMS.register("rozdzka_gor", () -> new MountainWandItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<MineWandItem> MINE_WAND = ITEMS.register("generator_kopalni", () -> new MineWandItem(new Item.Properties().stacksTo(1)));
 
     static {
         TABS.register("tunel", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.tunel")).icon(() -> new ItemStack(WAND.get()))
-                .displayItems((params, out) -> out.accept(WAND.get())).build());
+                .displayItems((params, out) -> {
+                    out.accept(WAND.get());
+                    out.accept(MINE_WAND.get());
+                }).build());
     }
 
     public TunelMod(IEventBus modBus, ModContainer container) {
@@ -34,6 +38,7 @@ public final class TunelMod {
         container.registerConfig(ModConfig.Type.COMMON, TunelConfig.SPEC);
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> TunelCommand.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> Mountains.register(e.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> Mines.register(e.getDispatcher()));
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> TunnelManager.tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> TunnelManager.shutdown());
         if (Boolean.getBoolean("tunel.fotki")) { // tylko przy budowaniu na GitHubie

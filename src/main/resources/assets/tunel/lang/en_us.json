@@ -1,5 +1,7 @@
 {
  "itemGroup.tunel": "Tunnels and Mountains",
  "item.tunel.rozdzka_gor": "Mountain Wand",
- "tooltip.tunel.rozdzka_gor": "Click two corners of the area, then pick the mountain in chat"
+ "tooltip.tunel.rozdzka_gor": "Click two corners of the area, then pick the mountain in chat",
+ "item.tunel.generator_kopalni": "Mine Generator",
+ "tooltip.tunel.generator_kopalni": "Click two corners, then pick levels and ores in chat"
 }

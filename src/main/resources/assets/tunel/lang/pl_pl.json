@@ -1,5 +1,7 @@
 {
  "itemGroup.tunel": "Tunel i góry",
  "item.tunel.rozdzka_gor": "Różdżka gór",
- "tooltip.tunel.rozdzka_gor": "Kliknij dwa rogi terenu, a potem wybierz na czacie, jaka ma być góra"
+ "tooltip.tunel.rozdzka_gor": "Kliknij dwa rogi terenu, a potem wybierz na czacie, jaka ma być góra",
+ "item.tunel.generator_kopalni": "Generator kopalni",
+ "tooltip.tunel.generator_kopalni": "Kliknij dwa rogi terenu, a potem wybierz na czacie poziomy i rudy"
 }
