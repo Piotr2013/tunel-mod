@@ -91,7 +91,9 @@ final class Incidents {
     static int startFire(ServerLevel level, BlockPos at, int size) {
         List<BlockPos> spots = new ArrayList<>();
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-4, -2, -4), at.offset(4, 2, 4))) if (floor(level, p)) spots.add(p.immutable());
-        spots.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(at) + level.random.nextInt(8)));
+        java.util.Map<BlockPos, Double> order = new java.util.HashMap<>(); // losowane raz, inaczej sortowanie potrafi rzucic wyjatek
+        for (BlockPos p : spots) order.put(p, p.distSqr(at) + level.random.nextInt(8));
+        spots.sort(java.util.Comparator.comparingDouble(order::get));
         int n = 0;
         for (BlockPos p : spots) {
             if (n >= size) break;

@@ -752,4 +752,15 @@ public final class DrogiTests {
             h.assertTrue(HouseTrip.park(t).closerThan(v.blockPosition(), 1.5), "zle zaparkowal " + h.relativePos(v.blockPosition()));
         });
     }
+
+    @GameTest(template = EMPTY, batch = "wiele_pozarow")
+    public static void losowyPozarNigdyNieWywalaSerwera(GameTestHelper h) {
+        road(h);
+        BlockPos at = h.absolutePos(new BlockPos(9, 2, 14));
+        for (int i = 0; i < 600; i++) {
+            Incidents.startFire(h.getLevel(), at, 6);
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-4, -2, -4), at.offset(4, 2, 4))) if (h.getLevel().getBlockState(p).is(Drogi.BLAZE.get())) h.getLevel().removeBlock(p, false);
+        }
+        h.succeed();
+    }
 }
