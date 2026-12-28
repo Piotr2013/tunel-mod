@@ -62,8 +62,8 @@ public final class Fotki {
         if (t == 1305) server((l, p) -> p.teleportTo(l, 180, G + 30, -30, 0, 8));
         if (t == 1450) shot("g6-snieg");
         if (t == 1455) server((l, p) -> p.teleportTo(l, 270, G + 30, -30, 0, 8));
-        if (t == 1600) shot("g7-pustynia");
-        if (t == 1610) mc.stop();
+        if (t == 1900) shot("g7-pustynia");
+        if (t == 1910) mc.stop();
     }
 
     private interface Scene { void run(ServerLevel l, ServerPlayer p); }
