@@ -400,7 +400,7 @@ public class Vehicle extends VehicleEntity {
             Robbery.vanish(this); // napad przerwany wylaczeniem serwera
             return;
         }
-        if (wanted > 0 && getControllingPassenger() instanceof Player d) culprit = d.getUUID();
+        if (wanted > 0 && getControllingPassenger() instanceof Player w) culprit = w.getUUID();
         if (wanted > 0 && --wanted == 0) Police.escaped(this);
         if (!kind.air() && getControllingPassenger() instanceof Player p) gates(p);
         if (kind.air() && getControllingPassenger() instanceof Player p) {
