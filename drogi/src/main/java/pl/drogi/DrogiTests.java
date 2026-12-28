@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
@@ -1209,6 +1210,8 @@ public final class DrogiTests {
         for (Direction d : Direction.Plane.HORIZONTAL) {
             var plan = Building.TRANSFER.plan(BlockPos.ZERO, d);
             h.assertTrue(plan.values().stream().filter(s -> s.is(Drogi.TRANSFER.get())).count() == 1 && plan.values().stream().filter(s -> s.is(Drogi.HELIPAD.get())).count() == 1 && !plan.containsKey(Building.TRANSFER.exit(BlockPos.ZERO, d)), "zly plan przeladunku");
+            var court = Building.COURT.plan(BlockPos.ZERO, d);
+            h.assertTrue(court.values().stream().filter(s -> s.is(Drogi.COURT.get())).count() == 1 && !court.containsKey(Building.COURT.exit(BlockPos.ZERO, d)), "zly plan sadu");
         }
         for (Building b : new Building[] {Building.FUEL, Building.SHOP}) for (Direction d : Direction.Plane.HORIZONTAL) {
             var plan = b.plan(BlockPos.ZERO, d);
@@ -1243,7 +1246,12 @@ public final class DrogiTests {
         Vehicle heli = bankHeli(h, new BlockPos(9, 2, 19));
         Vehicle van = vehicle(h, Kind.VAN, new BlockPos(6, 2, 4), -90);
         van.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 9)));
-        h.succeedWhen(() -> h.assertTrue(bank.cash == had + 300 - Wages.COURIER && heli.cash == 0 && van.cash == 0, "w banku " + (bank.cash - had) + ", helikopter: " + heli.pilotStatus() + ", auto: " + van.status()));
+        h.succeedWhen(() -> {
+            h.assertTrue(bank.cash == had + 300 - Wages.COURIER && heli.cash == 0 && van.cash == 0, "w banku " + (bank.cash - had) + ", helikopter: " + heli.pilotStatus() + ", auto: " + van.status());
+            h.setBlock(point, Blocks.AIR); // nie przeszkadza kolejnym testom
+            h.setBlock(vault, Blocks.AIR);
+            h.setBlock(press, Blocks.AIR);
+        });
     }
 
     /** W druga strone: furgonetka przywozi do punktu, a helikopter leci do banku bez drogi. */
@@ -1260,7 +1268,12 @@ public final class DrogiTests {
         Vehicle heli = bankHeli(h, new BlockPos(9, 2, 19));
         Vehicle van = vehicle(h, Kind.VAN, new BlockPos(6, 2, 4), -90);
         van.hire(h.spawn(EntityType.VILLAGER, new BlockPos(8, 2, 9)));
-        h.succeedWhen(() -> h.assertTrue(bank.cash == had + 300 - Wages.COURIER && heli.cash == 0 && van.cash == 0, "w banku " + (bank.cash - had) + ", helikopter: " + heli.pilotStatus() + ", auto: " + van.status()));
+        h.succeedWhen(() -> {
+            h.assertTrue(bank.cash == had + 300 - Wages.COURIER && heli.cash == 0 && van.cash == 0, "w banku " + (bank.cash - had) + ", helikopter: " + heli.pilotStatus() + ", auto: " + van.status());
+            h.setBlock(point, Blocks.AIR); // nie przeszkadza kolejnym testom
+            h.setBlock(vault, Blocks.AIR);
+            h.setBlock(press, Blocks.AIR);
+        });
     }
 
     @GameTest(template = EMPTY, batch = "przeladunek_towaru")
@@ -1284,6 +1297,81 @@ public final class DrogiTests {
         h.assertTrue(heli.trunk.countItem(Items.DIAMOND) == 40 && truck.trunk.isEmpty() && t.goods.isEmpty(), "w druga strone");
         var tag = t.saveWithoutMetadata(h.getLevel().registryAccess());
         h.assertTrue(tag.contains("gotowka"), "nie zapisuje");
+        h.setBlock(at, Blocks.AIR);
         h.succeed();
+    }
+
+    /** Odmowa mandatu, klotnia, wezwanie po ucieczce i termin. */
+    @GameTest(template = EMPTY, batch = "sad", timeoutTicks = 200)
+    public static void sadRozstrzygaMandaty(GameTestHelper h) {
+        for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+        ServerLevel level = h.getLevel();
+        BlockPos ground = h.absolutePos(new BlockPos(12, 1, 6));
+        Direction dir = h.getTestRotation().rotate(Direction.SOUTH);
+        Building.COURT.build(level, ground, dir);
+        BlockPos at = Building.local(ground, dir, 0, 2, 12);
+        CourtBlockEntity court = (CourtBlockEntity) level.getBlockEntity(at);
+        h.assertTrue(court != null, "nie ma stolu sedziego");
+        h.assertTrue(Building.local(ground, dir, 0, 1, 9).equals(court.stand()) && Building.local(ground, dir, 0, 2, 13).equals(CourtBlockEntity.chair(level, at)), "zle miejsca: " + court.stand() + ", sedzia " + CourtBlockEntity.chair(level, at));
+        var v = EntityType.VILLAGER.create(level);
+        v.moveTo(Building.local(ground, dir, 2, 1, 9).getCenter());
+        level.addFreshEntity(v);
+        Staff judge = Staff.hire(v, at);
+        Court d = Court.get(level);
+        Vehicle car = vehicle(h, Kind.CAR, new BlockPos(1, 2, 1), 0);
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.setPos(car.position());
+        p.getInventory().add(zl(4, 1));
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(judge.role() == Staff.Role.JUDGE && Staff.works(level, at) && court.sits(p), "sedzia nie pracuje");
+            // odmowa i uniewinnienie
+            h.assertTrue(p.startRiding(car, true), "nie wsiadl");
+            Police.report(car, "test");
+            Police.fine(car);
+            h.assertTrue(d.offered(p) != null && Money.count(p.getInventory()) == 20, "mandat pobrany bez pytania");
+            h.assertTrue(d.refuse(p) && !p.isPassenger() && p.blockPosition().equals(court.stand()), "nie trafil do sadu: " + p.blockPosition());
+            argue(h, court, d, p, true);
+            h.assertTrue(d.of(p.getUUID()).isEmpty() && Money.count(p.getInventory()) == 20, "uniewinniony placi");
+            // najgorsza klotnia: 5 x 2 + 5
+            Court.offer(p, "test", 5);
+            d.refuse(p);
+            argue(h, court, d, p, false);
+            h.assertTrue(Money.count(p.getInventory()) == 5, "po przegranej ma " + Money.count(p.getInventory()));
+            // brak odpowiedzi oznacza zgode
+            Court.offer(p, "test", 5);
+            d.expire(d.offered(p), p);
+            h.assertTrue(Money.count(p.getInventory()) == 0 && d.of(p.getUUID()).isEmpty(), "przyjety mandat");
+            // ucieczka: wezwanie w skrzynce
+            MailData mail = MailData.get(level);
+            mail.boxes.put(p.getUUID(), at);
+            p.startRiding(car, true);
+            Police.report(car, "test");
+            Police.escaped(car);
+            var c = d.of(p.getUUID()).getFirst();
+            var letter = mail.moving.stream().filter(m -> m.to.equals(p.getUUID())).findFirst().orElse(null);
+            h.assertTrue(c.sum == 10 && letter != null && letter.fromName.equals(Court.NAME) && letter.text.contains("10 zł") && letter.text.length() <= LetterItem.MAX, "nie ma wezwania");
+            court.click(10, false, p);
+            h.assertTrue(d.has(c), "zaplacil bez pieniedzy");
+            p.getInventory().add(zl(3, 1));
+            court.click(10, false, p);
+            h.assertTrue(!d.has(c) && Money.count(p.getInventory()) == 0 && Police.debt(p) == 0, "zaplata w sadzie");
+            // przegapiony termin i zapis
+            mail.boxes.remove(p.getUUID());
+            Court.summon(p, "test", 10);
+            h.assertTrue(p.getInventory().countItem(Drogi.LETTER.get()) == 1 || mail.moving.stream().filter(m -> m.to.equals(p.getUUID())).count() == 2, "nie ma drugiego wezwania");
+            var saved = Court.load(d.save(new CompoundTag(), level.registryAccess()), level.registryAccess());
+            h.assertTrue(saved.of(p.getUUID()).size() == 1 && saved.nearest(at).equals(at), "nie zapisuje spraw");
+            d.expire(d.of(p.getUUID()).getFirst(), p);
+            h.assertTrue(Police.debt(p) == 20 && d.of(p.getUUID()).isEmpty(), "dlug " + Police.debt(p));
+            mail.moving.removeIf(m -> m.to.equals(p.getUUID()));
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            h.assertTrue(d.nearest(at) == null || !d.nearest(at).equals(at), "zburzony sad dalej dziala");
+            h.succeed();
+        });
+    }
+
+    private static void argue(GameTestHelper h, CourtBlockEntity court, Court d, Player p, boolean well) {
+        Hearing x = new Hearing(court, d.of(p.getUUID()).getFirst(), p);
+        for (int i = 0; i < Hearing.ROUNDS; i++) x.answer(well ? x.c.mood : new int[] {3, 2, 3, 1}[x.c.mood], p);
     }
 }

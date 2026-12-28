@@ -50,6 +50,8 @@ public class Vehicle extends VehicleEntity {
     /** Srednia predkosc zmierzona na serwerze. */
     double measured;
     int wanted;
+    /** Gracz, ktory prowadzil w czasie poscigu. */
+    @Nullable java.util.UUID culprit;
     /** Rachunki kierowcy, ktore pokryje skrzynia wyplat. */
     int tolls;
     int fuelCost;
@@ -398,6 +400,7 @@ public class Vehicle extends VehicleEntity {
             Robbery.vanish(this); // napad przerwany wylaczeniem serwera
             return;
         }
+        if (wanted > 0 && getControllingPassenger() instanceof Player d) culprit = d.getUUID();
         if (wanted > 0 && --wanted == 0) Police.escaped(this);
         if (!kind.air() && getControllingPassenger() instanceof Player p) gates(p);
         if (kind.air() && getControllingPassenger() instanceof Player p) {

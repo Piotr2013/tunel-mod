@@ -24,7 +24,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** Miejsca pracy w miescie: okienko bankowe, skarbiec i prasa w fabryce pieniedzy. */
 public class CityBlock extends BaseEntityBlock {
-    public enum Kind { COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, HOSPITAL, FIREHOUSE, POST, SCHOOL, RESTAURANT, TOWN_HALL }
+    public enum Kind { COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, HOSPITAL, FIREHOUSE, POST, SCHOOL, RESTAURANT, TOWN_HALL, COURT }
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     final Kind kind;
@@ -73,13 +73,14 @@ public class CityBlock extends BaseEntityBlock {
             case POST -> new PostBlockEntity(p, s);
             case SCHOOL -> new SchoolBlockEntity(p, s);
             case TOWN_HALL -> new TownHallBlockEntity(p, s);
+            case COURT -> new CourtBlockEntity(p, s);
         };
     }
 
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState s, BlockEntityType<T> type) {
-        return level.isClientSide || kind == Kind.STATION || kind == Kind.POST ? null : (l, p, st, be) -> {
+        return level.isClientSide || kind == Kind.STATION || kind == Kind.POST || kind == Kind.COURT ? null : (l, p, st, be) -> {
             if (be instanceof PressBlockEntity press) press.serverTick();
             else if (be instanceof ShopBlockEntity shop) shop.serverTick();
             else if (be instanceof EmergencyBlockEntity e) e.serverTick();
@@ -103,6 +104,7 @@ public class CityBlock extends BaseEntityBlock {
             case SHOP, DEALER, GARAGE, RESTAURANT -> ((ShopBlockEntity) level.getBlockEntity(pos)).open(p);
             case HOSPITAL, FIREHOUSE -> ((EmergencyBlockEntity) level.getBlockEntity(pos)).describe(p);
             case TOWN_HALL -> ((TownHallBlockEntity) level.getBlockEntity(pos)).open(p);
+            case COURT -> ((CourtBlockEntity) level.getBlockEntity(pos)).open(p);
             case SCHOOL -> ((SchoolBlockEntity) level.getBlockEntity(pos)).open(p);
             case POST -> ((PostBlockEntity) level.getBlockEntity(pos)).open(p);
             case PRESS -> p.openMenu((PressBlockEntity) level.getBlockEntity(pos));
@@ -123,6 +125,7 @@ public class CityBlock extends BaseEntityBlock {
         if (!s.is(now.getBlock()) && level.getBlockEntity(pos) instanceof VaultBlockEntity v) {
             BankData.get(level).store(v.cash); // rozbicie skarbca nic nie daje, pieniadze czekaja na nowy
         }
+        if (!s.is(now.getBlock()) && kind == Kind.COURT && level instanceof net.minecraft.server.level.ServerLevel l) Court.get(l).demolish(pos);
         if (!s.is(now.getBlock()) && level.getBlockEntity(pos) instanceof ShopBlockEntity shop) {
             Money.stacks(Math.max(0, (shop.till - ShopBlockEntity.START) / 100)).forEach(x -> popResource(level, pos, x));
         }

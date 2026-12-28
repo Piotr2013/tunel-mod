@@ -156,6 +156,10 @@ public final class Drogi {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TownHallBlockEntity>> TOWN_HALL_BE = BLOCK_ENTITIES.register("urzad",
             () -> BlockEntityType.Builder.of(TownHallBlockEntity::new, TOWN_HALL.get()).build(null));
     public static final DeferredItem<BuildingItem> TOWN_HALL_PLAN = ITEMS.register("plan_urzedu", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.TOWN_HALL));
+    public static final DeferredBlock<CityBlock> COURT = BLOCKS.register("sad", () -> new CityBlock(stone(), CityBlock.Kind.COURT));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CourtBlockEntity>> COURT_BE = BLOCK_ENTITIES.register("sad",
+            () -> BlockEntityType.Builder.of(CourtBlockEntity::new, COURT.get()).build(null));
+    public static final DeferredItem<BuildingItem> COURT_PLAN = ITEMS.register("plan_sadu", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.COURT));
     public static final DeferredItem<Item> ID_CARD = ITEMS.register("dowod_osobisty", () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> BANNER = ITEMS.register("transparent", () -> new Item(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<RaceFlagItem> RACE_FLAG = ITEMS.register("flaga_wyscigu", () -> new RaceFlagItem(new Item.Properties().stacksTo(1)));
@@ -217,7 +221,7 @@ public final class Drogi {
 
     static {
         for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, LIGHT, SIGN_STOP, SIGN_YIELD, SIGN_NO_ENTRY, SIGN_CROSSING, SIGN_ONE_WAY, SIGN_FIRE, SIGN_CHILDREN, SIGN_ROUNDABOUT, SIGN_WORKS, SIGN_DEAD_END, SIGN_PARKING, ALARM_LIGHT, ZEBRA, STOP, FUEL, COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, CITY_BOARD, BOARD,
-                HOSPITAL, FIREHOUSE, POST, MAILBOX, BUS_STOP, SCHOOL, RESTAURANT, TOWN_HALL, RAMP, HELIPAD, TRANSFER, HYDRANT, PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
+                HOSPITAL, FIREHOUSE, POST, MAILBOX, BUS_STOP, SCHOOL, RESTAURANT, TOWN_HALL, COURT, RAMP, HELIPAD, TRANSFER, HYDRANT, PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
         Tabs.init();
     }
 
@@ -241,6 +245,7 @@ public final class Drogi {
             Robbery.register(e.getDispatcher());
             Race.register(e.getDispatcher());
             TownHallBlockEntity.register(e.getDispatcher());
+            Court.register(e.getDispatcher());
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> ContractItem.click(e));
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> PayWandItem.click(e));
@@ -254,6 +259,7 @@ public final class Drogi {
             if (l.getGameTime() % 20 != 0) return;
             SaleData.get(l).tick(l);
             Robbery.tick(l);
+            Court.tick(l);
             if (l.dimension() == net.minecraft.world.level.Level.OVERWORLD) MailData.get(l).tick(l);
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, (PlayerInteractEvent.EntityInteract e) -> LicenseItem.pick(e));

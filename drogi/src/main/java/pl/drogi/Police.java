@@ -63,19 +63,31 @@ final class Police {
             Race.arrest(v);
             return;
         }
-        if (!(v.getControllingPassenger() instanceof Player p)) return;
+        if (!(v.getControllingPassenger() instanceof Player p)) {
+            escaped(v); // kierowca uciekl pieszo
+            return;
+        }
+        v.culprit = null;
         if (v.loot > 0) Robbery.punish(v, p);
-        int due = FINE + debt(p);
+        if (!Court.offer(p, v.crime, FINE)) charge(p, FINE, "Mandat", v.crime);
+    }
+
+    /** Pobiera kare razem z dawnym dlugiem. Czego brakuje, zostaje jako dlug. */
+    static void charge(Player p, int sum, String title, String crime) {
+        int due = sum + debt(p);
         int paid = p.hasInfiniteMaterials() ? due : Math.min(due, Money.count(p.getInventory()));
         Money.pay(p, paid);
         data(p).putInt(DEBT, due - paid);
-        Drogi.say(p, "§9Mandat: " + due + " zł§f za: " + v.crime + "."
-                + (paid < due ? " §cBrakuje " + (due - paid) + " zł, policja doliczy je następnym razem." : " Zapłacono, możesz jechać."));
+        Drogi.say(p, "§9" + title + ": " + due + " zł§f za: " + crime + "."
+                + (paid < due ? " §cBrakuje " + (due - paid) + " zł, policja doliczy je następnym razem." : " Zapłacono."));
     }
 
-    /** Ucieczka nic nie daje: mandat czeka podwojony. */
+    /** Ucieczka nic nie daje: przychodzi wezwanie do sadu, a bez sadu mandat czeka podwojony. */
     static void escaped(Vehicle v) {
-        if (v.getControllingPassenger() instanceof Player p) {
+        Player p = v.getControllingPassenger() instanceof Player d ? d : v.culprit == null ? null : v.level().getPlayerByUUID(v.culprit);
+        v.culprit = null;
+        if (p != null) {
+            if (Court.summon(p, v.crime, v.loot > 0 ? 50 : FINE * 2)) return;
             data(p).putInt(DEBT, debt(p) + FINE * 2);
             Drogi.say(p, "§9Policja zapisała Twoje numery. §fPrzy następnym zatrzymaniu zapłacisz podwójnie.");
         }

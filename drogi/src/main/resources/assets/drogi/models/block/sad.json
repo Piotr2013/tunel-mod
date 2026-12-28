@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/orientable",
+ "textures": {
+  "front": "drogi:block/sad_przod",
+  "side": "drogi:block/sad_bok",
+  "top": "drogi:block/sad_gora"
+ }
+}

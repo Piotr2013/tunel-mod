@@ -203,6 +203,18 @@ class MailData extends SavedData {
                 p.playNotifySound(SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.PLAYERS, 1, 1.2F);
             }
         } else {
+            if (m.to.equals(Court.ID)) { // odpowiedz na wezwanie
+                moving.remove(m);
+                Mail back = new Mail();
+                back.from = Court.ID;
+                back.fromName = Court.NAME;
+                back.to = m.from;
+                back.toName = m.fromName;
+                back.player = true;
+                back.text = "Dziękujemy za list. Sąd nie przyjmuje wymówek pocztą. Proszę przyjść i pokłócić się osobiście.";
+                post(back, level.getGameTime());
+                return;
+            }
             LivingEntity e = find(server, m.to);
             if (e == null) { // chunk z adresatem nie jest wczytany
                 m.stage = POSTED;

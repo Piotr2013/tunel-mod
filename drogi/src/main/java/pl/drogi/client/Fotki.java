@@ -258,6 +258,16 @@ public final class Fotki {
         if (t == 250) shot("n2-blok");
         if (t == 255) server((l, p) -> { p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -270, G + 4, -9, 0, 8); });
         if (t == 320) shot("n3-helikoptery");
-        if (t == 330) mc.stop();
+        if (t == 325) server((l, p) -> LicenseHelp.court(l, new BlockPos(-350, G, 0), p));
+        if (t == 330) server((l, p) -> { p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -359, G + 7, -20, -26, 8); });
+        if (t == 400) shot("n4-sad");
+        if (t == 405) server((l, p) -> { p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -349.5, G + 4, 1.6, 0, 14); });
+        if (t == 450) shot("n5-sala");
+        if (t == 455) server(LicenseHelp::refuse);
+        if (t == 480) shot("n6-mandat");
+        if (t == 485) server(LicenseHelp::refused);
+        if (t == 510) shot("n7-oskarzony");
+        if (t == 590) shot("n8-rozprawa");
+        if (t == 600) mc.stop();
     }
 }

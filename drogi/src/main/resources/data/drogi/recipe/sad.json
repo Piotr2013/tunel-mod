@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "RGR",
+  "PBP",
+  "PPP"
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:purple_dye"
+  },
+  "G": {
+   "item": "minecraft:gold_ingot"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "B": {
+   "item": "minecraft:writable_book"
+  }
+ },
+ "result": {
+  "id": "drogi:sad",
+  "count": 1
+ }
+}

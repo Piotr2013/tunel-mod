@@ -424,4 +424,27 @@ public final class LicenseHelp {
         put(l, Kind.CARGO_HELI, g.getX() + 26, g.getY() + 1, g.getZ() + 1, 140);
         put(l, Kind.BANK_HELI, g.getX() + 34, g.getY() + 1, g.getZ() + 1, 140);
     }
+
+    public static void court(ServerLevel l, BlockPos g, net.minecraft.world.entity.player.Player p) {
+        building(l, Building.COURT, g);
+        staff(l, g.offset(0, 2, 12), g.offset(2, 1, 9));
+        for (int i = 0; i < 4; i++) {
+            var m = EntityType.VILLAGER.create(l);
+            BlockPos seat = g.offset(new int[] {-5, -3, 3, 4}[i], 1, i % 2 == 0 ? 6 : 4);
+            m.moveTo(seat.getX() + 0.5, seat.getY() + 0.5, seat.getZ() + 0.5, 0, 0);
+            m.setNoAi(true);
+            l.addFreshEntity(m);
+            SchoolBlockEntity.sit(m, seat);
+        }
+    }
+
+    /** Prawdziwy gracz: mandat, odmowa i rozprawa po trzech sekundach. */
+    public static void refuse(ServerLevel l, net.minecraft.world.entity.player.Player p) {
+        Court.offer(p, "jazda 87 km/h przy ograniczeniu do 50", Police.FINE);
+    }
+
+    public static void refused(ServerLevel l, net.minecraft.world.entity.player.Player p) {
+        p.closeContainer();
+        Court.get(l).refuse(p);
+    }
 }

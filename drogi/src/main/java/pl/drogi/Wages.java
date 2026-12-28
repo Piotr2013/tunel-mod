@@ -18,7 +18,7 @@ final class Wages {
         return switch (r) {
             case CLERK -> 6;
             case PRINTER, POSTAL -> 5;
-            case GUARD -> 8;
+            case GUARD, JUDGE -> 8;
             case SELLER, COOK -> 6;
             case DEALER, MECHANIC, DOCTOR, TEACHER, OFFICIAL -> 7;
             case RACER, TAXI, THIEF, JAILED, INJURED, PATIENT -> 0;

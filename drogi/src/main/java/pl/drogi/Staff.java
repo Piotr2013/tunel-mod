@@ -38,7 +38,7 @@ public class Staff extends PathfinderMob {
     public enum Role {
         CLERK("Kasjer"), PRINTER("Drukarz"), GUARD("Ochroniarz"), THIEF("Złodziej"), JAILED("Aresztowany"),
         SELLER("Sprzedawca"), DEALER("Sprzedawca aut"), MECHANIC("Mechanik"),
-        DOCTOR("Lekarz"), INJURED("Poszkodowany"), PATIENT("Pacjent"), POSTAL("Pocztowiec"), TEACHER("Nauczyciel"), COOK("Kucharz"), OFFICIAL("Urzędnik"), RACER("Rajdowiec"), TAXI("Taksówkarz");
+        DOCTOR("Lekarz"), INJURED("Poszkodowany"), PATIENT("Pacjent"), POSTAL("Pocztowiec"), TEACHER("Nauczyciel"), COOK("Kucharz"), OFFICIAL("Urzędnik"), RACER("Rajdowiec"), TAXI("Taksówkarz"), JUDGE("Sędzia");
 
         final String label;
 
@@ -56,6 +56,7 @@ public class Staff extends PathfinderMob {
             if (s.is(Drogi.POST.get())) return POSTAL;
             if (s.is(Drogi.SCHOOL.get())) return TEACHER;
             if (s.is(Drogi.TOWN_HALL.get())) return OFFICIAL;
+            if (s.is(Drogi.COURT.get())) return JUDGE;
             if (s.is(Drogi.RESTAURANT.get())) return COOK;
             if (s.is(Drogi.DEALER.get())) return DEALER;
             if (s.is(Drogi.GARAGE.get())) return MECHANIC;
@@ -130,6 +131,7 @@ public class Staff extends PathfinderMob {
         Staff s = v.convertTo(Drogi.STAFF.get(), false);
         if (s == null) return null;
         s.become(role, post);
+        if (role == Role.JUDGE) placeAt(s, post);
         if (graduate) s.getPersistentData().putBoolean(SchoolBlockEntity.GRADUATE, true);
         return s;
     }
@@ -244,6 +246,10 @@ public class Staff extends PathfinderMob {
 
     static void placeAt(net.minecraft.world.entity.LivingEntity e, BlockPos post) {
         Level level = e.level();
+        if (e instanceof Staff s && s.role() == Role.JUDGE && CourtBlockEntity.chair(level, post) instanceof BlockPos q) {
+            e.moveTo(q.getX() + 0.5, q.getY(), q.getZ() + 0.5, level.getBlockState(post).getValue(CityBlock.FACING).toYRot(), 0);
+            return;
+        }
         for (BlockPos q : BlockPos.betweenClosed(post.offset(-2, -1, -2), post.offset(2, 1, 2))) {
             if (level.getBlockState(q.below()).isFaceSturdy(level, q.below(), Direction.UP) && level.getBlockState(q).getCollisionShape(level, q).isEmpty()
                     && level.getBlockState(q.above()).getCollisionShape(level, q.above()).isEmpty()) {
@@ -282,6 +288,8 @@ public class Staff extends PathfinderMob {
             Drogi.say(p, "Rajdowiec: Nie wiem, o czym mówisz. Jaki wyścig?");
         } else if (role() == Role.OFFICIAL && level().getBlockEntity(post) instanceof TownHallBlockEntity hall) {
             hall.open(p);
+        } else if (role() == Role.JUDGE && level().getBlockEntity(post) instanceof CourtBlockEntity court) {
+            court.open(p);
         } else if (role() == Role.TEACHER && level().getBlockEntity(post) instanceof SchoolBlockEntity school) {
             school.open(p);
         } else if (level().getBlockEntity(post) instanceof ShopBlockEntity shop && Role.of(level().getBlockState(post)) == role()) {

@@ -193,5 +193,8 @@
  "item.drogi.helikopter_bankowy": "Helikopter bankowy",
  "entity.drogi.helikopter_transportowy": "Helikopter transportowy",
  "entity.drogi.helikopter_bankowy": "Helikopter bankowy",
- "tooltip.drogi.przeladunek": "Kliknij, żeby wybrać: z helikoptera do auta albo z auta do helikoptera"
+ "tooltip.drogi.przeladunek": "Kliknij, żeby wybrać: z helikoptera do auta albo z auta do helikoptera",
+ "itemGroup.drogi.sad": "Drogi: sąd",
+ "block.drogi.sad": "Stół sędziego",
+ "item.drogi.plan_sadu": "Plan: sąd"
 }

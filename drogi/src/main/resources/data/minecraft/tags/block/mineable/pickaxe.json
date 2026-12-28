@@ -51,6 +51,7 @@
   "drogi:urzad",
   "drogi:rampa",
   "drogi:ladowisko",
-  "drogi:przeladunek"
+  "drogi:przeladunek",
+  "drogi:sad"
  ]
 }

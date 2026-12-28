@@ -88,6 +88,9 @@ final class Phone implements ClickMenu.Shop {
                 bus == null ? "§7Żaden autobus teraz nie jeździ" : "§f" + bus.status() + " §7(" + (int) p.distanceTo(bus) + " m stąd)"));
         int mail = MailData.get(level).waiting(p.getUUID());
         v.setItem(16, ClickMenu.label(new ItemStack(Drogi.LETTER.get(), Math.max(1, Math.min(64, mail))), "§fPoczta", mail > 0 ? "§aCzeka listów: " + mail : "§7Nie ma nowych listów"));
+        List<Court.Case> cases = Court.get(level).of(p.getUUID());
+        v.setItem(13, ClickMenu.label(new ItemStack(Drogi.COURT.get()), "§5Sąd", cases.isEmpty() ? new String[] {"§7Nie masz żadnych spraw"}
+                : cases.stream().map(c -> "§eNr " + c.id + ": §f" + c.sum + " zł, zostało " + Court.left(level, c)).toArray(String[]::new)));
         String[] names = {"§9997 Policja", "§c998 Straż pożarna", "§a999 Pogotowie"};
         ItemStack[] icons = {new ItemStack(Drogi.BADGE.get()), new ItemStack(Drogi.HELMET.get()), new ItemStack(Drogi.MEDIC_BAG.get())};
         for (int i = 0; i < 3; i++) {
