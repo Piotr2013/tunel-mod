@@ -161,5 +161,12 @@
  "item.drogi.dowod_osobisty": "Dowód osobisty",
  "item.drogi.transparent": "Transparent",
  "item.drogi.flaga_wyscigu": "Flaga wyścigu",
- "tooltip.drogi.flaga_wyscigu": "Usiądź w aucie na drodze i kliknij w powietrzu. Stawka 10 zł"
+ "tooltip.drogi.flaga_wyscigu": "Usiądź w aucie na drodze i kliknij w powietrzu. Stawka 10 zł",
+ "itemGroup.drogi.telefon": "Drogi: telefon i gazeta",
+ "item.drogi.rozdzka_drog": "Różdżka dróg",
+ "item.drogi.telefon": "Telefon",
+ "item.drogi.gazeta": "Gazeta „Głos Kablowa”",
+ "tooltip.drogi.rozdzka_drog": "Kliknij początek i koniec, a droga powstanie sama. Shift + klik cofa ostatnią",
+ "tooltip.drogi.telefon": "Bank, taksówka, wiadomości i numery alarmowe",
+ "tooltip.drogi.gazeta": "Najnowsze wiadomości z miasta"
 }

@@ -100,6 +100,7 @@ final class Robbery {
     }
 
     static void alarm(Level level, BlockPos at, String what) {
+        News.add(level, what);
         for (Player p : level.players()) if (p.blockPosition().closerThan(at, 96)) Drogi.say(p, "§c§lALARM! §r§f" + what);
     }
 

@@ -46,6 +46,10 @@ final class DriverAI {
             race();
             return;
         }
+        if (v.taxi != null) {
+            taxi(v.taxi);
+            return;
+        }
         if (v.heist != 0) {
             heist();
             return;
@@ -370,7 +374,10 @@ final class DriverAI {
                     BlockPos p = call;
                     Incidents.extinguish(level, p);
                     call = Incidents.nearestFire(level, p, 24);
-                    if (call == null) Payroll.near(level, p, "§aStraż ugasiła pożar!");
+                    if (call == null) {
+                        Payroll.near(level, p, "§aStraż ugasiła pożar!");
+                        News.add(level, "Strażacy ugasili pożar. Brawo!");
+                    }
                 }
             }
         }
@@ -515,6 +522,55 @@ final class DriverAI {
         } else if (path.isEmpty() || follow(v.maxSpeed() * 0.9)) {
             v.race.arrived(v);
             brake();
+        }
+    }
+
+    // ---- taksowka ----
+
+    private void taxi(Taxi x) {
+        x.timer++;
+        if (x.who.isRemoved() || x.who.level() != v.level() || x.timer > 4800) {
+            Robbery.vanish(v);
+            return;
+        }
+        switch (x.state) {
+            case Taxi.COMING -> {
+                status = "Taksówka jedzie po Ciebie";
+                if (v.distanceToSqr(x.who) > 64 && drive(x.pickup, 5, v.maxSpeed() * 0.7) == 0) return;
+                path = null;
+                x.state = Taxi.WAITING;
+                x.timer = 0;
+                Drogi.say(x.who, "§eTaksówka czeka! §fWsiadaj, stoi " + (int) v.distanceTo(x.who) + " m od Ciebie.");
+            }
+            case Taxi.WAITING -> {
+                status = "Taksówka czeka na Ciebie";
+                brake();
+                if (x.aboard(v)) {
+                    x.state = Taxi.DRIVING;
+                    x.timer = 0;
+                    Drogi.say(x.who, "Taksówkarz: Jedziemy! Cel: " + x.name + ".");
+                } else if (x.timer > 1200) {
+                    Drogi.say(x.who, "§eTaksówkarz nie doczekał się i odjechał.");
+                    Robbery.vanish(v);
+                }
+            }
+            case Taxi.DRIVING -> {
+                status = "Kurs: " + x.name;
+                boolean near = Math.sqrt(x.dest.distToCenterSqr(v.position())) < 9;
+                if (x.aboard(v) && !near && drive(x.dest, 14, v.maxSpeed() * 0.7) == 0) return;
+                if (x.aboard(v)) {
+                    Drogi.say(x.who, "§aTaksówkarz: Jesteśmy na miejscu! §f" + x.name + ".");
+                    x.who.stopRiding();
+                }
+                path = null;
+                x.state = Taxi.DONE;
+                x.timer = 0;
+            }
+            default -> {
+                status = "Kurs skończony";
+                brake();
+                if (x.timer > 100) Robbery.vanish(v);
+            }
         }
     }
 

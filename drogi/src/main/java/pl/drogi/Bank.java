@@ -37,7 +37,7 @@ final class Bank {
             Drogi.say(p, "§eBank nie ma skarbca. Postaw go do " + VAULT_RANGE + " bloków od okienka.");
         } else {
             Drogi.say(p, "§6§lBANK§r  Masz na koncie §a" + BankData.get(level).balance(p.getUUID()) + " zł§f.");
-            p.sendSystemMessage(row("Wypłać: ", "wyplac 10", "10 zł", "wyplac 50", "50 zł", "wyplac 100", "100 zł", "wyplac 500", "500 zł"));
+            p.sendSystemMessage(row("Wypłać: ", "wyplac 10", "10 zł", "wyplac 50", "50 zł", "wyplac 100", "100 zł", "wyplac 500", "500 zł", "wszystko", "Wypłać wszystko"));
             p.sendSystemMessage(row("", "wplac", "Wpłać wszystko", "wymien", "Wymień szmaragdy (1 = 1 zł)"));
         }
     }
@@ -91,6 +91,13 @@ final class Bank {
         }
     }
 
+    /** Wszystko z konta, a gdy w skarbcu jest mniej, to tyle, ile w nim lezy. */
+    static void withdrawAll(Player p, VaultBlockEntity v) {
+        int balance = BankData.get(p.level()).balance(p.getUUID());
+        if (balance > 0 && v.cash == 0) Drogi.say(p, "§eSkarbiec jest pusty, poczekaj na furgonetkę.");
+        else withdraw(p, v, Math.min(balance, v.cash));
+    }
+
     static void register(CommandDispatcher<CommandSourceStack> d) {
         d.register(Commands.literal("cennik").executes(c -> {
             c.getSource().sendSuccess(() -> Component.literal(Wages.LIST), false);
@@ -98,6 +105,7 @@ final class Bank {
         }));
         d.register(Commands.literal("bank")
                 .then(Commands.literal("wplac").executes(c -> run(c, Bank::deposit)))
+                .then(Commands.literal("wszystko").executes(c -> run(c, Bank::withdrawAll)))
                 .then(Commands.literal("wymien").executes(c -> run(c, Bank::exchange)))
                 .then(Commands.literal("wyplac").then(Commands.argument("kwota", IntegerArgumentType.integer(1, 1000000))
                         .executes(c -> run(c, (p, v) -> withdraw(p, v, IntegerArgumentType.getInteger(c, "kwota")))))));

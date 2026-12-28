@@ -21,7 +21,7 @@ final class Wages {
             case GUARD -> 8;
             case SELLER, COOK -> 6;
             case DEALER, MECHANIC, DOCTOR, TEACHER, OFFICIAL -> 7;
-            case RACER, THIEF, JAILED, INJURED, PATIENT -> 0;
+            case RACER, TAXI, THIEF, JAILED, INJURED, PATIENT -> 0;
         };
     }
 

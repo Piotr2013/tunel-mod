@@ -13,7 +13,7 @@ final class Prices {
     static List<Offer> shelf() {
         return List.of(o(Drogi.HOTDOG.get(), 1, 5), o(Drogi.COFFEE.get(), 1, 3), o(Items.BREAD, 1, 3), o(Items.APPLE, 1, 2),
                 o(Items.COOKED_BEEF, 1, 6), o(Items.COOKIE, 4, 2), o(Items.TORCH, 8, 3), o(Items.COAL, 4, 4),
-                o(Drogi.AMMO.get(), 8, 8), o(Items.PAPER, 8, 3), o(Items.BUCKET, 1, 20), o(Items.IRON_INGOT, 1, 6));
+                o(Drogi.AMMO.get(), 8, 8), o(Items.PAPER, 8, 3), o(Items.BUCKET, 1, 20), o(Items.IRON_INGOT, 1, 6), o(Drogi.GAZETTE.get(), 1, 2), o(Drogi.PHONE.get(), 1, 60));
     }
 
     private static Offer o(Item i, int n, int zl) {

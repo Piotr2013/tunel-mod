@@ -98,6 +98,7 @@ public class SchoolBlockEntity extends BlockEntity {
             if (done != NEEDED) continue;
             t.putBoolean(GRADUATE, true);
             v.setAge(0);
+            News.add(level, "Szkoła ma nowego absolwenta. Gratulacje!");
             ((ServerLevel) level).sendParticles(ParticleTypes.TOTEM_OF_UNDYING, v.getX(), v.getY() + 1, v.getZ(), 30, 0.4, 0.6, 0.4, 0.2);
             Payroll.near(level, worldPosition, "§aKolejne dziecko skończyło szkołę i jest już dorosłe! §fAbsolwent w pracy dwa razy dłużej czeka na wypłatę, zanim zastrajkuje.");
         }

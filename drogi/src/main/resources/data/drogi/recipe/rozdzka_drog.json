@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " AE",
+  " SA",
+  "S  "
+ ],
+ "key": {
+  "A": {
+   "item": "drogi:asfalt"
+  },
+  "E": {
+   "item": "minecraft:emerald"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "drogi:rozdzka_drog",
+  "count": 1
+ }
+}

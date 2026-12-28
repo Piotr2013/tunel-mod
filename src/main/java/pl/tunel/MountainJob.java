@@ -43,7 +43,7 @@ final class MountainJob extends TunnelJob {
     @Nullable private BlockPos building;
     private final SimplexNoise noise;
     private final RandomSource random;
-    private int y, maxY, cell, placed;
+    private int y, minY, maxY, cell, placed;
     private boolean trees;
 
     MountainJob(ServerLevel level, UUID owner, Mountains.Selection s) {
@@ -110,6 +110,7 @@ final class MountainJob extends TunnelJob {
             y = Math.min(y, Math.min(ground[n], near[n] != NONE ? floor[n] : ground[n]));
             maxY = n == 0 ? top[n] : Math.max(maxY, top[n]);
         }
+        minY = y;
     }
 
     /** Os tunelu przez srodek terenu, z podloga zmieniajaca sie najwyzej o blok. */
@@ -179,12 +180,8 @@ final class MountainJob extends TunnelJob {
             }
         }
         lift();
-        status("Góra rośnie... " + Mth.clamp((y - x(0)) * 100 / Math.max(1, maxY - x(0)), 0, 99) + "%");
+        status("Góra rośnie... " + Mth.clamp((y - minY) * 100 / Math.max(1, maxY - minY), 0, 99) + "%");
         return false;
-    }
-
-    private int x(int n) {
-        return ground[n];
     }
 
     /** Co ma byc w tej kolumnie na obecnej wysokosci; null = bez zmian. */
@@ -296,7 +293,7 @@ final class MountainJob extends TunnelJob {
 
     /** Kto stal na rosnacej gorze, jedzie w gore razem z nia. */
     private void lift() {
-        AABB zone = new AABB(x0, y - 6, z0, x0 + w, maxY + 3, z0 + l);
+        AABB zone = new AABB(x0, minY, z0, x0 + w, maxY + 3, z0 + l);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, zone, e -> !e.isPassenger() && !e.isSpectator())) {
             BlockPos p = e.blockPosition();
             if (!level.getBlockState(p).isSuffocating(level, p) && !level.getBlockState(p.above()).isSuffocating(level, p.above())) continue;

@@ -159,6 +159,9 @@ public final class Drogi {
     public static final DeferredItem<Item> ID_CARD = ITEMS.register("dowod_osobisty", () -> new Item(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<Item> BANNER = ITEMS.register("transparent", () -> new Item(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<RaceFlagItem> RACE_FLAG = ITEMS.register("flaga_wyscigu", () -> new RaceFlagItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<RoadWandItem> ROAD_WAND = ITEMS.register("rozdzka_drog", () -> new RoadWandItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<PhoneItem> PHONE = ITEMS.register("telefon", () -> new PhoneItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<GazetteItem> GAZETTE = ITEMS.register("gazeta", () -> new GazetteItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<VehicleItem> SPORT_ITEM = vehicleItem("auto_sportowe", Kind.SPORT);
     public static final DeferredItem<VehicleItem> SUV_ITEM = vehicleItem("auto_terenowe", Kind.SUV);
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> SPORT = vehicle("auto_sportowe", Kind.SPORT, 2.0F, 1.3F);

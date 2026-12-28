@@ -52,6 +52,12 @@ public class BuildingItem extends Item {
         if (building == Building.POLICE || building == Building.BANK) {
             Drogi.say(p, "Dostajesz 2 karty dostępu. Ochronę włączysz w panelu" + (building == Building.POLICE ? " w biurze." : " na piętrze, za drzwiami na kartę."));
         } else if (building == Building.FIRE || building == Building.HOSPITAL) Drogi.say(p, "Losowe akcje pojawią się same, średnio co 10 minut, gdy ktoś jest w pobliżu.");
+        News.add(level, "Nowe miejsce w mieście: " + building.title() + "!");
+        if (!p.isSecondaryUseActive()) {
+            int n = RoadBuilder.connect(level, building.exit(ground, c.getHorizontalDirection()), building.plan(ground, c.getHorizontalDirection()).keySet(), p);
+            if (n > 0) Drogi.say(p, "§aDroga do budynku też gotowa! §fCofniesz ją różdżką dróg: Shift + klik. Budynek bez drogi postawisz, trzymając Shift.");
+            else if (n < 0) Drogi.say(p, "§eNie znalazłem drogi do " + RoadBuilder.NEAR + " bloków stąd. §fPołącz budynek różdżką dróg.");
+        }
         c.getItemInHand().consume(1, p);
         return InteractionResult.CONSUME;
     }

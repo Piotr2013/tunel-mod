@@ -1033,4 +1033,75 @@ public final class DrogiTests {
             race.countdown = 1;
         });
     }
+
+    @GameTest(template = EMPTY, batch = "rozdzka_drog")
+    public static void rozdzkaKladzieDrogeIJaCofa(GameTestHelper h) {
+        for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
+        for (int z = 0; z < 14; z++) for (int y = 2; y < 5; y++) h.setBlock(new BlockPos(12, y, z), Blocks.OAK_PLANKS); // dom na drodze
+        Player p = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos a = h.absolutePos(new BlockPos(4, 1, 4)), b = h.absolutePos(new BlockPos(19, 1, 4));
+        int n = RoadBuilder.between(h.getLevel(), a, b, p);
+        h.assertTrue(n > 60, "polozono " + n);
+        h.assertTrue(RoadPath.find(h.getLevel(), a.above(), b.above()) != null, "nie da sie przejechac");
+        for (int z = 0; z < 14; z++) h.assertTrue(h.getBlockState(new BlockPos(12, 2, z)).is(Blocks.OAK_PLANKS), "zniszczony dom");
+        h.assertTrue(RoadBuilder.undo(p) && !RoadBuilder.undo(p), "cofanie");
+        for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.assertTrue(h.getBlockState(new BlockPos(x, 1, z)).is(Blocks.GRASS_BLOCK), "trawa nie wrocila " + x + " " + z);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY, batch = "droga_do_domu")
+    public static void budynekLaczySieZDroga(GameTestHelper h) {
+        road(h);
+        for (int x = 0; x < 24; x++) h.setBlock(new BlockPos(x, 1, 12), x < 14 ? Blocks.OAK_PLANKS : Blocks.GRASS_BLOCK);
+        BlockPos from = h.absolutePos(new BlockPos(6, 1, 18));
+        h.assertTrue(RoadPath.find(h.getLevel(), from.above(), h.absolutePos(new BlockPos(3, 2, 4))) == null, "droga juz byla");
+        int n = RoadBuilder.connect(h.getLevel(), from, java.util.Set.of(from.below(3)), null);
+        h.assertTrue(n > 20 && RoadPath.find(h.getLevel(), from.above(), h.absolutePos(new BlockPos(3, 2, 4))) != null, "nie polaczylo, polozono " + n);
+        h.assertTrue(RoadBuilder.connect(h.getLevel(), h.absolutePos(new BlockPos(6, 9, 18)).above(4), java.util.Set.of(), null) >= -1, "blad");
+        h.succeed();
+    }
+
+    /** Taksowka przyjezdza, zabiera gracza i dowozi go na miejsce. */
+    @GameTest(template = EMPTY, batch = "taksowka", timeoutTicks = 3000)
+    public static void taksowkaDowoziGracza(GameTestHelper h) {
+        road(h);
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        p.setPos(h.absolutePos(new BlockPos(3, 2, 8)).getBottomCenter());
+        h.getLevel().addFreshEntity(p);
+        BlockPos dest = h.absolutePos(new BlockPos(16, 2, 21));
+        h.assertTrue(Taxi.order(h.getLevel(), p, dest, "test") == null, "kurs za darmo");
+        p.getInventory().add(new ItemStack(Drogi.MONEY.get(3).get()));
+        Vehicle taxi = Taxi.order(h.getLevel(), p, dest, "test");
+        h.assertTrue(taxi != null && Money.count(p.getInventory()) == 2, "nie zamowil");
+        boolean[] rode = {false};
+        h.succeedWhen(() -> {
+            if (taxi.taxi.state == Taxi.WAITING && !rode[0]) rode[0] = p.startRiding(taxi, true);
+            h.assertTrue(rode[0] && taxi.taxi.state == Taxi.DONE && p.getVehicle() == null && taxi.distanceToSqr(dest.getCenter()) < 200, taxi.status() + " " + h.relativePos(taxi.blockPosition()));
+            p.discard();
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "gazeta")
+    public static void gazetaTelefonIWyplataWszystkiego(GameTestHelper h) {
+        var level = h.getLevel();
+        Robbery.alarm(level, h.absolutePos(BlockPos.ZERO), "§cNapad na test!");
+        ItemStack g = new ItemStack(Drogi.GAZETTE.get());
+        GazetteItem.print(level, h.absolutePos(BlockPos.ZERO), g);
+        var t = LetterItem.data(g);
+        h.assertTrue(t.getList("wiesci", 8).getString(0).equals("Napad na test!") && t.getList("wiesci", 8).size() >= 3 && !t.getString("zart").isEmpty(), "pusta gazeta " + t);
+        Player a = h.makeMockPlayer(GameType.SURVIVAL), b = h.makeMockPlayer(GameType.SURVIVAL);
+        a.setUUID(new java.util.UUID(1, 2));
+        b.setUUID(new java.util.UUID(3, 4));
+        BankData bank = BankData.get(level);
+        bank.change(a.getUUID(), 130 - bank.balance(a.getUUID()));
+        bank.change(b.getUUID(), -bank.balance(b.getUUID()));
+        h.assertTrue(Phone.transfer(level, a, b, 100) && !Phone.transfer(level, a, b, 100) && bank.balance(a.getUUID()) == 30 && bank.balance(b.getUUID()) == 100, "przelew");
+        BlockPos at = new BlockPos(5, 2, 5);
+        h.setBlock(at, Drogi.VAULT.get());
+        VaultBlockEntity v = (VaultBlockEntity) level.getBlockEntity(h.absolutePos(at));
+        v.cash = 70;
+        Bank.withdrawAll(b, v);
+        h.assertTrue(Money.count(b.getInventory()) == 70 && bank.balance(b.getUUID()) == 30 && v.cash == 0, "wyplata wszystkiego");
+        h.succeed();
+    }
 }

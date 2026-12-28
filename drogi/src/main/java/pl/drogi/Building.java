@@ -563,6 +563,24 @@ public enum Building {
         level.addFreshEntity(car);
     }
 
+    String title() {
+        return style.name;
+    }
+
+    /** Poczatek drogi: przed podjazdem, a gdy go nie ma, przed drzwiami. */
+    BlockPos exit(BlockPos ground, Direction dir) {
+        return switch (this) {
+            case POLICE -> local(ground, dir, 8, 0, -5);
+            case BANK -> local(ground, dir, 0, 0, 22);
+            case FIRE -> local(ground, dir, 11, 0, -6);
+            case HOSPITAL -> local(ground, dir, 10, 0, -6);
+            case POST -> local(ground, dir, 8, 0, -6);
+            case SCHOOL -> local(ground, dir, 3, 0, -5);
+            case RESTAURANT -> local(ground, dir, 0, 0, -4);
+            case TOWN_HALL -> local(ground, dir, 0, 0, -7);
+        };
+    }
+
     /** Miejsce z ukladu lokalnego w swiecie. */
     static BlockPos local(BlockPos ground, Direction dir, int x, int y, int z) {
         Rotation r = Rotation.NONE;

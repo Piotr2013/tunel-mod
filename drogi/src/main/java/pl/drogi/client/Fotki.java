@@ -243,25 +243,23 @@ public final class Fotki {
         if (at == 60) shot("auto-" + k.name().toLowerCase(java.util.Locale.ROOT));
     }
 
-    /** Zdjecia tylko nowych rzeczy: urzad, protest i wyscig. */
+    /** Zdjecia tylko nowych rzeczy: drogi do budynkow, telefon i gazeta. */
     private void fresh(Minecraft mc) {
-        BlockPos a = new BlockPos(-300, G, 0);
         if (t == 5) {
-            mc.options.fov().set(60);
+            mc.options.fov().set(70);
+            mc.options.renderDistance().set(10);
             mc.getWindow().setWindowed(1280, 720);
-            server((l, p) -> { l.setDayTime(3000); p.getAbilities().flying = true; p.onUpdateAbilities(); LicenseHelp.building(l, Building.TOWN_HALL, a); p.teleportTo(l, -287, G + 7, -20, 32, 16); LicenseHelp.hall(l, a); });
+            server((l, p) -> { l.setDayTime(3000); p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -300, G + 46, -62, 0, 48); });
         }
-        if (t == 200) shot("n1-urzad");
-        if (t == 205) server((l, p) -> p.teleportTo(l, -300, G + 2.4, 1.5, 0, 14));
-        if (t == 260) shot("n2-okienko");
-        if (t == 265) server((l, p) -> LicenseHelp.openHall(l, a, p));
-        if (t == 290) shot("n3-menu");
-        if (t == 295) { mc.setScreen(null); server((l, p) -> { LicenseHelp.protest(l, a); p.teleportTo(l, -292, G + 3.4, -20, 38, 10); }); }
-        if (t == 560) shot("n4-protest");
-        if (t == 565) server((l, p) -> p.teleportTo(l, -299, G + 2.2, 0.8, 180, 4));
-        if (t == 600) shot("n5-protest-przod");
-        if (t == 605) server((l, p) -> { LicenseHelp.race(l, new BlockPos(-340, G, 0)); p.teleportTo(l, -334.8, G + 3, 1, 145, 16); });
-        if (t == 660) shot("n6-wyscig");
-        if (t == 670) mc.stop();
+        if (t == 60) server((l, p) -> LicenseHelp.town(l, new BlockPos(-300, G, 0), p));
+        if (t == 260) shot("n1-drogi");
+        if (t == 265) server((l, p) -> p.teleportTo(l, -322, G + 9, -34, -30, 22));
+        if (t == 330) shot("n2-drogi-blisko");
+        if (t == 335) server((l, p) -> LicenseHelp.hold(p, new ItemStack(Drogi.GAZETTE.get())));
+        if (t == 350) GazetteItem.screen.accept(mc.player.getMainHandItem());
+        if (t == 370) shot("n3-gazeta");
+        if (t == 375) { mc.setScreen(null); server((l, p) -> LicenseHelp.phone(l, p)); }
+        if (t == 400) shot("n4-telefon");
+        if (t == 410) mc.stop();
     }
 }

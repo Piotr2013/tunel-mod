@@ -38,7 +38,7 @@ public class Staff extends PathfinderMob {
     public enum Role {
         CLERK("Kasjer"), PRINTER("Drukarz"), GUARD("Ochroniarz"), THIEF("Złodziej"), JAILED("Aresztowany"),
         SELLER("Sprzedawca"), DEALER("Sprzedawca aut"), MECHANIC("Mechanik"),
-        DOCTOR("Lekarz"), INJURED("Poszkodowany"), PATIENT("Pacjent"), POSTAL("Pocztowiec"), TEACHER("Nauczyciel"), COOK("Kucharz"), OFFICIAL("Urzędnik"), RACER("Rajdowiec");
+        DOCTOR("Lekarz"), INJURED("Poszkodowany"), PATIENT("Pacjent"), POSTAL("Pocztowiec"), TEACHER("Nauczyciel"), COOK("Kucharz"), OFFICIAL("Urzędnik"), RACER("Rajdowiec"), TAXI("Taksówkarz");
 
         final String label;
 
@@ -137,7 +137,7 @@ public class Staff extends PathfinderMob {
     void become(Role role, BlockPos post) {
         entityData.set(ROLE, role.ordinal());
         this.post = post.immutable();
-        setCustomName(Component.literal(role.label + (role == Role.THIEF || role == Role.JAILED || role == Role.INJURED || role == Role.PATIENT || role == Role.RACER ? "" : " " + NAMES[random.nextInt(NAMES.length)])));
+        setCustomName(Component.literal(role.label + (role == Role.THIEF || role == Role.JAILED || role == Role.INJURED || role == Role.PATIENT || role == Role.RACER || role == Role.TAXI ? "" : " " + NAMES[random.nextInt(NAMES.length)])));
         boolean gun = role == Role.GUARD || role == Role.THIEF;
         setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, gun ? new net.minecraft.world.item.ItemStack(Drogi.GUN.get()) : net.minecraft.world.item.ItemStack.EMPTY);
         setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0);
@@ -207,7 +207,7 @@ public class Staff extends PathfinderMob {
         if (role() == Role.JAILED && ++sentence > SENTENCE) {
             setCustomName(null);
             convertTo(EntityType.VILLAGER, false); // po odsiadce wraca do uczciwego zycia
-        } else if ((role() == Role.THIEF || role() == Role.RACER) && !isPassenger() && tickCount > 6000) {
+        } else if ((role() == Role.THIEF || role() == Role.RACER || role() == Role.TAXI) && !isPassenger() && tickCount > 6000) {
             discard();
         } else if (tickCount % 20 == 0 && (role() == Role.GUARD || role() == Role.THIEF)) {
             shoot();

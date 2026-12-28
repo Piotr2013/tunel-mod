@@ -339,4 +339,28 @@ public final class LicenseHelp {
         for (int z = 0; z < 40; z++) track.add(g.offset(0, 1, z));
         Race.begin(l, track, 3, 4000);
     }
+
+    public static void town(ServerLevel l, BlockPos g, net.minecraft.world.entity.player.Player p) {
+        for (int x = -60; x <= 60; x++) for (int z = -2; z <= 2; z++) l.setBlock(g.offset(x, 0, z - 20), Drogi.ASPHALT.get().defaultBlockState(), 2);
+        Building[] all = {Building.TOWN_HALL, Building.FIRE, Building.SCHOOL, Building.POST};
+        int[][] at = {{0, 14}, {-44, 8}, {34, 18}, {-14, -44}};
+        for (int i = 0; i < all.length; i++) {
+            var dir = i == 3 ? net.minecraft.core.Direction.NORTH : net.minecraft.core.Direction.SOUTH;
+            BlockPos q = g.offset(at[i][0], 0, at[i][1]);
+            all[i].build(l, q, dir);
+            RoadBuilder.connect(l, all[i].exit(q, dir), all[i].plan(q, dir).keySet(), p);
+        }
+        News.add(l, "Policja zatrzymała ulicznego rajdowca. Auto przepadło.");
+        News.add(l, "Festyn w Kablowie! Były fajerwerki i dużo śmiechu.");
+        News.add(l, "Napad na stację paliw! Złodzieje przyjechali czarnym autem.");
+    }
+
+    public static void hold(net.minecraft.world.entity.player.Player p, ItemStack s) {
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, s);
+    }
+
+    public static void phone(ServerLevel l, net.minecraft.world.entity.player.Player p) {
+        hold(p, new ItemStack(Drogi.PHONE.get()));
+        p.getMainHandItem().use(l, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
 }

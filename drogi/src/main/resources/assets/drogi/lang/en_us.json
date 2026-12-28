@@ -161,5 +161,12 @@
  "item.drogi.dowod_osobisty": "ID Card",
  "item.drogi.transparent": "Protest Sign",
  "item.drogi.flaga_wyscigu": "Race Flag",
- "tooltip.drogi.flaga_wyscigu": "Sit in a car on a road and use it in the air. Stake: 10 zl"
+ "tooltip.drogi.flaga_wyscigu": "Sit in a car on a road and use it in the air. Stake: 10 zl",
+ "itemGroup.drogi.telefon": "Roads: Phone and Newspaper",
+ "item.drogi.rozdzka_drog": "Road Wand",
+ "item.drogi.telefon": "Phone",
+ "item.drogi.gazeta": "Newspaper",
+ "tooltip.drogi.rozdzka_drog": "Click the start and the end and the road builds itself. Sneak + click undoes the last one",
+ "tooltip.drogi.telefon": "Bank, taxi, news and emergency numbers",
+ "tooltip.drogi.gazeta": "The latest city news"
 }

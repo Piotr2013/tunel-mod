@@ -105,6 +105,7 @@ final class Protest {
                 if (won) level.sendParticles(ParticleTypes.HAPPY_VILLAGER, v.getX(), v.getY() + 1.6, v.getZ(), 8, 0.4, 0.4, 0.4, 0);
             }
             hall.cheer(won ? 20 : -10);
+            News.add(level, won ? "Protest zakończony sukcesem. Mieszkańcy dostali: " + demand.text + "." : "Protest nic nie dał. Mieszkańcy wrócili źli do domów.");
             Payroll.near(level, square, won ? "§aProtest zakończony, mieszkańcy są zadowoleni!" : "§eProtestujący rozeszli się źli do domów.");
             return true;
         }

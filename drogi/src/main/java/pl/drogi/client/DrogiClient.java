@@ -15,6 +15,7 @@ public final class DrogiClient {
         Uniforms.initSigns();
         modBus.addListener(Uniforms::addLayers);
         CameraView.init();
+        pl.drogi.GazetteItem.screen = s -> net.minecraft.client.Minecraft.getInstance().setScreen(new GazetteScreen(s));
         pl.drogi.LetterItem.screen = (s, h) -> net.minecraft.client.Minecraft.getInstance().setScreen(new LetterScreen(s, h));
         pl.drogi.SecurityBlock.screen = PanelScreen::receive;
         pl.drogi.BoardBlock.editor = be -> net.minecraft.client.Minecraft.getInstance().setScreen(new BoardScreen(be));

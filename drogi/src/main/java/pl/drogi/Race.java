@@ -225,6 +225,7 @@ final class Race {
         }
         if (r.place == 1) {
             Money.give(r.player, pot());
+            News.add(level, "Nielegalny wyścig wygrywa " + r.player.getName().getString() + "! Policja jest wściekła.");
             Drogi.say(r.player, "§6§lWYGRANA! §r§fZgarniasz " + pot() + " zł. Teraz uciekaj przed policją!");
         } else Drogi.say(r.player, "§eMiejsce " + r.place + ". §fTym razem bez nagrody.");
         level.playSound(null, finish, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1, 1);
@@ -238,6 +239,7 @@ final class Race {
     /** Policja zatrzymala rajdowca: kierowca idzie do celi, auto przepada. */
     static void arrest(Vehicle car) {
         Payroll.near(car.level(), car.blockPosition(), "§9Policja zatrzymała ulicznego rajdowca!");
+        News.add(car.level(), "Policja zatrzymała ulicznego rajdowca. Auto przepadło.");
         for (Entity e : List.copyOf(car.getPassengers())) if (e instanceof Staff s) Robbery.jail(s);
         car.discard();
     }

@@ -178,11 +178,13 @@ public class TownHallBlockEntity extends BlockEntity implements ClickMenu.Shop {
         tax = n;
         setChanged();
         Payroll.near(level, worldPosition, "§6Nowy podatek w mieście: §f" + rate(tax) + ".");
+        News.add(level, "Burmistrz zmienia podatek: " + rate(tax) + ".");
         if (lower && protest != null && protest.demand == Protest.Demand.TAX) protest.won();
     }
 
     void festival() {
         cheer(35);
+        News.add(level, "Festyn w Kablowie! Były fajerwerki i dużo śmiechu.");
         if (protest != null) protest.won();
         level.playSound(null, worldPosition, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.BLOCKS, 2, 1);
         BlockPos at = Protest.square(level, this);
