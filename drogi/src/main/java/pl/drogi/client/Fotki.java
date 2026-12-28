@@ -46,6 +46,10 @@ public final class Fotki {
         }
         if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) return;
         t++;
+        if (String.valueOf(System.getenv("MSG")).contains("auta]")) {
+            cars(mc);
+            return;
+        }
         if (t == 40) server(this::scene);
         if (t == 160) shot("1-droga");
         if (t == 165) server((l, p) -> p.teleportTo(l, 2.2, G + 2.2, -16.5, 40, 14));
@@ -209,5 +213,29 @@ public final class Fotki {
         Minecraft mc = Minecraft.getInstance();
         Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), c -> { });
     }
-}
 
+    /** Portret kazdego pojazdu z kierowca: przod i lewy bok. */
+    private void cars(Minecraft mc) {
+        if (t == 5) {
+            mc.options.hideGui = true;
+            mc.options.fov().set(45);
+            mc.getWindow().setWindowed(1280, 720);
+            server((l, p) -> { l.setDayTime(4000); p.getAbilities().flying = true; p.onUpdateAbilities(); LicenseHelp.showroom(l, new BlockPos(-300, G, 0)); });
+        }
+        int i = (t - 40) / 70, at = (t - 40) % 70;
+        if (t < 40) return;
+        if (i >= Kind.values().length) {
+            mc.stop();
+            return;
+        }
+        Kind k = Kind.values()[i];
+        double d = k == Kind.TRUCK || k == Kind.FIRETRUCK ? 10.5 : k == Kind.VAN || k == Kind.AMBULANCE ? 8 : 6.6;
+        if (at == 0) server((l, p) -> {
+            double cx = -300 + i * 30 + 0.5, cz = 0.5, x = cx + d * 0.62, z = cz + d * 0.785;
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(l, x, G + 1 + d * 0.2, z, (float) Math.toDegrees(Math.atan2(x - cx, cz - z)), 11);
+        });
+        if (at == 60) shot("auto-" + k.name().toLowerCase(java.util.Locale.ROOT));
+    }
+}

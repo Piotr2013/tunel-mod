@@ -209,4 +209,25 @@ public final class LicenseHelp {
         int i = 0;
         for (var b : java.util.List.of(Drogi.SIGN_STOP, Drogi.SIGN_YIELD, Drogi.SIGN_NO_ENTRY, Drogi.SIGN_CROSSING, Drogi.LIGHT)) l.setBlock(c.offset(39 + 2 * i++, 1, -2), b.get().defaultBlockState(), 3);
     }
+
+    /** Kazdy pojazd osobno na placu, przodem na poludnie, z villagerem za kierownica. */
+    public static void showroom(ServerLevel l, BlockPos o) {
+        int i = 0;
+        for (Kind k : Kind.values()) {
+            BlockPos c = o.offset(30 * i++, 0, 0);
+            l.getChunk(c);
+            for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) l.setBlock(c.offset(x, 0, z), Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.DOUBLE), 2);
+            Vehicle v = k.type().create(l);
+            v.moveTo(c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5, 0, 0);
+            if (!k.ownColors()) v.setColor(switch (k) { case CAR -> 0xC83232; case SPORT -> 0xF2C230; case SUV -> 0x2F7D46; default -> 0x2F6FB5; });
+            if (k == Kind.VAN) v.setColor(0x2B3A4A);
+            v.civil = k == Kind.CAR || k == Kind.SPORT || k == Kind.SUV;
+            l.addFreshEntity(v);
+            var m = EntityType.VILLAGER.create(l);
+            m.moveTo(v.position());
+            l.addFreshEntity(m);
+            if (k.service()) PoliceBadgeItem.hire(m, k);
+            v.hire(m);
+        }
+    }
 }
