@@ -333,7 +333,7 @@ public final class DrogiTests {
         @SuppressWarnings("unchecked") Object paid = cap.apply(wheat);
         h.assertTrue(paid.equals(500) && wheat.isEmpty() && s.stock.get(Items.WHEAT) == 20, "mieszkaniec dostal " + paid);
         ClickMenu m = new ClickMenu(1, p.getInventory(), s);
-        h.assertTrue(m.getSlot(12).getItem().is(Items.WHEAT) && m.getSlot(12).getItem().getCount() == 16, "nie odsprzedaje zboza");
+        h.assertTrue(m.getSlot(Prices.shelf().size()).getItem().is(Items.WHEAT) && m.getSlot(Prices.shelf().size()).getItem().getCount() == 16, "nie odsprzedaje zboza");
         int before = p.getInventory().countItem(Items.BREAD);
         m.clicked(2, 0, net.minecraft.world.inventory.ClickType.PICKUP_ALL, p);
         m.clicked(2, 0, net.minecraft.world.inventory.ClickType.SWAP, p);
@@ -865,10 +865,13 @@ public final class DrogiTests {
         h.assertTrue(PoliceBadgeItem.board(driver, Kind.BUS) == bus, "kierowca nie wsiadl");
         var v = h.spawn(EntityType.VILLAGER, new BlockPos(9, 2, 9));
         ((BusStopBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(a))).invite(v, h.absolutePos(b));
-        boolean[] rode = {false};
+        boolean[] rode = {false}, sat = {false};
+        Player p = h.makeMockPlayer(GameType.CREATIVE);
         h.succeedWhen(() -> {
             rode[0] |= v.getVehicle() == bus;
-            h.assertTrue(rode[0] && v.getVehicle() == null && !v.isNoAi() && v.blockPosition().closerThan(h.absolutePos(b), 7) && Money.count(bus.trunk) == 2,
+            if (rode[0] && p.getVehicle() == null && !sat[0]) sat[0] = p.startRiding(bus, true);
+            h.assertTrue(!sat[0] || bus.getControllingPassenger() == null && bus.mobDriver() == driver, "gracz zabral kierownice");
+            h.assertTrue(sat[0] && rode[0] && v.getVehicle() == null && !v.isNoAi() && v.blockPosition().closerThan(h.absolutePos(b), 7) && Money.count(bus.trunk) == 2,
                     bus.status() + ", jechal " + rode[0] + ", bilety " + Money.count(bus.trunk) + ", jest w " + h.relativePos(v.blockPosition()));
         });
     }
@@ -1053,6 +1056,7 @@ public final class DrogiTests {
     public static void budynekLaczySieZDroga(GameTestHelper h) {
         road(h);
         for (int x = 0; x < 24; x++) h.setBlock(new BlockPos(x, 1, 12), x < 14 ? Blocks.OAK_PLANKS : Blocks.GRASS_BLOCK);
+        for (int i = 0; i < 24; i++) for (int[] c : new int[][] {{0, i}, {i, 23}, {23, i}}) h.setBlock(new BlockPos(c[0], 1, c[1]), Blocks.OAK_PLANKS); // zeby nie poszla poza pole testu
         BlockPos from = h.absolutePos(new BlockPos(6, 1, 18));
         h.assertTrue(RoadPath.find(h.getLevel(), from.above(), h.absolutePos(new BlockPos(3, 2, 4))) == null, "droga juz byla");
         int n = RoadBuilder.connect(h.getLevel(), from, java.util.Set.of(from.below(3)), null);

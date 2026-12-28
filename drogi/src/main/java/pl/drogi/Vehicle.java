@@ -211,12 +211,29 @@ public class Vehicle extends VehicleEntity {
     @Nullable
     @Override
     public LivingEntity getControllingPassenger() {
-        return getFirstPassenger() instanceof Player p ? p : null;
+        return getFirstPassenger() instanceof Player p && chauffeur() == null ? p : null;
     }
 
     @Nullable
     public Mob mobDriver() {
-        return getFirstPassenger() instanceof Mob m ? m : null;
+        return getFirstPassenger() instanceof Mob m ? m : chauffeur();
+    }
+
+    /** Kierowca, ktoremu gracz nie zabierze kierownicy. Gra zawsze sadza gracza na pierwszym miejscu listy. */
+    @Nullable
+    private Mob chauffeur() {
+        for (Entity e : getPassengers()) {
+            if (kind == Kind.BUS && e instanceof Mob m) return m;
+            if (e instanceof Staff s && (s.role() == Staff.Role.TAXI || s.role() == Staff.Role.RACER || s.role() == Staff.Role.THIEF)) return s;
+        }
+        return null;
+    }
+
+    private int seat(Entity e) {
+        List<Entity> all = new ArrayList<>(getPassengers());
+        Mob driver = chauffeur();
+        if (driver != null && all.remove(driver)) all.addFirst(driver);
+        return Math.max(0, all.indexOf(e));
     }
 
     Vec3 forward() {
@@ -371,7 +388,7 @@ public class Vehicle extends VehicleEntity {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity e, EntityDimensions d, float scale) {
-        int i = Math.max(0, getPassengers().indexOf(e));
+        int i = seat(e);
         double side = kind == Kind.BUS && i > 0 ? i % 2 == 0 ? 0.72 : -0.72 : i % 2 == 0 ? 0.42 : -0.42;
         double front = kind == Kind.BUS ? i == 0 ? 2.05 : 0.95 - (i - 1) / 2 * 1.05 : kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 1.45 : kind == Kind.AMBULANCE && i > 0 ? -0.6 : kind == Kind.VAN || kind == Kind.AMBULANCE ? 0.85 : i < 2 ? 0.15 : -0.75;
         double up = kind == Kind.BUS ? 0.85 : kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 0.9 : kind == Kind.VAN || kind == Kind.AMBULANCE ? 0.65 : kind == Kind.SUV ? 0.62 : 0.38;
