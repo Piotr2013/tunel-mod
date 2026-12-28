@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "CIC",
+  "PSP",
+  "CIC"
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:red_dye"
+  },
+  "I": {
+   "item": "minecraft:iron_block"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "S": {
+   "item": "drogi:dystrybutor"
+  }
+ },
+ "result": {
+  "id": "drogi:plan_stacji_paliw",
+  "count": 1
+ }
+}

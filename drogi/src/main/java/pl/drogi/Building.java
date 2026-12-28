@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** Gotowe budynki miejskie. Uklad lokalny: x w bok, y w gore (0 = podloga), z w glab (0 = front). */
 public enum Building {
-    POLICE(BoardStyle.POLICE), BANK(BoardStyle.BANK), FIRE(BoardStyle.FIRE), HOSPITAL(BoardStyle.HOSPITAL), POST(BoardStyle.POST), SCHOOL(BoardStyle.SCHOOL), RESTAURANT(BoardStyle.RESTAURANT), TOWN_HALL(BoardStyle.TOWN_HALL), AIRPORT(BoardStyle.AIRPORT);
+    POLICE(BoardStyle.POLICE), BANK(BoardStyle.BANK), FIRE(BoardStyle.FIRE), HOSPITAL(BoardStyle.HOSPITAL), POST(BoardStyle.POST), SCHOOL(BoardStyle.SCHOOL), RESTAURANT(BoardStyle.RESTAURANT), TOWN_HALL(BoardStyle.TOWN_HALL), AIRPORT(BoardStyle.AIRPORT), FUEL(BoardStyle.FUEL), SHOP(BoardStyle.SHOP);
 
     private final BoardStyle style;
 
@@ -88,6 +88,8 @@ public enum Building {
             case RESTAURANT -> restaurant(d);
             case TOWN_HALL -> townHall(d);
             case AIRPORT -> airport(d);
+            case FUEL -> fuel(d);
+            case SHOP -> shop(d);
         }
         Rotation r = Rotation.NONE;
         for (Rotation x : Rotation.values()) if (x.rotate(Direction.SOUTH) == dir) r = x;
@@ -342,6 +344,90 @@ public enum Building {
     }
 
     /** Poczta 18 na 11: okienko, sortownia i garaz na auto pocztowe. */
+    /** Stacja paliw 19 na 18: cztery dystrybutory pod wiata i sklepik z lada. */
+    private static void fuel(Draft d) {
+        Block red = Blocks.RED_CONCRETE, white = Blocks.WHITE_CONCRETE;
+        d.fill(-9, 0, 0, 9, 0, 9, Drogi.ASPHALT.get());
+        d.fill(-9, 1, 0, 9, 8, 9, Blocks.AIR);
+        for (int z : new int[] {3, 7}) for (int side = -1; side <= 1; side += 2) {
+            for (int k = 3; k <= 6; k++) d.set(side * k, 0, z, Blocks.POLISHED_ANDESITE);
+            d.set(side * 4, 1, z, Drogi.FUEL.get());
+            for (int y = 1; y <= 5; y++) d.set(side * 6, y, z, Blocks.QUARTZ_PILLAR);
+            d.set(side * 3, 1, z, Blocks.CAULDRON);
+        }
+        for (int x = -8; x <= 8; x++) for (int z = 1; z <= 9; z++) {
+            boolean edge = Math.abs(x) == 8 || z == 1 || z == 9;
+            d.set(x, 6, z, x % 4 == 0 && (z == 3 || z == 5 || z == 7) ? Blocks.SEA_LANTERN : edge ? red : white);
+            if (edge) d.set(x, 7, z, Math.floorMod(x + z, 4) < 2 ? red : white);
+        }
+        // sklepik
+        Draft b = new Draft();
+        shell(b, -8, 8, 8, 8, 4, white, red, red, Blocks.LIGHT_GRAY_CONCRETE, Blocks.POLISHED_DIORITE);
+        for (int x : new int[] {-5, 0, 5}) for (int z : new int[] {2, 6}) b.set(x, 5, z, Blocks.SEA_LANTERN);
+        b.door(0, 0, Blocks.DARK_OAK_DOOR, Direction.SOUTH, DoorHingeSide.LEFT);
+        for (int x = -7; x <= 7; x++) if (Math.abs(x) > 1) for (int y = 2; y <= 3; y++) b.set(x, y, 0, Blocks.GLASS);
+        for (int x = -3; x <= 3; x++) b.set(x, 1, 5, Blocks.DARK_OAK_PLANKS);
+        b.set(0, 1, 5, Drogi.SHOP.get().defaultBlockState().setValue(CityBlock.FACING, Direction.NORTH));
+        b.set(2, 2, 5, Blocks.LANTERN);
+        b.set(-3, 1, 7, Blocks.SMOKER.defaultBlockState().setValue(net.minecraft.world.level.block.AbstractFurnaceBlock.FACING, Direction.NORTH)); // hot dogi
+        b.set(-2, 1, 7, Blocks.SMOOTH_QUARTZ);
+        b.set(-2, 2, 7, Blocks.BREWING_STAND); // kawa
+        b.set(3, 1, 7, Blocks.BARREL); // wyplata sprzedawcy
+        for (int z = 2; z <= 6; z++) for (int y = 1; y <= 2; y++) {
+            b.set(-7, y, z, y == 1 ? Blocks.BARREL : Blocks.BOOKSHELF);
+            b.set(7, y, z, y == 1 ? Blocks.SEA_LANTERN : Blocks.LIGHT_BLUE_STAINED_GLASS); // lodowki
+        }
+        for (int x : new int[] {-4, 4}) b.fill(x, 1, 2, x, 1, 3, Blocks.BARREL);
+        b.out.forEach((p, state) -> {
+            if (p.getZ() >= 0) d.out.put(p.south(9), state);
+        });
+        d.set(0, 7, 0, Drogi.BOARD.get()); // nad wjazdem
+        d.set(-8, 1, 0, Blocks.POTTED_BAMBOO);
+    }
+
+    /** Ropuszka 15 na 12 z parkingiem i ropucha na dachu. */
+    private static void shop(Draft d) {
+        Block lime = Blocks.LIME_CONCRETE, green = Blocks.GREEN_CONCRETE;
+        // parking
+        d.fill(-7, 0, -6, 7, 0, -1, Drogi.ASPHALT.get());
+        d.fill(-7, 1, -6, 7, 5, -1, Blocks.AIR);
+        for (int x = -6; x <= 6; x += 4) for (int z = -5; z <= -3; z++) d.set(x, 0, z, Blocks.WHITE_CONCRETE);
+        d.fill(-7, 0, -1, 7, 0, -1, Blocks.STONE_BRICKS);
+        shell(d, -7, 7, 7, 11, 4, Blocks.WHITE_CONCRETE, green, lime, Blocks.LIGHT_GRAY_CONCRETE, Blocks.SMOOTH_QUARTZ);
+        for (int x : new int[] {-4, 0, 4}) for (int z : new int[] {2, 5, 8}) d.set(x, 5, z, Blocks.SEA_LANTERN);
+        entrance(d, 5);
+        for (int x = -6; x <= 6; x++) if (Math.abs(x) > 1) for (int y = 2; y <= 3; y++) d.set(x, y, 0, Blocks.GLASS);
+        for (int x = -7; x <= 7; x++) if (x != 0) d.set(x, 4, -1, x % 2 == 0 ? lime : green); // daszek
+        // lada przy wejsciu, za nia kawa i hot dogi
+        for (int x = 2; x <= 6; x++) d.set(x, 1, 4, Blocks.BIRCH_PLANKS);
+        d.set(4, 1, 4, Drogi.SHOP.get().defaultBlockState().setValue(CityBlock.FACING, Direction.NORTH));
+        d.set(6, 2, 4, Blocks.LANTERN);
+        d.set(6, 1, 7, Blocks.SMOKER.defaultBlockState().setValue(net.minecraft.world.level.block.AbstractFurnaceBlock.FACING, Direction.WEST));
+        d.set(6, 1, 8, Blocks.SMOOTH_QUARTZ);
+        d.set(6, 2, 8, Blocks.BREWING_STAND);
+        d.set(6, 1, 9, Blocks.BARREL); // wyplata sprzedawcy
+        // polki i lodowki
+        for (int z = 3; z <= 8; z++) for (int x : new int[] {-4, -1}) {
+            d.set(x, 1, z, Blocks.BARREL);
+            d.set(x, 2, z, z % 2 == 0 ? Blocks.BOOKSHELF : Blocks.BARREL);
+        }
+        for (int x = -6; x <= 3; x++) for (int y = 1; y <= 3; y++) d.set(x, y, 10, y == 1 ? Blocks.SEA_LANTERN : y == 2 ? Blocks.LIGHT_BLUE_STAINED_GLASS : green);
+        d.set(-6, 1, 1, Blocks.POTTED_FERN);
+        // ropucha
+        for (int x = -2; x <= 2; x++) for (int z = 3; z <= 6; z++) for (int y = 6; y <= 8; y++) if (y < 8 || Math.abs(x) < 2 || z < 5) d.set(x, y, z, y == 6 ? green : lime);
+        for (int x : new int[] {-3, 3}) {
+            d.set(x, 6, 3, green);
+            d.set(x, 6, 6, green);
+            d.set(x, 7, 6, lime);
+        }
+        for (int x : new int[] {-2, 2}) {
+            d.set(x, 9, 3, Blocks.WHITE_CONCRETE);
+            d.set(x, 9, 4, lime);
+            d.set(x, 9, 2, Blocks.BLACK_CONCRETE);
+        }
+        for (int x = -1; x <= 1; x++) d.set(x, 7, 3, Blocks.PINK_CONCRETE);
+    }
+
     /** Lotnisko: pas 65 na 9, wieza, hangar na samolot i dwa ladowiska. */
     private static void airport(Draft d) {
         Block white = Blocks.WHITE_CONCRETE, grey = Blocks.LIGHT_GRAY_CONCRETE, blue = Blocks.BLUE_CONCRETE;
@@ -623,7 +709,7 @@ public enum Building {
             }
             return;
         }
-        if (this == SCHOOL || this == RESTAURANT || this == TOWN_HALL) return;
+        if (this == SCHOOL || this == RESTAURANT || this == TOWN_HALL || this == FUEL || this == SHOP) return;
         Kind kind = this == POLICE ? Kind.POLICE : this == BANK ? Kind.VAN : this == FIRE ? Kind.FIRETRUCK : this == POST ? Kind.MAIL : Kind.AMBULANCE;
         BlockPos at = this == POLICE ? local(ground, dir, 8, 1, 5) : this == BANK ? local(ground, dir, -4, 1, 18) : this == FIRE ? local(ground, dir, 8, 1, 6) : this == POST ? local(ground, dir, 8, 1, 5) : local(ground, dir, 10, 1, 6);
         Vehicle car = kind.type().create(level); // przodem do wyjazdu, furgonetka na podjezdzie z tylu
@@ -649,6 +735,8 @@ public enum Building {
             case RESTAURANT -> local(ground, dir, 0, 0, -4);
             case TOWN_HALL -> local(ground, dir, 0, 0, -7);
             case AIRPORT -> local(ground, dir, 0, 0, -20);
+            case FUEL -> local(ground, dir, 0, 0, -3);
+            case SHOP -> local(ground, dir, 0, 0, -8);
         };
     }
 

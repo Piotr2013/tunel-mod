@@ -184,5 +184,7 @@
  "entity.drogi.samolot": "Samolot",
  "entity.drogi.helikopter": "Helikopter",
  "entity.drogi.helikopter_gasniczy": "Helikopter gaśniczy",
- "entity.drogi.helikopter_ratunkowy": "Helikopter ratunkowy"
+ "entity.drogi.helikopter_ratunkowy": "Helikopter ratunkowy",
+ "item.drogi.plan_stacji_paliw": "Plan: stacja paliw",
+ "item.drogi.plan_ropuszki": "Plan: sklep Ropuszka"
 }

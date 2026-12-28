@@ -399,4 +399,18 @@ public final class LicenseHelp {
         ((net.minecraft.server.level.ServerPlayer) p).teleportTo(l, at.getX(), at.getY(), at.getZ() - 2, 0, 0);
         p.startRiding(put(l, Kind.HELI, at.getX(), at.getY(), at.getZ(), 0), true);
     }
+
+    public static void shops(ServerLevel l, BlockPos g, net.minecraft.world.entity.player.Player p) {
+        for (int x = -50; x <= 50; x++) for (int z = -2; z <= 2; z++) l.setBlock(g.offset(x, 0, z - 18), Drogi.ASPHALT.get().defaultBlockState(), 2);
+        int i = 0;
+        for (Building b : new Building[] {Building.FUEL, Building.SHOP}) {
+            BlockPos q = g.offset(i++ == 0 ? -16 : 14, 0, 0);
+            var dir = net.minecraft.core.Direction.SOUTH;
+            b.build(l, q, dir);
+            RoadBuilder.connect(l, b.exit(q, dir), b.plan(q, dir).keySet(), p);
+            for (var e : b.plan(q, dir).entrySet()) if (e.getValue().is(Drogi.SHOP.get())) staff(l, e.getKey(), e.getKey().south());
+        }
+        put(l, Kind.CAR, g.getX() - 16, g.getY() + 1, g.getZ() + 5.5, 90).setColor(0x2C64C8);
+        put(l, Kind.SUV, g.getX() + 10.5, g.getY() + 1, g.getZ() - 3, 0).setColor(0xD87A20);
+    }
 }

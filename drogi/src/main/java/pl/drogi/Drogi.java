@@ -177,6 +177,8 @@ public final class Drogi {
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> HELI = vehicle("helikopter", Kind.HELI, 2.4F, 3.2F);
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> FIRE_HELI = vehicle("helikopter_gasniczy", Kind.FIRE_HELI, 2.4F, 3.2F);
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> MED_HELI = vehicle("helikopter_ratunkowy", Kind.MED_HELI, 2.4F, 3.2F);
+    public static final DeferredItem<BuildingItem> FUEL_PLAN = ITEMS.register("plan_stacji_paliw", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.FUEL));
+    public static final DeferredItem<BuildingItem> SHOP_PLAN = ITEMS.register("plan_ropuszki", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.SHOP));
     public static final DeferredItem<VehicleItem> SPORT_ITEM = vehicleItem("auto_sportowe", Kind.SPORT);
     public static final DeferredItem<VehicleItem> SUV_ITEM = vehicleItem("auto_terenowe", Kind.SUV);
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> SPORT = vehicle("auto_sportowe", Kind.SPORT, 2.0F, 1.3F);

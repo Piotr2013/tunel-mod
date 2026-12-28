@@ -882,11 +882,14 @@ public final class DrogiTests {
         BlockPos desk = new BlockPos(10, 2, 14);
         h.setBlock(desk, Drogi.SCHOOL.get());
         h.setBlock(new BlockPos(10, 2, 10), Blocks.OAK_STAIRS);
+        h.setBlock(new BlockPos(8, 2, 10), Blocks.OAK_STAIRS);
         Staff teacher = Staff.hire(h.spawn(EntityType.VILLAGER, new BlockPos(11, 2, 14)), h.absolutePos(desk));
         h.assertTrue(teacher.role() == Staff.Role.TEACHER, "nie jest nauczycielem");
         var kid = h.spawn(EntityType.VILLAGER, new BlockPos(3, 2, 3));
         kid.setAge(-24000);
         kid.getPersistentData().putInt(SchoolBlockEntity.LESSONS, 2);
+        var young = h.spawn(EntityType.VILLAGER, new BlockPos(5, 2, 3));
+        young.setAge(-300);
         h.getLevel().setDayTime(2000);
         Player p = h.makeMockPlayer(GameType.SURVIVAL);
         Quiz quiz = new Quiz((SchoolBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(desk)), p);
@@ -895,11 +898,12 @@ public final class DrogiTests {
         h.assertTrue(Money.count(p.getInventory()) == Quiz.DAILY * Quiz.PRIZE, "nagrody " + Money.count(p.getInventory()));
         for (int i = 0; i < 300; i++) h.assertTrue(new java.util.HashSet<>(Quiz.ask(p.getRandom()).answers()).size() == 4, "powtorzona odpowiedz");
         h.runAfterDelay(700, () -> {
-            h.assertTrue(kid.distanceToSqr(h.absolutePos(new BlockPos(10, 2, 10)).getCenter()) < 9, "dziecko nie siedzi w lawce, jest w " + h.relativePos(kid.blockPosition()));
+            h.assertTrue(kid.distanceToSqr(h.absolutePos(new BlockPos(9, 2, 10)).getCenter()) < 12, "dziecko nie siedzi w lawce, jest w " + h.relativePos(kid.blockPosition()));
             h.getLevel().setDayTime(7100);
         });
         h.runAfterDelay(760, () -> {
             h.assertTrue(kid.getPersistentData().getBoolean(SchoolBlockEntity.GRADUATE) && !kid.isBaby(), "nie skonczylo szkoly");
+            h.assertTrue(young.isBaby() && young.getAge() < -20000 && young.getPersistentData().getInt(SchoolBlockEntity.LESSONS) == 1, "uczen doroslby przed druga lekcja, wiek " + young.getAge());
             Staff s = Staff.hire(kid, h.absolutePos(desk));
             s.wage = Wages.DAY + 50;
             h.assertTrue(!s.strike(), "absolwent strajkuje za wczesnie");
@@ -1198,5 +1202,18 @@ public final class DrogiTests {
         v.route.add(h.absolutePos(b));
         h.succeedWhen(() -> h.assertTrue(to.countItem(Items.IRON_INGOT) == 27 * 64 && from.isEmpty() && Money.count(wallet) == 10 - Payroll.SALARY && v.stop == 0,
                 v.pilotStatus() + ", dowiezione " + to.countItem(Items.IRON_INGOT) + ", portfel " + Money.count(wallet) + ", jest w " + h.relativePos(v.blockPosition())));
+    }
+
+    @GameTest(template = EMPTY, batch = "gotowe_sklepy")
+    public static void planyMajaWszystkoCoTrzeba(GameTestHelper h) {
+        for (Building b : new Building[] {Building.FUEL, Building.SHOP}) for (Direction d : Direction.Plane.HORIZONTAL) {
+            var plan = b.plan(BlockPos.ZERO, d);
+            long pumps = plan.values().stream().filter(s -> s.is(Drogi.FUEL.get())).count(), counters = plan.values().stream().filter(s -> s.is(Drogi.SHOP.get())).count(), boards = plan.values().stream().filter(s -> s.is(Drogi.BOARD.get())).count();
+            h.assertTrue(counters == 1 && boards == 1 && pumps == (b == Building.FUEL ? 4 : 0), b + ": lady " + counters + ", szyldy " + boards + ", dystrybutory " + pumps);
+            BlockPos lada = plan.entrySet().stream().filter(e -> e.getValue().is(Drogi.SHOP.get())).findFirst().orElseThrow().getKey();
+            h.assertTrue(plan.entrySet().stream().anyMatch(e -> e.getValue().is(Blocks.BARREL) && e.getKey().closerThan(lada, 7)), "nie ma beczki na wyplate");
+            h.assertTrue(!plan.containsKey(b.exit(BlockPos.ZERO, d)), "droga zaczyna sie w budynku");
+        }
+        h.succeed();
     }
 }

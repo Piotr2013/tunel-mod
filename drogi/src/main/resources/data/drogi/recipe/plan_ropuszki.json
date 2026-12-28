@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "CIC",
+  "PSP",
+  "CIC"
+ ],
+ "key": {
+  "C": {
+   "item": "minecraft:lime_dye"
+  },
+  "I": {
+   "item": "minecraft:iron_block"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "S": {
+   "item": "drogi:lada"
+  }
+ },
+ "result": {
+  "id": "drogi:plan_ropuszki",
+  "count": 1
+ }
+}

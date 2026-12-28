@@ -62,6 +62,7 @@ public class SchoolBlockEntity extends BlockEntity {
             BlockPos seat = seats.isEmpty() ? worldPosition : seats.get(i % seats.size());
             i++;
             if (v.isSleeping()) v.stopSleeping();
+            if (v.getAge() > -END) v.setAge(-END); // nie dorosnie w srodku lekcji
             double d = v.distanceToSqr(seat.getX() + 0.5, seat.getY() + 0.5, seat.getZ() + 0.5);
             if (d > 2.5) v.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(seat, 0.6F, 0));
             else {
@@ -95,6 +96,7 @@ public class SchoolBlockEntity extends BlockEntity {
             CompoundTag t = v.getPersistentData();
             int done = t.getInt(LESSONS) + 1;
             t.putInt(LESSONS, done);
+            if (done < NEEDED) v.setAge(Math.min(v.getAge(), -24000)); // doczeka jutrzejszej lekcji
             if (done != NEEDED) continue;
             t.putBoolean(GRADUATE, true);
             v.setAge(0);
