@@ -1055,7 +1055,7 @@ public final class DrogiTests {
     @GameTest(template = EMPTY, batch = "droga_do_domu")
     public static void budynekLaczySieZDroga(GameTestHelper h) {
         road(h);
-        for (int x = 0; x < 24; x++) h.setBlock(new BlockPos(x, 1, 12), x < 14 ? Blocks.OAK_PLANKS : Blocks.GRASS_BLOCK);
+        for (int x = 0; x < 14; x++) h.setBlock(new BlockPos(x, 1, 12), Blocks.OAK_PLANKS);
         for (int i = 0; i < 24; i++) for (int[] c : new int[][] {{0, i}, {i, 23}, {23, i}}) h.setBlock(new BlockPos(c[0], 1, c[1]), Blocks.OAK_PLANKS); // zeby nie poszla poza pole testu
         BlockPos from = h.absolutePos(new BlockPos(6, 1, 18));
         h.assertTrue(RoadPath.find(h.getLevel(), from.above(), h.absolutePos(new BlockPos(3, 2, 4))) == null, "droga juz byla");
