@@ -15,6 +15,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -104,7 +105,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Ma
         MachineBlock.setStatus(this, on ? Status.ON : Status.OFF);
         if (tier.size > 1) for (BlockPos p : cells()) {
             BlockState s = level.getBlockState(p);
-            if (s.is(DataCenter.PART.get()) && s.getValue(PartBlock.LIT) != on) level.setBlock(p, s.setValue(PartBlock.LIT, on), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            if (s.is(DataCenter.PART.get()) && s.getValue(PartBlock.LIT) != on) level.setBlock(p, s.setValue(PartBlock.LIT, on), Block.UPDATE_CLIENTS);
         }
     }
 
