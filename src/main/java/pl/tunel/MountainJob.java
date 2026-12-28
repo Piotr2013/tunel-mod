@@ -44,7 +44,7 @@ final class MountainJob extends TunnelJob {
     private final SimplexNoise noise;
     private final RandomSource random;
     private int y, minY, maxY, cell, placed;
-    private boolean trees;
+    @Nullable private ChunkHold hold;
 
     MountainJob(ServerLevel level, UUID owner, Mountains.Selection s) {
         super(level, owner);
@@ -160,7 +160,13 @@ final class MountainJob extends TunnelJob {
     }
 
     @Override
+    void cancel() {
+        if (hold != null) hold.release();
+    }
+
+    @Override
     boolean tick() {
+        if (hold == null) hold = new ChunkHold(level, x0, z0, x0 + w - 1, z0 + l - 1);
         int budget = TunelConfig.MOUNTAIN_PER_TICK.get(), checks = 30000;
         while (budget > 0 && checks-- > 0) {
             if (cell == w * l) {
@@ -168,6 +174,7 @@ final class MountainJob extends TunnelJob {
                 if (++y > maxY) {
                     if (s.kind == Mountains.Kind.TRAWA || s.kind == Mountains.Kind.SNIEG) forest();
                     lift();
+                    hold.release();
                     say("§aGóra gotowa! §fPostawiono " + placed + " bloków." + (s.tunnel != Mountains.Tunnel.BRAK || roads ? " W środku jest tunel." : "") + " Cofniesz ją przez /gora cofnij");
                     return true;
                 }
