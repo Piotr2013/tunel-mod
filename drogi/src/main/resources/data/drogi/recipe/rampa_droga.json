@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "RRR",
+  "RRR",
+  "RRR"
+ ],
+ "key": {
+  "R": {
+   "item": "drogi:rampa"
+  }
+ },
+ "result": {
+  "id": "drogi:rampa_droga",
+  "count": 1
+ }
+}

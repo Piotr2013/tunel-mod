@@ -6,7 +6,8 @@ import net.minecraft.world.item.Item;
 /** speed w blokach na tick; razy 72 daje km/h. */
 public enum Kind {
     CAR(27, 4, 1.0, 1000), TRUCK(54, 2, 0.65, 1500), POLICE(27, 4, 1.2, 1000), VAN(27, 2, 0.85, 1000), SPORT(27, 2, 1.4, 1200), SUV(54, 4, 0.95, 1300),
-    FIRETRUCK(27, 2, 1.0, 1500), AMBULANCE(27, 3, 1.15, 1200), MAIL(27, 2, 0.95, 1000), BUS(27, 9, 0.8, 2000);
+    FIRETRUCK(27, 2, 1.0, 1500), AMBULANCE(27, 3, 1.15, 1200), MAIL(27, 2, 0.95, 1000), BUS(27, 9, 0.8, 2000),
+    PLANE(27, 4, 1.7, 6000), HELI(27, 5, 1.0, 5000), FIRE_HELI(27, 3, 0.95, 5000), MED_HELI(27, 4, 1.15, 5000);
 
     final int slots;
     final int seats;
@@ -26,6 +27,19 @@ public enum Kind {
         return this == POLICE || this == FIRETRUCK || this == AMBULANCE;
     }
 
+    public boolean air() {
+        return this == PLANE || helicopter();
+    }
+
+    public boolean helicopter() {
+        return this == HELI || rescue();
+    }
+
+    /** Helikoptery, ktorymi latają tez villagerzy. */
+    public boolean rescue() {
+        return this == FIRE_HELI || this == MED_HELI;
+    }
+
     /** Dlugie i wysokie. */
     public boolean big() {
         return this == TRUCK || this == FIRETRUCK || this == BUS;
@@ -33,7 +47,7 @@ public enum Kind {
 
     /** Tych pojazdow nie da sie malowac. */
     boolean ownColors() {
-        return service() || this == VAN || this == MAIL || this == BUS;
+        return service() || this == VAN || this == MAIL || this == BUS || rescue();
     }
 
     Item item() {
@@ -48,6 +62,10 @@ public enum Kind {
             case AMBULANCE -> Drogi.AMBULANCE_ITEM.get();
             case MAIL -> Drogi.MAIL_VAN_ITEM.get();
             case BUS -> Drogi.BUS_ITEM.get();
+            case PLANE -> Drogi.PLANE_ITEM.get();
+            case HELI -> Drogi.HELI_ITEM.get();
+            case FIRE_HELI -> Drogi.FIRE_HELI_ITEM.get();
+            case MED_HELI -> Drogi.MED_HELI_ITEM.get();
         };
     }
 
@@ -63,6 +81,10 @@ public enum Kind {
             case AMBULANCE -> Drogi.AMBULANCE.get();
             case MAIL -> Drogi.MAIL_VAN.get();
             case BUS -> Drogi.BUS.get();
+            case PLANE -> Drogi.PLANE.get();
+            case HELI -> Drogi.HELI.get();
+            case FIRE_HELI -> Drogi.FIRE_HELI.get();
+            case MED_HELI -> Drogi.MED_HELI.get();
         };
     }
 }

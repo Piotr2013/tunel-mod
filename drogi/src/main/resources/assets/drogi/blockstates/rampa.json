@@ -1,0 +1,68 @@
+{
+ "variants": {
+  "facing=north,czesc=0": {
+   "model": "drogi:block/rampa_0",
+   "y": 0
+  },
+  "facing=north,czesc=1": {
+   "model": "drogi:block/rampa_1",
+   "y": 0
+  },
+  "facing=north,czesc=2": {
+   "model": "drogi:block/rampa_2",
+   "y": 0
+  },
+  "facing=north,czesc=3": {
+   "model": "drogi:block/rampa_3",
+   "y": 0
+  },
+  "facing=east,czesc=0": {
+   "model": "drogi:block/rampa_0",
+   "y": 90
+  },
+  "facing=east,czesc=1": {
+   "model": "drogi:block/rampa_1",
+   "y": 90
+  },
+  "facing=east,czesc=2": {
+   "model": "drogi:block/rampa_2",
+   "y": 90
+  },
+  "facing=east,czesc=3": {
+   "model": "drogi:block/rampa_3",
+   "y": 90
+  },
+  "facing=south,czesc=0": {
+   "model": "drogi:block/rampa_0",
+   "y": 180
+  },
+  "facing=south,czesc=1": {
+   "model": "drogi:block/rampa_1",
+   "y": 180
+  },
+  "facing=south,czesc=2": {
+   "model": "drogi:block/rampa_2",
+   "y": 180
+  },
+  "facing=south,czesc=3": {
+   "model": "drogi:block/rampa_3",
+   "y": 180
+  },
+  "facing=west,czesc=0": {
+   "model": "drogi:block/rampa_0",
+   "y": 270
+  },
+  "facing=west,czesc=1": {
+   "model": "drogi:block/rampa_1",
+   "y": 270
+  },
+  "facing=west,czesc=2": {
+   "model": "drogi:block/rampa_2",
+   "y": 270
+  },
+  "facing=west,czesc=3": {
+   "model": "drogi:block/rampa_3",
+   "y": 270
+  }
+ }
+}

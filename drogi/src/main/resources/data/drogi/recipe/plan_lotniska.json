@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "IBI",
+  "PSP",
+  "IBI"
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:iron_block"
+  },
+  "B": {
+   "item": "minecraft:blue_dye"
+  },
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "S": {
+   "item": "drogi:ladowisko"
+  }
+ },
+ "result": {
+  "id": "drogi:plan_lotniska",
+  "count": 1
+ }
+}

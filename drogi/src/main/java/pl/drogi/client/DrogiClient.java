@@ -15,6 +15,11 @@ public final class DrogiClient {
         Uniforms.initSigns();
         modBus.addListener(Uniforms::addLayers);
         CameraView.init();
+        pl.drogi.Vehicle.climbKeys = p -> {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (p != mc.player || mc.screen != null) return 0;
+            return mc.options.keyJump.isDown() ? 1 : mc.options.keySprint.isDown() ? -1 : 0;
+        };
         pl.drogi.GazetteItem.screen = s -> net.minecraft.client.Minecraft.getInstance().setScreen(new GazetteScreen(s));
         pl.drogi.LetterItem.screen = (s, h) -> net.minecraft.client.Minecraft.getInstance().setScreen(new LetterScreen(s, h));
         pl.drogi.SecurityBlock.screen = PanelScreen::receive;
@@ -23,7 +28,7 @@ public final class DrogiClient {
             e.registerBlockEntityRenderer(Drogi.DEVICE_BE.get(), c -> new LaserRenderer());
             e.registerBlockEntityRenderer(Drogi.BOARD_BE.get(), BoardRenderer::new);
             e.registerEntityRenderer(Drogi.STAFF.get(), StaffRenderer::new);
-            for (Kind k : Kind.values()) e.registerEntityRenderer(k.type(), c -> new VehicleRenderer(c, k));
+            for (Kind k : Kind.values()) e.registerEntityRenderer(k.type(), c -> k.air() ? new AircraftRenderer(c, k) : new VehicleRenderer(c, k));
         });
         modBus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> {
             e.registerLayerDefinition(VehicleModel.CAR, VehicleModel::car);
@@ -31,6 +36,8 @@ public final class DrogiClient {
             e.registerLayerDefinition(VehicleModel.SUV, VehicleModel::suv);
             e.registerLayerDefinition(VehicleModel.FIRETRUCK, VehicleModel::firetruck);
             e.registerLayerDefinition(VehicleModel.AMBULANCE, VehicleModel::ambulance);
+            e.registerLayerDefinition(AircraftModel.HELI, AircraftModel::heli);
+            e.registerLayerDefinition(AircraftModel.PLANE, AircraftModel::plane);
             e.registerLayerDefinition(VehicleModel.BUS, VehicleModel::bus);
             e.registerLayerDefinition(VehicleModel.VAN, VehicleModel::van);
             e.registerLayerDefinition(VehicleModel.TRUCK, VehicleModel::truck);

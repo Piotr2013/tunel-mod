@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "III",
+  "IGI"
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "G": {
+   "item": "minecraft:black_stained_glass_pane"
+  }
+ },
+ "result": {
+  "id": "drogi:helm_pilota",
+  "count": 1
+ }
+}

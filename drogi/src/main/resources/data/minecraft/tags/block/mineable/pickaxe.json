@@ -48,6 +48,8 @@
   "drogi:znak_slepa_ulica",
   "drogi:znak_parking",
   "drogi:sygnalizator_strazy",
-  "drogi:urzad"
+  "drogi:urzad",
+  "drogi:rampa",
+  "drogi:ladowisko"
  ]
 }

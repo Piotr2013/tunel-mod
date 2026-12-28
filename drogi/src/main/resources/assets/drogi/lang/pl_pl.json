@@ -168,5 +168,21 @@
  "item.drogi.gazeta": "Gazeta „Głos Kablowa”",
  "tooltip.drogi.rozdzka_drog": "Kliknij początek i koniec, a droga powstanie sama. Shift + klik cofa ostatnią",
  "tooltip.drogi.telefon": "Bank, taksówka, wiadomości i numery alarmowe",
- "tooltip.drogi.gazeta": "Najnowsze wiadomości z miasta"
+ "tooltip.drogi.gazeta": "Najnowsze wiadomości z miasta",
+ "itemGroup.drogi.lotnictwo": "Drogi: lotnictwo",
+ "block.drogi.rampa": "Kawałek rampy",
+ "item.drogi.rampa_droga": "Rampa drogowa",
+ "block.drogi.ladowisko": "Lądowisko",
+ "item.drogi.helm_pilota": "Hełm pilota",
+ "item.drogi.plan_lotniska": "Plan: lotnisko",
+ "item.drogi.samolot": "Samolot",
+ "item.drogi.helikopter": "Helikopter",
+ "item.drogi.helikopter_gasniczy": "Helikopter gaśniczy",
+ "item.drogi.helikopter_ratunkowy": "Helikopter ratunkowy",
+ "tooltip.drogi.rampa_droga": "Stawia rampę 5 na 4, wyższą o blok. Kliknij gotową rampę, żeby budować dalej w górę",
+ "tooltip.drogi.helm_pilota": "Kliknij villagera, żeby latał helikopterem gaśniczym albo ratunkowym",
+ "entity.drogi.samolot": "Samolot",
+ "entity.drogi.helikopter": "Helikopter",
+ "entity.drogi.helikopter_gasniczy": "Helikopter gaśniczy",
+ "entity.drogi.helikopter_ratunkowy": "Helikopter ratunkowy"
 }

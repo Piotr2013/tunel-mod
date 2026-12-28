@@ -1,0 +1,238 @@
+package pl.drogi;
+
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+
+/** Villager w helikopterze gasniczym albo ratunkowym: leci prosto do celu, nad dachami. */
+final class Pilot {
+    static final int RANGE = 240;
+    private final Vehicle v;
+    String status = "Czeka na wezwanie";
+    @Nullable private BlockPos fire;
+    @Nullable private Staff casualty;
+    @Nullable private BlockPos spot;
+    private double cruise;
+    private int timer;
+
+    Pilot(Vehicle v) {
+        this.v = v;
+    }
+
+    /** Najwyzszy blok kolumny; niewidzialne bariery sie nie licza. */
+    static int top(Level level, int x, int z) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, 0, z);
+        if (!level.isLoaded(p)) return level.getSeaLevel();
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        if (level.getBlockState(p.setY(y - 1)).is(Blocks.BARRIER)) while (y > level.getMinBuildHeight() && (level.getBlockState(p.setY(y - 1)).is(Blocks.BARRIER) || level.getBlockState(p).isAir())) y--;
+        return y;
+    }
+
+    void tick() {
+        var level = (ServerLevel) v.level();
+        if (v.kind == Kind.FIRE_HELI) firefight(level);
+        else rescue(level);
+    }
+
+    // ---- latanie ----
+
+    /** Leci nad punkt. land = na koncu siada, inaczej zawisa na wysokosci hover nad ziemia. true = jest na miejscu. */
+    private boolean flyTo(Vec3 to, boolean land, double hover) {
+        Vec3 d = to.subtract(v.position());
+        double dist = d.horizontalDistance();
+        int ground = top(v.level(), Mth.floor(v.getX()), Mth.floor(v.getZ()));
+        if (v.tickCount % 10 == 0 || cruise == 0) {
+            int high = Math.max(ground, top(v.level(), Mth.floor(to.x), Mth.floor(to.z)));
+            for (int i = 1; i <= 5; i++) {
+                double k = Math.min(1, i * 8 / Math.max(1, dist));
+                high = Math.max(high, top(v.level(), Mth.floor(v.getX() + d.x * k), Mth.floor(v.getZ() + d.z * k)));
+            }
+            cruise = high + 8;
+        }
+        if (dist > 1.2) {
+            float want = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG), diff = Mth.wrapDegrees(want - v.getYRot());
+            v.setYRot(v.getYRot() + Mth.clamp(diff, -6, 6));
+            boolean high = v.getY() > cruise - 2.5;
+            double go = !high || Math.abs(diff) > 25 ? 0 : Math.min(v.maxSpeed() * 0.8, 0.04 + dist * 0.045);
+            v.speed += Mth.clamp(go - v.speed, -0.05, 0.03);
+            climb((cruise - v.getY()) * 0.08);
+            return false;
+        }
+        v.speed *= 0.8;
+        if (land) {
+            if (v.onGround()) {
+                v.lift = 0;
+                return true;
+            }
+            climb(v.getY() - ground > 4 ? -0.3 : -0.12);
+            return false;
+        }
+        double off = ground + hover - v.getY();
+        climb(off * 0.08);
+        return Math.abs(off) < 1.5;
+    }
+
+    private void climb(double want) {
+        v.lift += Mth.clamp(Mth.clamp(want, -0.35, 0.35) - v.lift, -0.03, 0.03);
+    }
+
+    private void home() {
+        if (v.home == null) v.home = v.blockPosition();
+        Vec3 h = Vec3.atBottomCenterOf(v.home);
+        if (v.onGround() && v.position().subtract(h).horizontalDistance() < 2) {
+            v.speed = 0;
+            v.lift = 0;
+            v.setSiren(false);
+            status = "Czeka na wezwanie";
+            return;
+        }
+        status = "Wraca do bazy";
+        v.setSiren(true);
+        flyTo(h, true, 0);
+    }
+
+    // ---- gaszenie ----
+
+    private void firefight(ServerLevel level) {
+        if (fire != null && !Incidents.burning(level, fire)) fire = Incidents.nearestFire(level, fire, 24);
+        if (fire == null && v.tickCount % 20 == 0) fire = Incidents.nearestFire(level, v.blockPosition(), RANGE);
+        if (fire == null) {
+            home();
+            return;
+        }
+        v.setSiren(true);
+        boolean there = flyTo(Vec3.atBottomCenterOf(fire), false, 7);
+        status = there ? "Zrzuca wodę na pożar" : "Leci do pożaru!";
+        if (there && drop(v) && Incidents.nearestFire(level, v.blockPosition(), 24) == null) {
+            Payroll.near(level, v.blockPosition(), "§aHelikopter ugasił pożar!");
+            News.add(level, "Helikopter gaśniczy ugasił pożar z powietrza!");
+        }
+    }
+
+    /** Woda pod helikopterem: gasi pozary miejskie i zwykly ogien. Zwraca true, gdy cos zgasila. */
+    static boolean drop(Vehicle v) {
+        if (v.tickCount % 5 != 0) return false;
+        ServerLevel level = (ServerLevel) v.level();
+        BlockPos hit = null;
+        BlockPos c = v.blockPosition();
+        for (int y = 1; y <= 26 && hit == null; y++) for (int x = -4; x <= 4 && hit == null; x++) for (int z = -4; z <= 4; z++) {
+            BlockPos p = c.offset(x, -y, z);
+            BlockState s = level.getBlockState(p);
+            if (s.is(BlockTags.FIRE) || s.is(Drogi.BLAZE.get())) {
+                hit = p;
+                break;
+            }
+        }
+        if (hit == null) return false;
+        for (int i = 0; i < 3; i++) Incidents.line(level, v.position().add(level.random.nextDouble() - 0.5, 0.2, level.random.nextDouble() - 0.5), hit.getBottomCenter(), i == 0 ? ParticleTypes.SPLASH : ParticleTypes.FALLING_WATER);
+        Incidents.extinguish(level, hit);
+        return true;
+    }
+
+    // ---- ratowanie ----
+
+    @Nullable
+    private static Staff aboard(Vehicle v) {
+        for (Entity e : v.getPassengers()) if (e instanceof Staff s && s.role() == Staff.Role.INJURED) return s;
+        return null;
+    }
+
+    @Nullable
+    private static EmergencyBlockEntity hospital(Vehicle v, int range) {
+        for (EmergencyBlockEntity e : Places.all(v.level(), v.blockPosition(), range, EmergencyBlockEntity.class)) if (!e.fire()) return e;
+        return null;
+    }
+
+    /** Ladowisko przy celu albo najblizszy plaski kawalek pod golym niebem. */
+    private static BlockPos landing(Level level, BlockPos at, int from, boolean pads) {
+        HelipadBlockEntity pad = pads ? Places.nearest(level, at, 48, HelipadBlockEntity.class) : null;
+        if (pad != null) return pad.getBlockPos().above();
+        for (int r = from; r <= 24; r++) for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI / 8;
+            int x = at.getX() + (int) Math.round(Math.cos(a) * r), z = at.getZ() + (int) Math.round(Math.sin(a) * r), y = top(level, x, z);
+            boolean flat = Math.abs(y - at.getY()) <= 3;
+            for (int dx = -2; dx <= 2 && flat; dx += 2) for (int dz = -2; dz <= 2 && flat; dz += 2) flat = top(level, x + dx, z + dz) == y;
+            if (flat) return new BlockPos(x, y, z);
+        }
+        return at.above(6);
+    }
+
+    private void rescue(ServerLevel level) {
+        Staff inside = aboard(v);
+        if (inside != null) {
+            EmergencyBlockEntity h = hospital(v, RANGE);
+            v.setSiren(true);
+            status = "Leci z pacjentem do szpitala";
+            if (h == null) {
+                Incidents.release(inside, v.blockPosition());
+                return;
+            }
+            if (spot == null) spot = landing(level, h.getBlockPos(), 8, true);
+            if (!flyTo(Vec3.atBottomCenterOf(spot), true, 0) || ++timer < 40) return;
+            Incidents.admit(inside, h.getBlockPos());
+            spot = null;
+            timer = 0;
+            Payroll.near(level, v.blockPosition(), "§aHelikopter ratunkowy dowiózł pacjenta do szpitala!");
+            News.add(level, "Helikopter ratunkowy uratował rannego mieszkańca.");
+            return;
+        }
+        if (casualty != null && (!casualty.isAlive() || casualty.isPassenger() || casualty.role() != Staff.Role.INJURED)) {
+            casualty = null;
+            spot = null;
+        }
+        if (casualty == null && v.tickCount % 20 == 0) {
+            casualty = Incidents.nearestCasualty(level, v.blockPosition(), RANGE);
+            spot = null;
+            timer = 0;
+        }
+        if (casualty == null) {
+            home();
+            return;
+        }
+        v.setSiren(true);
+        if (spot == null) spot = landing(level, casualty.blockPosition(), 3, false);
+        status = "Leci do rannego!";
+        if (!flyTo(Vec3.atBottomCenterOf(spot), true, 0)) return;
+        status = "Ratownicy opatrują rannego";
+        if (v.tickCount % 10 == 0) level.sendParticles(ParticleTypes.HEART, casualty.getX(), casualty.getY() + 0.7, casualty.getZ(), 1, 0.3, 0.2, 0.3, 0);
+        if (++timer < 80) return;
+        timer = 0;
+        spot = null;
+        if (hospital(v, RANGE) == null) Incidents.release(casualty, null);
+        else casualty.startRiding(v, true);
+        casualty = null;
+    }
+
+    /** To samo, gdy leci gracz: gasi, przelatujac nad ogniem, a rannych zabiera i oddaje na ziemi. */
+    static void assist(Vehicle v, Player p) {
+        ServerLevel level = (ServerLevel) v.level();
+        if (v.kind == Kind.FIRE_HELI && !v.onGround()) {
+            drop(v);
+            return;
+        }
+        if (v.kind != Kind.MED_HELI || !v.onGround() || v.measured > 0.05 || v.tickCount % 20 != 0) return;
+        Staff inside = aboard(v);
+        if (inside != null) {
+            EmergencyBlockEntity h = hospital(v, 28);
+            if (h == null) return;
+            Incidents.admit(inside, h.getBlockPos());
+            Money.give(p, 20);
+            Drogi.say(p, "§aPacjent jest w szpitalu! §fDostajesz 20 zł nagrody.");
+            News.add(level, p.getName().getString() + " uratował mieszkańca helikopterem!");
+            return;
+        }
+        Staff near = Incidents.nearestCasualty(level, v.blockPosition(), 8);
+        if (near == null || v.getPassengers().size() >= v.kind.seats || !near.startRiding(v, true)) return;
+        Drogi.say(p, "§eRanny jest na pokładzie! §fWyląduj do 28 bloków od recepcji szpitala.");
+    }
+}

@@ -162,6 +162,21 @@ public final class Drogi {
     public static final DeferredItem<RoadWandItem> ROAD_WAND = ITEMS.register("rozdzka_drog", () -> new RoadWandItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<PhoneItem> PHONE = ITEMS.register("telefon", () -> new PhoneItem(new Item.Properties().stacksTo(1)));
     public static final DeferredItem<GazetteItem> GAZETTE = ITEMS.register("gazeta", () -> new GazetteItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredBlock<RampBlock> RAMP = BLOCKS.register("rampa", () -> new RampBlock(stone().noOcclusion()));
+    public static final DeferredItem<RampItem> RAMP_ITEM = ITEMS.register("rampa_droga", () -> new RampItem(new Item.Properties()));
+    public static final DeferredBlock<HelipadBlock> HELIPAD = BLOCKS.register("ladowisko", () -> new HelipadBlock(stone().lightLevel(s -> 8)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HelipadBlockEntity>> HELIPAD_BE = BLOCK_ENTITIES.register("ladowisko",
+            () -> BlockEntityType.Builder.of(HelipadBlockEntity::new, HELIPAD.get()).build(null));
+    public static final DeferredItem<PoliceBadgeItem> PILOT_HELMET = ITEMS.register("helm_pilota", () -> new PoliceBadgeItem(new Item.Properties().stacksTo(16), Kind.FIRE_HELI));
+    public static final DeferredItem<BuildingItem> AIRPORT_PLAN = ITEMS.register("plan_lotniska", () -> new BuildingItem(new Item.Properties().stacksTo(16), Building.AIRPORT));
+    public static final DeferredItem<VehicleItem> PLANE_ITEM = vehicleItem("samolot", Kind.PLANE);
+    public static final DeferredItem<VehicleItem> HELI_ITEM = vehicleItem("helikopter", Kind.HELI);
+    public static final DeferredItem<VehicleItem> FIRE_HELI_ITEM = vehicleItem("helikopter_gasniczy", Kind.FIRE_HELI);
+    public static final DeferredItem<VehicleItem> MED_HELI_ITEM = vehicleItem("helikopter_ratunkowy", Kind.MED_HELI);
+    public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> PLANE = vehicle("samolot", Kind.PLANE, 2.6F, 2.9F);
+    public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> HELI = vehicle("helikopter", Kind.HELI, 2.4F, 3.2F);
+    public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> FIRE_HELI = vehicle("helikopter_gasniczy", Kind.FIRE_HELI, 2.4F, 3.2F);
+    public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> MED_HELI = vehicle("helikopter_ratunkowy", Kind.MED_HELI, 2.4F, 3.2F);
     public static final DeferredItem<VehicleItem> SPORT_ITEM = vehicleItem("auto_sportowe", Kind.SPORT);
     public static final DeferredItem<VehicleItem> SUV_ITEM = vehicleItem("auto_terenowe", Kind.SUV);
     public static final DeferredHolder<EntityType<?>, EntityType<Vehicle>> SPORT = vehicle("auto_sportowe", Kind.SPORT, 2.0F, 1.3F);
@@ -192,7 +207,7 @@ public final class Drogi {
 
     static {
         for (DeferredBlock<?> b : new DeferredBlock<?>[] {ASPHALT, LINE, BARRIER, TOLL, GARAGE_DOOR, SIGN, LIGHT, SIGN_STOP, SIGN_YIELD, SIGN_NO_ENTRY, SIGN_CROSSING, SIGN_ONE_WAY, SIGN_FIRE, SIGN_CHILDREN, SIGN_ROUNDABOUT, SIGN_WORKS, SIGN_DEAD_END, SIGN_PARKING, ALARM_LIGHT, ZEBRA, STOP, FUEL, COUNTER, VAULT, PRESS, STATION, SHOP, DEALER, GARAGE, CITY_BOARD, BOARD,
-                HOSPITAL, FIREHOUSE, POST, MAILBOX, BUS_STOP, SCHOOL, RESTAURANT, TOWN_HALL, HYDRANT, PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
+                HOSPITAL, FIREHOUSE, POST, MAILBOX, BUS_STOP, SCHOOL, RESTAURANT, TOWN_HALL, RAMP, HELIPAD, HYDRANT, PANEL, CAMERA, LASER, SIREN, READER, DETECTOR, LOCKER, SPIKES}) ITEMS.registerSimpleBlockItem(b);
         Tabs.init();
     }
 

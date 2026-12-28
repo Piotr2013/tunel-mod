@@ -9,7 +9,7 @@ public enum BoardStyle {
     SERVERS("Data center", 0x11161F, 0x49D6F2, "szyld_ai", "Data Center Kablowo"), HOUSE("Dom", 0x6B4526, 0xF5E3C0, "szyld_dom", "Dom Piotra"),
     FIRE("Straż pożarna", 0xB01E1E, 0xFFFFFF, "remiza_przod", "Straż Pożarna Kablowo"), HOSPITAL("Szpital", 0x12805C, 0xFFFFFF, "szpital_przod", "Szpital Kablowo"),
     POST("Poczta", 0xF2C230, 0x1E3C82, "poczta_przod", "Poczta Kablowo"), SCHOOL("Szkoła", 0x8E2F2B, 0xFFF3D6, "szkola_przod", "Szkoła w Kablowie"),
-    RESTAURANT("Restauracja", 0x3A2418, 0xFFC45A, "restauracja_przod", "Smaczne Kablowo"), TOWN_HALL("Urząd", 0xF4F0E6, 0xB01E2E, "urzad_przod", "Urząd Miasta Kablowo");
+    RESTAURANT("Restauracja", 0x3A2418, 0xFFC45A, "restauracja_przod", "Smaczne Kablowo"), TOWN_HALL("Urząd", 0xF4F0E6, 0xB01E2E, "urzad_przod", "Urząd Miasta Kablowo"), AIRPORT("Lotnisko", 0x24406E, 0xFFFFFF, "ladowisko", "Lotnisko Kablowo");
 
     public final String label;
     public final int board;

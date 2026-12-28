@@ -363,4 +363,40 @@ public final class LicenseHelp {
         hold(p, new ItemStack(Drogi.PHONE.get()));
         p.getMainHandItem().use(l, p, net.minecraft.world.InteractionHand.MAIN_HAND);
     }
+
+    private static Vehicle put(ServerLevel l, Kind k, double x, double y, double z, float yaw) {
+        Vehicle v = k.type().create(l);
+        v.moveTo(x, y, z, yaw, 0);
+        l.addFreshEntity(v);
+        return v;
+    }
+
+    public static void airport(ServerLevel l, BlockPos g) {
+        building(l, Building.AIRPORT, g);
+        int y = g.getY() + 1;
+        for (int i = 0; i < 2; i++) {
+            Vehicle v = put(l, i == 0 ? Kind.FIRE_HELI : Kind.MED_HELI, g.getX() - 14.5 + i * 8, y, g.getZ() - 4, 160);
+            var m = EntityType.VILLAGER.create(l);
+            m.moveTo(v.position());
+            l.addFreshEntity(m);
+            PoliceBadgeItem.hire(m, Kind.FIRE_HELI);
+            v.hire(m);
+        }
+        put(l, Kind.PLANE, g.getX() + 6, y, g.getZ() - 3, 150).setColor(0xF4F4F0);
+        BlockPos r = g.offset(-60, 0, 6);
+        for (int x = 0; x < 30; x++) for (int z = 0; z < 5; z++) {
+            l.setBlock(r.offset(x - 8, 0, z), Drogi.ASPHALT.get().defaultBlockState(), 2);
+            if (x >= 16) for (int h = 1; h <= 2; h++) l.setBlock(r.offset(x - 8, h, z), Drogi.ASPHALT.get().defaultBlockState(), 2);
+        }
+        for (int i = 0; i < 2; i++) RampItem.plan(l, r.offset(i * 4, i, 2), net.minecraft.core.Direction.EAST).forEach((p, s) -> l.setBlock(p, s, 3));
+        Vehicle c = put(l, Kind.SUV, r.getX() + 2.5, y + 1, r.getZ() + 2.5, -90);
+        c.setColor(0xD87A20);
+    }
+
+    public static void board(ServerLevel l, net.minecraft.world.entity.player.Player p, BlockPos at) {
+        p.getAbilities().flying = false;
+        p.onUpdateAbilities();
+        ((net.minecraft.server.level.ServerPlayer) p).teleportTo(l, at.getX(), at.getY(), at.getZ() - 2, 0, 0);
+        p.startRiding(put(l, Kind.HELI, at.getX(), at.getY(), at.getZ(), 0), true);
+    }
 }

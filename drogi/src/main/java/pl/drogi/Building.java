@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 /** Gotowe budynki miejskie. Uklad lokalny: x w bok, y w gore (0 = podloga), z w glab (0 = front). */
 public enum Building {
-    POLICE(BoardStyle.POLICE), BANK(BoardStyle.BANK), FIRE(BoardStyle.FIRE), HOSPITAL(BoardStyle.HOSPITAL), POST(BoardStyle.POST), SCHOOL(BoardStyle.SCHOOL), RESTAURANT(BoardStyle.RESTAURANT), TOWN_HALL(BoardStyle.TOWN_HALL);
+    POLICE(BoardStyle.POLICE), BANK(BoardStyle.BANK), FIRE(BoardStyle.FIRE), HOSPITAL(BoardStyle.HOSPITAL), POST(BoardStyle.POST), SCHOOL(BoardStyle.SCHOOL), RESTAURANT(BoardStyle.RESTAURANT), TOWN_HALL(BoardStyle.TOWN_HALL), AIRPORT(BoardStyle.AIRPORT);
 
     private final BoardStyle style;
 
@@ -87,6 +87,7 @@ public enum Building {
             case SCHOOL -> school(d);
             case RESTAURANT -> restaurant(d);
             case TOWN_HALL -> townHall(d);
+            case AIRPORT -> airport(d);
         }
         Rotation r = Rotation.NONE;
         for (Rotation x : Rotation.values()) if (x.rotate(Direction.SOUTH) == dir) r = x;
@@ -341,6 +342,65 @@ public enum Building {
     }
 
     /** Poczta 18 na 11: okienko, sortownia i garaz na auto pocztowe. */
+    /** Lotnisko: pas 65 na 9, wieza, hangar na samolot i dwa ladowiska. */
+    private static void airport(Draft d) {
+        Block white = Blocks.WHITE_CONCRETE, grey = Blocks.LIGHT_GRAY_CONCRETE, blue = Blocks.BLUE_CONCRETE;
+        for (int x = -32; x <= 32; x++) for (int z = -16; z <= -8; z++) {
+            boolean edge = z == -16 || z == -8, mid = z == -12 && Math.floorMod(x, 6) < 3 && Math.abs(x) < 26, bars = Math.abs(x) >= 28 && Math.abs(x) <= 31 && z % 2 == 0 && !edge;
+            d.set(x, 0, z, mid || bars ? white : Drogi.ASPHALT.get());
+            for (int y = 1; y <= 4; y++) d.set(x, y, z, Blocks.AIR);
+            if (edge && Math.floorMod(x, 8) == 0) d.set(x, 0, z, Blocks.SEA_LANTERN);
+        }
+        d.fill(-20, 0, -7, 19, 0, 1, grey); // plyta
+        d.fill(-20, 1, -7, 19, 5, 1, Blocks.AIR);
+        d.fill(10, 0, -7, 14, 0, 1, Drogi.ASPHALT.get());
+        // ladowiska
+        d.fill(-20, 0, 2, -8, 0, 12, grey);
+        d.fill(-20, 1, 2, -8, 5, 12, Blocks.AIR);
+        for (int cz : new int[] {-2, 7}) for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) {
+            double r = Math.sqrt(dx * dx + dz * dz);
+            if (r < 4.5) d.set(-14 + dx, 0, cz + (cz > 0 ? -3 : 0) + dz + (cz > 0 ? 3 : -0), r > 3.4 ? Blocks.YELLOW_CONCRETE : Drogi.ASPHALT.get());
+        }
+        for (int cz : new int[] {-2, 7}) d.set(-14, 0, cz, Drogi.HELIPAD.get());
+        // wieza kontroli
+        for (int x = -4; x <= 4; x++) for (int z = 2; z <= 10; z++) {
+            boolean out = Math.abs(x) == 4 || z == 2 || z == 10;
+            d.set(x, 0, z, Blocks.POLISHED_ANDESITE);
+            for (int y = 1; y <= 4; y++) d.set(x, y, z, out ? y == 1 ? blue : white : Blocks.AIR);
+            d.set(x, 5, z, out ? blue : grey);
+        }
+        for (int x = -2; x <= 2; x++) for (int z = 4; z <= 8; z++) {
+            boolean out = Math.abs(x) == 2 || z == 4 || z == 8;
+            for (int y = 6; y <= 10; y++) if (out) d.set(x, y, z, white);
+        }
+        for (int x = -3; x <= 3; x++) for (int z = 3; z <= 9; z++) {
+            boolean out = Math.abs(x) == 3 || z == 3 || z == 9;
+            d.set(x, 11, z, blue);
+            for (int y = 12; y <= 13; y++) d.set(x, y, z, out ? Blocks.LIGHT_BLUE_STAINED_GLASS : Blocks.AIR);
+            d.set(x, 14, z, white);
+        }
+        d.set(0, 14, 6, Blocks.SEA_LANTERN);
+        d.set(0, 15, 6, Blocks.IRON_BARS);
+        d.set(0, 16, 6, Blocks.LIGHTNING_ROD);
+        d.door(0, 2, Blocks.DARK_OAK_DOOR, Direction.SOUTH, DoorHingeSide.LEFT);
+        d.set(0, 4, 1, Drogi.BOARD.get());
+        for (int x : new int[] {-3, -2, 2, 3}) for (int y = 2; y <= 3; y++) d.set(x, y, 2, Blocks.LIGHT_BLUE_STAINED_GLASS);
+        d.set(0, 5, 6, Blocks.SEA_LANTERN);
+        d.fill(-3, 1, 8, -1, 1, 8, Blocks.DARK_OAK_PLANKS);
+        for (int x = 1; x <= 3; x++) d.stair(x, 1, 9, Blocks.DARK_OAK_STAIRS, Direction.SOUTH);
+        d.set(-3, 1, 3, Blocks.POTTED_BAMBOO);
+        // hangar
+        for (int x = 5; x <= 19; x++) for (int z = 2; z <= 14; z++) {
+            boolean out = x == 5 || x == 19 || z == 14;
+            d.set(x, 0, z, Blocks.SMOOTH_STONE);
+            for (int y = 1; y <= 6; y++) d.set(x, y, z, out ? y == 1 ? blue : grey : Blocks.AIR);
+            d.set(x, 7, z, x == 5 || x == 19 || z == 2 || z == 14 ? blue : grey);
+        }
+        for (int[] l : new int[][] {{9, 5}, {15, 5}, {9, 11}, {15, 11}}) d.set(l[0], 7, l[1], Blocks.SEA_LANTERN);
+        for (int x : new int[] {7, 8, 17}) d.set(x, 1, 13, Blocks.BARREL);
+        d.set(16, 1, 13, Blocks.CRAFTING_TABLE);
+    }
+
     /** Urzad 19 na 15 z kolumnami, flagami i gabinetem burmistrza. */
     private static void townHall(Draft d) {
         Block inner = Blocks.SMOOTH_SANDSTONE;
@@ -553,6 +613,16 @@ public enum Building {
             if (level.getBlockEntity(p) instanceof ShopBlockEntity shop) shop.owner = by.getUUID();
             if (level.getBlockEntity(p) instanceof TownHallBlockEntity hall) hall.setMayor(by);
         });
+        if (this == AIRPORT) {
+            for (int i = 0; i < 2; i++) {
+                Vehicle a = (i == 0 ? Kind.PLANE : Kind.HELI).type().create(level);
+                BlockPos at = local(ground, dir, i == 0 ? 12 : -14, 1, i == 0 ? 7 : 4);
+                a.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, dir.getOpposite().toYRot(), 0);
+                a.setColor(i == 0 ? 0xF4F4F0 : 0x2C64C8);
+                level.addFreshEntity(a);
+            }
+            return;
+        }
         if (this == SCHOOL || this == RESTAURANT || this == TOWN_HALL) return;
         Kind kind = this == POLICE ? Kind.POLICE : this == BANK ? Kind.VAN : this == FIRE ? Kind.FIRETRUCK : this == POST ? Kind.MAIL : Kind.AMBULANCE;
         BlockPos at = this == POLICE ? local(ground, dir, 8, 1, 5) : this == BANK ? local(ground, dir, -4, 1, 18) : this == FIRE ? local(ground, dir, 8, 1, 6) : this == POST ? local(ground, dir, 8, 1, 5) : local(ground, dir, 10, 1, 6);
@@ -578,6 +648,7 @@ public enum Building {
             case SCHOOL -> local(ground, dir, 3, 0, -5);
             case RESTAURANT -> local(ground, dir, 0, 0, -4);
             case TOWN_HALL -> local(ground, dir, 0, 0, -7);
+            case AIRPORT -> local(ground, dir, 0, 0, -20);
         };
     }
 

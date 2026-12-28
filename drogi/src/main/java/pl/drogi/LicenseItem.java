@@ -54,6 +54,10 @@ public class LicenseItem extends Item {
             Drogi.say(p, v.mobDriver().getName().getString() + ": " + v.status());
             return InteractionResult.CONSUME;
         }
+        if (v.kind.air()) {
+            Drogi.say(p, v.kind.rescue() ? "Tym helikopterem lata pilot. Kliknij villagera hełmem pilota." : "Tym lecisz tylko Ty. Wsiądź pustą ręką.");
+            return InteractionResult.CONSUME;
+        }
         if (v.kind == Kind.BUS) {
             Drogi.say(p, "Do autobusu potrzebny jest kierowca autobusu. Kliknij villagera czapką kierowcy autobusu.");
             return InteractionResult.CONSUME;

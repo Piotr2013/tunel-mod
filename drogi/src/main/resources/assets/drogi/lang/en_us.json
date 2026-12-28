@@ -168,5 +168,21 @@
  "item.drogi.gazeta": "Newspaper",
  "tooltip.drogi.rozdzka_drog": "Click the start and the end and the road builds itself. Sneak + click undoes the last one",
  "tooltip.drogi.telefon": "Bank, taxi, news and emergency numbers",
- "tooltip.drogi.gazeta": "The latest city news"
+ "tooltip.drogi.gazeta": "The latest city news",
+ "itemGroup.drogi.lotnictwo": "Roads: Aviation",
+ "block.drogi.rampa": "Ramp Piece",
+ "item.drogi.rampa_droga": "Road Ramp",
+ "block.drogi.ladowisko": "Helipad",
+ "item.drogi.helm_pilota": "Pilot Helmet",
+ "item.drogi.plan_lotniska": "Plan: Airport",
+ "item.drogi.samolot": "Plane",
+ "item.drogi.helikopter": "Helicopter",
+ "item.drogi.helikopter_gasniczy": "Firefighting Helicopter",
+ "item.drogi.helikopter_ratunkowy": "Rescue Helicopter",
+ "tooltip.drogi.rampa_droga": "Places a 5 by 4 ramp, one block high. Click a finished ramp to keep going up",
+ "tooltip.drogi.helm_pilota": "Click a villager to make them fly a firefighting or rescue helicopter",
+ "entity.drogi.samolot": "Plane",
+ "entity.drogi.helikopter": "Helicopter",
+ "entity.drogi.helikopter_gasniczy": "Firefighting Helicopter",
+ "entity.drogi.helikopter_ratunkowy": "Rescue Helicopter"
 }

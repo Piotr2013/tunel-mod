@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "AYA",
+  "YAY",
+  "AYA"
+ ],
+ "key": {
+  "A": {
+   "item": "drogi:asfalt"
+  },
+  "Y": {
+   "item": "minecraft:yellow_dye"
+  }
+ },
+ "result": {
+  "id": "drogi:ladowisko",
+  "count": 4
+ }
+}

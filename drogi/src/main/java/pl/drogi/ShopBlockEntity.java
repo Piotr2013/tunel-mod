@@ -45,7 +45,8 @@ public class ShopBlockEntity extends BlockEntity implements ClickMenu.Shop {
             new CarOffer(Kind.CAR, DyeColor.RED, 120), new CarOffer(Kind.CAR, DyeColor.WHITE, 120), new CarOffer(Kind.CAR, DyeColor.GREEN, 120),
             new CarOffer(Kind.CAR, DyeColor.BLUE, 120), new CarOffer(Kind.CAR, DyeColor.BLACK, 120), new CarOffer(Kind.SUV, DyeColor.GREEN, 260),
             new CarOffer(Kind.SUV, DyeColor.GRAY, 260), new CarOffer(Kind.SUV, DyeColor.ORANGE, 260), new CarOffer(Kind.TRUCK, DyeColor.BLUE, 300),
-            new CarOffer(Kind.SPORT, DyeColor.RED, 400), new CarOffer(Kind.SPORT, DyeColor.YELLOW, 400), new CarOffer(Kind.SPORT, DyeColor.BLACK, 400));
+            new CarOffer(Kind.SPORT, DyeColor.RED, 400), new CarOffer(Kind.SPORT, DyeColor.YELLOW, 400), new CarOffer(Kind.SPORT, DyeColor.BLACK, 400),
+            new CarOffer(Kind.HELI, DyeColor.RED, 900), new CarOffer(Kind.HELI, DyeColor.BLACK, 900), new CarOffer(Kind.PLANE, DyeColor.WHITE, 1000), new CarOffer(Kind.PLANE, DyeColor.BLUE, 1000));
 
     /** Kasa w groszach. */
     int till = START;
@@ -98,7 +99,7 @@ public class ShopBlockEntity extends BlockEntity implements ClickMenu.Shop {
                 for (int i = 0; i < CARS.size(); i++) {
                     CarOffer c = CARS.get(i);
                     v.setItem(i, ClickMenu.label(new ItemStack(c.kind.item()), "§f" + new ItemStack(c.kind.item()).getHoverName().getString() + ", " + colorName(c.color), "§f" + (int) Math.round(c.kind.speed * Vehicle.KMH) + " km/h, miejsca: "
-                            + c.kind.seats + ", bagażnik: " + c.kind.slots, c.kind == Kind.SUV ? "§7Dobrze jeździ też poza drogą" : "§7Najlepiej jeździ po drodze", "§6" + c.zl + " zł §7- kliknij, żeby kupić"));
+                            + c.kind.seats + ", bagażnik: " + c.kind.slots, c.kind.air() ? "§7Lata!" : c.kind == Kind.SUV ? "§7Dobrze jeździ też poza drogą" : "§7Najlepiej jeździ po drodze", "§6" + c.zl + " zł §7- kliknij, żeby kupić"));
                 }
             }
             case GARAGE -> {
@@ -325,7 +326,7 @@ public class ShopBlockEntity extends BlockEntity implements ClickMenu.Shop {
     boolean sellTo(Villager v) {
         BlockPos road = RoadPath.nearest(level, worldPosition, 12);
         if (road == null || level.getEntitiesOfClass(Vehicle.class, new AABB(worldPosition).inflate(96), x -> x.civil).size() >= 3) return false;
-        CarOffer c = CARS.get(level.random.nextInt(CARS.size()));
+        CarOffer c = CARS.get(level.random.nextInt(12));
         Vehicle car = (c.kind == Kind.TRUCK ? Kind.CAR : c.kind).type().create(level);
         car.moveTo(road.getX() + 0.5, road.getY() + 1, road.getZ() + 0.5, 0, 0);
         car.setColor(c.color == DyeColor.BLACK ? 0x7A3E9D : c.color.getTextureDiffuseColor()); // czarne auta maja tylko zlodzieje i gracze

@@ -1108,4 +1108,76 @@ public final class DrogiTests {
         h.assertTrue(Money.count(b.getInventory()) == 70 && bank.balance(b.getUUID()) == 30 && v.cash == 0, "wyplata wszystkiego");
         h.succeed();
     }
+
+    private static Vehicle flying(GameTestHelper h, Kind k, BlockPos at) {
+        for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+        Vehicle v = vehicle(h, k, at, 0);
+        var pilot = h.spawn(EntityType.VILLAGER, at.offset(3, 0, 0));
+        PoliceBadgeItem.hire(pilot, Kind.FIRE_HELI);
+        h.assertTrue(PoliceBadgeItem.board(pilot, Kind.FIRE_HELI) == v && v.home != null, "pilot nie wsiadl");
+        return v;
+    }
+
+    @GameTest(template = EMPTY, batch = "helikopter_gasniczy", timeoutTicks = 3000)
+    public static void helikopterGasiPozar(GameTestHelper h) {
+        Vehicle v = flying(h, Kind.FIRE_HELI, new BlockPos(5, 2, 5));
+        h.assertTrue(Incidents.startFire(h.getLevel(), h.absolutePos(new BlockPos(17, 2, 17)), 6) > 3, "nie ma pozaru");
+        double[] high = {0};
+        h.onEachTick(() -> high[0] = Math.max(high[0], v.getY() - h.absolutePos(new BlockPos(0, 2, 0)).getY()));
+        h.succeedWhen(() -> h.assertTrue(Incidents.nearestFire(h.getLevel(), h.absolutePos(new BlockPos(12, 2, 12)), 20) == null && high[0] > 4 && v.onGround() && !v.siren() && v.blockPosition().closerThan(v.home, 3),
+                v.pilotStatus() + ", wysokosc " + high[0] + ", jest w " + h.relativePos(v.blockPosition())));
+    }
+
+    @GameTest(template = EMPTY, batch = "helikopter_ratunkowy", timeoutTicks = 4000)
+    public static void helikopterWozidoSzpitala(GameTestHelper h) {
+        Vehicle v = flying(h, Kind.MED_HELI, new BlockPos(5, 2, 5));
+        h.setBlock(new BlockPos(20, 2, 4), Drogi.HOSPITAL.get());
+        h.setBlock(new BlockPos(14, 1, 5), Drogi.HELIPAD.get());
+        Staff who = Incidents.casualty(h.getLevel(), h.absolutePos(new BlockPos(12, 2, 18)), null);
+        boolean[] rode = {false};
+        h.succeedWhen(() -> {
+            rode[0] |= who.getVehicle() == v;
+            h.assertTrue(rode[0] && (who.isRemoved() || who.role() == Staff.Role.PATIENT) && v.mobDriver() != null && v.onGround() && v.blockPosition().closerThan(v.home, 3), v.pilotStatus() + ", lecial " + rode[0] + ", jest w " + h.relativePos(v.blockPosition()));
+        });
+    }
+
+    @GameTest(template = EMPTY, batch = "sterowanie")
+    public static void samolotMusiSieRozpedzic(GameTestHelper h) {
+        Vehicle p = vehicle(h, Kind.PLANE, new BlockPos(6, 2, 6), 0), c = vehicle(h, Kind.HELI, new BlockPos(16, 2, 6), 0);
+        for (int i = 0; i < 20; i++) p.fly(1, 0, 1);
+        h.assertTrue(p.lift <= 0.05 && p.speed > 0.2, "wzbil sie bez rozpedu " + p.lift);
+        for (int i = 0; i < 80; i++) p.fly(1, 0, 1);
+        h.assertTrue(p.lift > 0.3 && p.speed > 1.2, "nie wznosi sie " + p.lift + " " + p.speed);
+        for (int i = 0; i < 30; i++) c.fly(0, 0, 1);
+        h.assertTrue(c.lift > 0.3 && Math.abs(c.speed) < 0.01, "helikopter " + c.lift);
+        for (int i = 0; i < 30; i++) c.fly(0, 0, 0);
+        h.assertTrue(Math.abs(c.lift) < 0.01, "nie wisi w miejscu " + c.lift);
+        h.assertTrue(p.isNoGravity() && c.isNoGravity(), "serwer wyrzuci za latanie");
+        h.succeed();
+    }
+
+    /** Ciezarowka jedzie przystankami przez rampe na wyzszy poziom. */
+    @GameTest(template = EMPTY, batch = "rampa", timeoutTicks = 2500)
+    public static void autoWjezdzaPoRampie(GameTestHelper h) {
+        for (int x = 0; x < 24; x++) for (int z = 0; z < 24; z++) h.setBlock(new BlockPos(x, 1, z), z >= 2 && z <= 6 && x <= 22 ? Drogi.ASPHALT.get() : Blocks.GRASS_BLOCK);
+        BlockPos from = h.absolutePos(new BlockPos(9, 1, 4)), next = h.absolutePos(new BlockPos(10, 1, 4));
+        Direction up = Direction.fromDelta(next.getX() - from.getX(), 0, next.getZ() - from.getZ());
+        RampItem.plan(h.getLevel(), from, up).forEach((p, s) -> h.getLevel().setBlock(p, s, 3));
+        for (int x = 13; x <= 22; x++) for (int z = 2; z <= 6; z++) h.setBlock(new BlockPos(x, 2, z), Drogi.ASPHALT.get());
+        BlockPos a = h.absolutePos(new BlockPos(3, 2, 4)), b = h.absolutePos(new BlockPos(20, 3, 4));
+        h.assertTrue(RoadPath.find(h.getLevel(), a, b) != null, "nie ma trasy przez rampe");
+        BlockPos stop = new BlockPos(20, 3, 7);
+        h.setBlock(new BlockPos(20, 2, 7), Blocks.STONE);
+        h.setBlock(stop, Drogi.STOP.get());
+        Vehicle v = vehicle(h, Kind.CAR, new BlockPos(3, 2, 4), up.toYRot());
+        v.setYRot(up.toYRot());
+        v.route.add(h.absolutePos(stop));
+        h.assertTrue(v.hire(h.spawn(EntityType.VILLAGER, new BlockPos(4, 2, 9))), "kierowca");
+        double[] jump = {0, v.getY()};
+        h.onEachTick(() -> {
+            jump[0] = Math.max(jump[0], v.getY() - jump[1]);
+            jump[1] = v.getY();
+        });
+        h.succeedWhen(() -> h.assertTrue(v.blockPosition().closerThan(b, 4) && v.getY() >= b.getY() - 0.1 && jump[0] < 0.4, v.status() + " " + h.relativePos(v.blockPosition()) + ", skok " + jump[0]));
+    }
 }

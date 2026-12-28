@@ -138,6 +138,7 @@ final class RoadBuilder {
             for (int y = 5; y < 24 && level.getBlockState(c.above(y)).is(BlockTags.LOGS); y++) set(before, c.above(y), Blocks.AIR.defaultBlockState()); // reszta scietego drzewa
             for (int y = 1; y <= 3 && level.getBlockState(c.below(y)).canBeReplaced(); y++) set(before, c.below(y), Blocks.COBBLESTONE.defaultBlockState());
         }
+        ramps(path, before);
         for (int i = 1; i + 1 < path.size(); i++) {
             BlockPos a = path.get(i - 1), p = path.get(i), b = path.get(i + 1);
             boolean x = a.getZ() == b.getZ(), z = a.getX() == b.getX();
@@ -145,6 +146,31 @@ final class RoadBuilder {
         }
         if (by != null && !before.isEmpty()) LAST.put(by.getUUID(), new Undo(level, before));
         return n;
+    }
+
+    /** Przed kazdym progiem terenu kladzie rampe, jesli po nizszej stronie jest prosty odcinek. */
+    private void ramps(List<BlockPos> path, Map<BlockPos, BlockState> before) {
+        for (int i = 1; i < path.size(); i++) {
+            int rise = path.get(i).getY() - path.get(i - 1).getY();
+            if (rise == 0) continue;
+            int step = rise > 0 ? -1 : 1, low = rise > 0 ? i - 1 : i; // w ktora strone schodzi rampa
+            BlockPos base = path.get(low);
+            int nx = low + step;
+            if (nx < 0 || nx >= path.size()) continue;
+            Direction up = Direction.fromDelta(base.getX() - path.get(nx).getX(), 0, base.getZ() - path.get(nx).getZ());
+            if (up == null || up.getAxis().isVertical()) continue;
+            boolean ok = true;
+            for (int k = 0; k < 4 && ok; k++) {
+                int j = low + step * k;
+                ok = j >= 0 && j < path.size() && path.get(j).equals(base.relative(up, -k)) && before.containsKey(path.get(j));
+            }
+            if (!ok) continue;
+            Direction side = up.getClockWise();
+            for (int k = 0; k < 4; k++) for (int w = -2; w <= 2; w++) {
+                BlockPos p = base.relative(up, -k).relative(side, w);
+                if (level.getBlockState(p).is(Drogi.ROAD) && level.getBlockState(p.above()).isAir()) set(before, p.above(), Drogi.RAMP.get().defaultBlockState().setValue(RampBlock.FACING, up).setValue(RampBlock.PART, 3 - k));
+            }
+        }
     }
 
     /** Nad jezdnia moze byc tylko to, co wolno usunac: ziemia, rosliny i powietrze. */

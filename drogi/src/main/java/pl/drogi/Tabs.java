@@ -29,7 +29,7 @@ final class Tabs {
     }
 
     static void init() {
-        tab("drogi", Drogi.LIGHT, Drogi.ASPHALT, Drogi.LINE, Drogi.ZEBRA, Drogi.ROLLER, Drogi.ROAD_WAND, Drogi.LIGHT, Drogi.SIGN, Drogi.SIGN_STOP, Drogi.SIGN_YIELD, Drogi.SIGN_NO_ENTRY, Drogi.SIGN_CROSSING, Drogi.SIGN_ONE_WAY, Drogi.SIGN_FIRE, Drogi.SIGN_CHILDREN, Drogi.SIGN_ROUNDABOUT, Drogi.SIGN_WORKS, Drogi.SIGN_DEAD_END, Drogi.SIGN_PARKING, Drogi.ALARM_LIGHT,
+        tab("drogi", Drogi.LIGHT, Drogi.ASPHALT, Drogi.LINE, Drogi.ZEBRA, Drogi.ROLLER, Drogi.ROAD_WAND, Drogi.RAMP_ITEM, Drogi.RAMP, Drogi.LIGHT, Drogi.SIGN, Drogi.SIGN_STOP, Drogi.SIGN_YIELD, Drogi.SIGN_NO_ENTRY, Drogi.SIGN_CROSSING, Drogi.SIGN_ONE_WAY, Drogi.SIGN_FIRE, Drogi.SIGN_CHILDREN, Drogi.SIGN_ROUNDABOUT, Drogi.SIGN_WORKS, Drogi.SIGN_DEAD_END, Drogi.SIGN_PARKING, Drogi.ALARM_LIGHT,
                 Drogi.BARRIER, Drogi.TOLL, Drogi.GARAGE_DOOR, Drogi.STOP, Drogi.FUEL, Drogi.CITY_BOARD, Drogi.BOARD);
         tab("auta", Drogi.CAR_ITEM, Drogi.CAR_ITEM, Drogi.SPORT_ITEM, Drogi.SUV_ITEM, Drogi.TRUCK_ITEM, Drogi.VAN_ITEM, Drogi.MAIL_VAN_ITEM, Drogi.BUS_ITEM, Drogi.POLICE_ITEM, Drogi.FIRETRUCK_ITEM, Drogi.AMBULANCE_ITEM,
                 Drogi.LICENSE, Drogi.SCHEDULE, Drogi.DEALER, Drogi.GARAGE, () -> Items.VILLAGER_SPAWN_EGG);
@@ -48,6 +48,7 @@ final class Tabs {
         food.addAll(Drogi.DISHES);
         tab("urzad", Drogi.TOWN_HALL, Drogi.TOWN_HALL_PLAN, Drogi.TOWN_HALL, Drogi.CONTRACT, Drogi.ID_CARD, Drogi.BANNER);
         tab("telefon", Drogi.PHONE, Drogi.PHONE, Drogi.GAZETTE);
+        tab("lotnictwo", Drogi.HELI_ITEM, Drogi.AIRPORT_PLAN, Drogi.PLANE_ITEM, Drogi.HELI_ITEM, Drogi.FIRE_HELI_ITEM, Drogi.MED_HELI_ITEM, Drogi.PILOT_HELMET, Drogi.HELIPAD);
         tab("wyscigi", Drogi.RACE_FLAG, Drogi.RACE_FLAG, Drogi.SPORT_ITEM, Drogi.SPIKES, Drogi.BADGE, Drogi.POLICE_ITEM);
         tab("restauracja", Drogi.DISHES.getFirst(), food.toArray(Supplier[]::new));
     }

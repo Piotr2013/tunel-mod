@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "Y",
+  "H",
+  "A"
+ ],
+ "key": {
+  "Y": {
+   "item": "minecraft:yellow_dye"
+  },
+  "H": {
+   "item": "drogi:helikopter"
+  },
+  "A": {
+   "item": "drogi:apteczka"
+  }
+ },
+ "result": {
+  "id": "drogi:helikopter_ratunkowy",
+  "count": 1
+ }
+}

@@ -58,6 +58,13 @@ public class Vehicle extends VehicleEntity {
     int cash;
     /** Napad: 0 brak, 1 dojazd, 2 rabunek, 3 powrot do auta, 4 ucieczka. */
     int heist;
+    /** Predkosc pionowa samolotu albo helikoptera. */
+    double lift;
+    /** Obrot smigla i przechyly, tylko do rysowania. */
+    public float rotor, rotorSpeed, tilt, roll;
+    /** 1 = w gore, -1 = w dol. Klawisze czyta klient. */
+    public static java.util.function.ToIntFunction<Player> climbKeys = p -> 0;
+    private final Pilot pilot = new Pilot(this);
     @Nullable Race race;
     @Nullable Taxi taxi;
     @Nullable BlockPos vault;
@@ -166,6 +173,7 @@ public class Vehicle extends VehicleEntity {
     }
 
     String status() {
+        if (kind.air()) return pilotStatus();
         return ai.status;
     }
 
@@ -224,6 +232,7 @@ public class Vehicle extends VehicleEntity {
     private Mob chauffeur() {
         for (Entity e : getPassengers()) {
             if (kind == Kind.BUS && e instanceof Mob m) return m;
+            if (kind.rescue() && e instanceof net.minecraft.world.entity.npc.Villager w) return w;
             if (e instanceof Staff s && (s.role() == Staff.Role.TAXI || s.role() == Staff.Role.RACER || s.role() == Staff.Role.THIEF)) return s;
         }
         return null;
@@ -254,12 +263,14 @@ public class Vehicle extends VehicleEntity {
         float yawBefore = getYRot();
         lerp();
         if (isControlledByLocalInstance()) {
-            if (getControllingPassenger() instanceof Player p) steer(p);
+            if (kind.air()) air();
+            else if (getControllingPassenger() instanceof Player p) steer(p);
             else if (!level().isClientSide && mobDriver() != null) ai.tick();
             else speed *= 0.8;
             if (Math.abs(speed) < 0.003) speed = 0;
             double vy = onGround() ? -0.1 : Math.max(-1.5, getDeltaMovement().y - 0.08);
-            if (isInWater()) {
+            if (kind.air()) vy = onGround() && lift <= 0 ? -0.08 : lift;
+            else if (isInWater()) {
                 vy = -0.05;
                 speed *= 0.8;
             }
@@ -268,6 +279,7 @@ public class Vehicle extends VehicleEntity {
             setDeltaMovement(f.x * speed, vy, f.z * speed);
             move(MoverType.SELF, getDeltaMovement());
             if (horizontalCollision) speed *= 0.3;
+            if (kind.air() && (verticalCollision && lift > 0 || onGround() && lift < 0)) lift = 0;
             resetFallDistance();
         } else {
             setDeltaMovement(Vec3.ZERO);
@@ -275,8 +287,62 @@ public class Vehicle extends VehicleEntity {
         turned = Mth.wrapDegrees(getYRot() - yawBefore);
         Vec3 moved = position().subtract(before);
         wheels += (float) moved.dot(forward());
+        if (level().isClientSide && kind.air()) spin(moved);
         if (level().isClientSide) hud();
         else serverTick();
+    }
+
+    String pilotStatus() {
+        return pilot.status;
+    }
+
+    private void air() {
+        if (getControllingPassenger() instanceof Player p) fly(p.zza, p.xxa, climbKeys.applyAsInt(p));
+        else if (!level().isClientSide && mobDriver() != null && kind.rescue()) pilot.tick();
+        else { // bez pilota powoli opada
+            speed *= 0.96;
+            lift += Mth.clamp((onGround() ? 0 : -0.18) - lift, -0.02, 0.02);
+        }
+    }
+
+    /** Sterowanie gracza: gaz, skret i wznoszenie. Samolot musi sie rozpedzic, a helikopter unosi sie w miejscu. */
+    void fly(float gas, float turn, int up) {
+        boolean empty = fuel() == 0;
+        double max = empty ? 0.2 : maxSpeed();
+        if (kind == Kind.PLANE) {
+            if (gas > 0 && !empty) speed = Math.min(max, speed + 0.016);
+            else if (gas < 0) speed = Math.max(onGround() ? -0.1 : 0.45, speed - 0.025);
+            else speed *= onGround() ? 0.97 : 0.997;
+            boolean fast = speed > 0.6;
+            double want = fast ? up * 0.42 * Math.min(1, speed / 1.2) : onGround() ? 0 : -0.3; // za wolno: spada
+            if (empty && !onGround()) want = Math.min(want, -0.12);
+            lift += Mth.clamp(want - lift, -0.025, 0.025);
+            setYRot(getYRot() - turn * (float) Mth.clamp(speed * 3, 0, 2.6));
+            return;
+        }
+        double want = onGround() && up <= 0 ? 0 : gas * max;
+        speed += Mth.clamp(want - speed, -0.03, 0.025);
+        double climb = empty ? -0.15 : up * 0.4;
+        lift += Mth.clamp(climb - lift, -0.03, 0.03);
+        setYRot(getYRot() - turn * (onGround() ? 1 : 3.6F));
+    }
+
+    private void spin(Vec3 moved) {
+        boolean on = getControllingPassenger() instanceof Player || siren();
+        rotorSpeed += ((on ? 1 : 0) - rotorSpeed) * 0.05F;
+        rotor += rotorSpeed * (kind == Kind.PLANE ? 1.3F : 0.9F);
+        double ahead = moved.dot(forward());
+        float wantTilt = kind == Kind.PLANE ? (float) Mth.clamp(-moved.y * 45, -25, 25) : onGround() ? 0 : (float) Mth.clamp(ahead * 16, -14, 18);
+        tilt += (wantTilt - tilt) * 0.15F;
+        roll += (Mth.clamp(turned * (kind == Kind.PLANE ? 9 : 3), -32, 32) * (onGround() ? 0 : 1) - roll) * 0.12F;
+        if (rotorSpeed > 0.3 && tickCount % (kind == Kind.PLANE ? 3 : 4) == 0) level().playLocalSound(getX(), getY(), getZ(), kind == Kind.PLANE ? net.minecraft.sounds.SoundEvents.NOTE_BLOCK_DIDGERIDOO.value() : net.minecraft.sounds.SoundEvents.ENDER_DRAGON_FLAP,
+                net.minecraft.sounds.SoundSource.NEUTRAL, 0.35F * rotorSpeed, kind == Kind.PLANE ? 0.6F + (float) speed * 0.25F : 1.7F, false);
+    }
+
+    /** Bez tego serwer wyrzuca graczy "za latanie". */
+    @Override
+    public boolean isNoGravity() {
+        return kind.air() || super.isNoGravity();
     }
 
     private void steer(Player p) {
@@ -295,7 +361,7 @@ public class Vehicle extends VehicleEntity {
 
     private void hud() {
         if (tickCount % 4 == 0 && isControlledByLocalInstance() && getControllingPassenger() instanceof Player p) {
-            p.displayClientMessage(Component.literal(Math.round(Math.abs(speed) * KMH) + " km/h  |  paliwo " + fuel() * 100 / tank() + "%" + (fuel() == 0 ? " §c- zatankuj!" : "")), true);
+            p.displayClientMessage(Component.literal(Math.round(Math.abs(speed) * KMH) + " km/h  |  paliwo " + fuel() * 100 / tank() + "%" + (kind.air() ? "  |  wysokość " + (int) getY() : "") + (fuel() == 0 ? " §c- zatankuj!" : "")), true);
         }
     }
 
@@ -309,7 +375,7 @@ public class Vehicle extends VehicleEntity {
             setFuel(fuel() - (int) used);
             used -= (int) used;
         }
-        if (tickCount % 2 == 0 && wanted <= 0 && !kind.service() && getControllingPassenger() instanceof Player) {
+        if (tickCount % 2 == 0 && wanted <= 0 && !kind.service() && !kind.air() && getControllingPassenger() instanceof Player) {
             String crime = Signs.offence(this);
             if (crime != null && !level().getEntitiesOfClass(Vehicle.class, getBoundingBox().inflate(64, 24, 64), o -> o.kind == Kind.POLICE && o.mobDriver() != null).isEmpty()) Police.report(this, crime);
         }
@@ -333,8 +399,11 @@ public class Vehicle extends VehicleEntity {
             return;
         }
         if (wanted > 0 && --wanted == 0) Police.escaped(this);
-        if (getControllingPassenger() instanceof Player p) gates(p);
-        if (mobDriver() == null) setSiren(false);
+        if (!kind.air() && getControllingPassenger() instanceof Player p) gates(p);
+        if (kind.air() && getControllingPassenger() instanceof Player p) {
+            Pilot.assist(this, p);
+            setSiren(true);
+        } else if (mobDriver() == null) setSiren(false);
     }
 
     /** Bramy garazowe otwieraja sie same, a platna bramke mozna (nielegalnie) staranowac. */
@@ -389,6 +458,7 @@ public class Vehicle extends VehicleEntity {
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity e, EntityDimensions d, float scale) {
         int i = seat(e);
+        if (kind.air()) return new Vec3(i % 2 == 0 ? 0.4 : -0.4, e instanceof Player ? 0.75 : 0.5, kind == Kind.PLANE ? 0.7 - i / 2 * 1.1 : 1.0 - i / 2 * 1.05).yRot(-getYRot() * Mth.DEG_TO_RAD);
         double side = kind == Kind.BUS && i > 0 ? i % 2 == 0 ? 0.72 : -0.72 : i % 2 == 0 ? 0.42 : -0.42;
         double front = kind == Kind.BUS ? i == 0 ? 2.05 : 0.95 - (i - 1) / 2 * 1.05 : kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 1.45 : kind == Kind.AMBULANCE && i > 0 ? -0.6 : kind == Kind.VAN || kind == Kind.AMBULANCE ? 0.85 : i < 2 ? 0.15 : -0.75;
         double up = kind == Kind.BUS ? 0.85 : kind == Kind.TRUCK || kind == Kind.FIRETRUCK ? 0.9 : kind == Kind.VAN || kind == Kind.AMBULANCE ? 0.65 : kind == Kind.SUV ? 0.62 : 0.38;
@@ -423,13 +493,17 @@ public class Vehicle extends VehicleEntity {
     protected void removePassenger(Entity e) {
         super.removePassenger(e);
         if (e instanceof Mob m) m.setNoAi(false);
+        if (!level().isClientSide && kind.air() && e instanceof Player p && !onGround() && !isRemoved()) {
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 600));
+            Drogi.say(p, "§bSpadochron otwarty! §fSpadasz powoli.");
+        }
     }
 
     boolean hire(Mob m) {
         if (!getPassengers().isEmpty() || !m.startRiding(this, true)) return false;
         m.setNoAi(true); // kierowca siedzi i nie probuje nigdzie isc
         m.setPersistenceRequired();
-        if ((kind.service() || kind == Kind.MAIL || kind == Kind.BUS) && home == null) home = blockPosition();
+        if ((kind.service() || kind == Kind.MAIL || kind == Kind.BUS || kind.air()) && home == null) home = blockPosition();
         return true;
     }
 
@@ -462,6 +536,8 @@ public class Vehicle extends VehicleEntity {
             if (!p.hasInfiniteMaterials()) Money.stacks(BusStopBlockEntity.TICKET).forEach(trunk::addItem);
             Drogi.say(p, "§aZapraszam! §f" + status() + ". Wysiadasz, wciskając Shift.");
         }
+        if (kind.air() && getPassengers().isEmpty()) Drogi.say(p, kind == Kind.PLANE ? "§bSamolot: §fW = gaz, S = hamulec, A i D = skręt. Rozpędź się na pasie, potem Spacja = w górę, Ctrl = w dół."
+                : "§bHelikopter: §fSpacja = w górę, Ctrl = w dół, W i S = przód i tył, A i D = obrót." + (kind == Kind.FIRE_HELI ? " Przeleć nad ogniem, a woda zrzuci się sama." : kind == Kind.MED_HELI ? " Wyląduj obok rannego, a potem przy szpitalu." : ""));
         return p.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
     }
 

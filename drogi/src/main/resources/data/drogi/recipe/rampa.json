@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "  A",
+  " AA",
+  "AAA"
+ ],
+ "key": {
+  "A": {
+   "item": "drogi:asfalt"
+  }
+ },
+ "result": {
+  "id": "drogi:rampa",
+  "count": 8
+ }
+}

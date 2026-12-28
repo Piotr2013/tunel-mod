@@ -28,11 +28,16 @@ public class PoliceBadgeItem extends Item {
     }
 
     static String title(Kind k) {
-        return k == Kind.POLICE ? "Policjant" : k == Kind.FIRETRUCK ? "Strażak" : k == Kind.MAIL ? "Listonosz" : k == Kind.BUS ? "Kierowca autobusu" : "Ratownik";
+        return k == Kind.FIRE_HELI ? "Pilot" : k == Kind.POLICE ? "Policjant" : k == Kind.FIRETRUCK ? "Strażak" : k == Kind.MAIL ? "Listonosz" : k == Kind.BUS ? "Kierowca autobusu" : "Ratownik";
     }
 
     private static String car(Kind k) {
-        return k == Kind.POLICE ? "radiowóz" : k == Kind.FIRETRUCK ? "wóz strażacki" : k == Kind.MAIL ? "auto pocztowe" : k == Kind.BUS ? "autobus" : "karetkę";
+        return k == Kind.FIRE_HELI ? "helikopter gaśniczy albo ratunkowy" : k == Kind.POLICE ? "radiowóz" : k == Kind.FIRETRUCK ? "wóz strażacki" : k == Kind.MAIL ? "auto pocztowe" : k == Kind.BUS ? "autobus" : "karetkę";
+    }
+
+    /** Pilot lata oboma helikopterami sluzb, reszta tylko swoim pojazdem. */
+    private static boolean fits(Kind badge, Kind car) {
+        return badge == Kind.FIRE_HELI ? car.rescue() : badge == car;
     }
 
     static boolean isOfficer(Mob m, Kind k) {
@@ -61,7 +66,7 @@ public class PoliceBadgeItem extends Item {
     }
 
     static void hire(Mob m, Kind k) {
-        for (Kind other : new Kind[] {Kind.POLICE, Kind.FIRETRUCK, Kind.AMBULANCE, Kind.MAIL, Kind.BUS}) m.getPersistentData().remove(tag(other));
+        for (Kind other : new Kind[] {Kind.POLICE, Kind.FIRETRUCK, Kind.AMBULANCE, Kind.MAIL, Kind.BUS, Kind.FIRE_HELI}) m.getPersistentData().remove(tag(other));
         m.getPersistentData().putBoolean(tag(k), true);
         m.setPersistenceRequired();
         m.setCustomName(Component.literal(title(k) + " " + NAMES[m.getRandom().nextInt(NAMES.length)]));
@@ -74,19 +79,19 @@ public class PoliceBadgeItem extends Item {
 
     @Nullable
     static Vehicle board(Mob m, Kind k) {
-        Vehicle car = m.level().getEntitiesOfClass(Vehicle.class, m.getBoundingBox().inflate(RANGE), v -> v.kind == k && v.getPassengers().isEmpty())
+        Vehicle car = m.level().getEntitiesOfClass(Vehicle.class, m.getBoundingBox().inflate(RANGE), v -> fits(k, v.kind) && v.getPassengers().isEmpty())
                 .stream().min(Comparator.comparingDouble(m::distanceToSqr)).orElse(null);
         return car != null && car.hire(m) ? car : null;
     }
 
     private static void warn(Vehicle car, Player p) {
-        if (RoadPath.nearest(car.level(), car.blockPosition(), 6) == null) Drogi.say(p, "§ePojazd stoi z dala od drogi. Postaw go na asfalcie, żeby mógł jeździć.");
+        if (!car.kind.air() && RoadPath.nearest(car.level(), car.blockPosition(), 6) == null) Drogi.say(p, "§ePojazd stoi z dala od drogi. Postaw go na asfalcie, żeby mógł jeździć.");
     }
 
     /** Klik wozu: wsiada ktos z okolicy albo widac, co robi obecny. */
     static InteractionResult use(ItemStack badge, Vehicle v, Player p) {
         Kind k = ((PoliceBadgeItem) badge.getItem()).kind;
-        if (v.kind != k) Drogi.say(p, title(k) + " potrzebuje innego pojazdu: " + car(k) + ".");
+        if (!fits(k, v.kind)) Drogi.say(p, title(k) + " potrzebuje innego pojazdu: " + car(k) + ".");
         else if (v.mobDriver() != null) {
             Drogi.say(p, v.mobDriver().getName().getString() + ": " + v.status());
             warn(v, p);
@@ -104,6 +109,6 @@ public class PoliceBadgeItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack s, TooltipContext c, List<Component> t, TooltipFlag f) {
-        t.add(Component.translatable(kind == Kind.POLICE ? "tooltip.drogi.odznaka" : kind == Kind.FIRETRUCK ? "tooltip.drogi.helm_strazaka" : kind == Kind.MAIL ? "tooltip.drogi.torba_listonosza" : kind == Kind.BUS ? "tooltip.drogi.czapka_kierowcy" : "tooltip.drogi.torba_ratownika"));
+        t.add(Component.translatable(kind == Kind.FIRE_HELI ? "tooltip.drogi.helm_pilota" : kind == Kind.POLICE ? "tooltip.drogi.odznaka" : kind == Kind.FIRETRUCK ? "tooltip.drogi.helm_strazaka" : kind == Kind.MAIL ? "tooltip.drogi.torba_listonosza" : kind == Kind.BUS ? "tooltip.drogi.czapka_kierowcy" : "tooltip.drogi.torba_ratownika"));
     }
 }

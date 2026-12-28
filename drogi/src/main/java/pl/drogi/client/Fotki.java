@@ -243,23 +243,31 @@ public final class Fotki {
         if (at == 60) shot("auto-" + k.name().toLowerCase(java.util.Locale.ROOT));
     }
 
-    /** Zdjecia tylko nowych rzeczy: drogi do budynkow, telefon i gazeta. */
+    /** Zdjecia tylko nowych rzeczy: lotnisko, helikoptery i rampa. Na koncu prawdziwy lot gracza. */
     private void fresh(Minecraft mc) {
+        BlockPos a = new BlockPos(-300, G, 0);
         if (t == 5) {
             mc.options.fov().set(70);
             mc.options.renderDistance().set(10);
             mc.getWindow().setWindowed(1280, 720);
-            server((l, p) -> { l.setDayTime(3000); p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -300, G + 46, -62, 0, 48); });
+            server((l, p) -> { l.setDayTime(3000); p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -300, G + 30, -52, 0, 32); });
         }
-        if (t == 60) server((l, p) -> LicenseHelp.town(l, new BlockPos(-300, G, 0), p));
-        if (t == 260) shot("n1-drogi");
-        if (t == 265) server((l, p) -> p.teleportTo(l, -322, G + 9, -34, -30, 22));
-        if (t == 330) shot("n2-drogi-blisko");
-        if (t == 335) server((l, p) -> LicenseHelp.hold(p, new ItemStack(Drogi.GAZETTE.get())));
-        if (t == 350) GazetteItem.screen.accept(mc.player.getMainHandItem());
-        if (t == 370) shot("n3-gazeta");
-        if (t == 375) { mc.setScreen(null); server((l, p) -> LicenseHelp.phone(l, p)); }
-        if (t == 400) shot("n4-telefon");
-        if (t == 410) mc.stop();
+        if (t == 60) server((l, p) -> LicenseHelp.airport(l, a));
+        if (t == 260) shot("n1-lotnisko");
+        if (t == 265) server((l, p) -> p.teleportTo(l, -293, G + 5, -9, 40, 10));
+        if (t == 330) shot("n2-helikoptery");
+        if (t == 335) server((l, p) -> p.teleportTo(l, -281, G + 4, -6.5, 38, 8));
+        if (t == 390) shot("n3-samolot");
+        if (t == 395) server((l, p) -> p.teleportTo(l, -352, G + 5, -10, 0, 18));
+        if (t == 460) shot("n4-rampa");
+        if (t == 465) server((l, p) -> LicenseHelp.board(l, p, new BlockPos(-300, G + 1, -30)));
+        if (t == 490) Vehicle.climbKeys = q -> 1;
+        if (t == 580) Vehicle.climbKeys = q -> 0;
+        if (t == 600) {
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            System.out.println("LOT GRACZA: wysokosc " + (mc.player.getY() - G) + ", w aucie " + (mc.player.getVehicle() != null));
+        }
+        if (t == 625) shot("n5-lot");
+        if (t == 630) mc.stop();
     }
 }

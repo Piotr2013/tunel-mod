@@ -26,7 +26,7 @@ final class Police {
         Vehicle best = null;
         for (Vehicle o : police.level().getEntitiesOfClass(Vehicle.class, police.getBoundingBox().inflate(RANGE, 24, RANGE), o -> o != police)) {
             if ((o.heist != 0 || o.racing()) && o.wanted > 0) return o; // zlodzieje maja pierwszenstwo
-            if (!(o.getControllingPassenger() instanceof Player p)) continue;
+            if (o.kind.air() || !(o.getControllingPassenger() instanceof Player p)) continue;
             if (o.wanted <= 0 && o.kmh() > 30) {
                 int limit = o.limit();
                 if (o.kmh() > limit + MARGIN) report(o, "jazda " + o.kmh() + " km/h przy ograniczeniu do " + limit);
