@@ -15,6 +15,10 @@ public final class DrogiClient {
         Uniforms.initSigns();
         modBus.addListener(Uniforms::addLayers);
         CameraView.init();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent e) -> {
+            var p = net.minecraft.client.Minecraft.getInstance().player;
+            if (p != null && p.getVehicle() instanceof pl.drogi.Vehicle v && (v.kind.air() || v.kind.big())) e.setDistance(v.kind.air() ? 13 : 9);
+        });
         pl.drogi.Vehicle.climbKeys = p -> {
             var mc = net.minecraft.client.Minecraft.getInstance();
             if (p != mc.player || mc.screen != null) return 0;

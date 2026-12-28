@@ -361,7 +361,7 @@ public class Vehicle extends VehicleEntity {
 
     private void hud() {
         if (tickCount % 4 == 0 && isControlledByLocalInstance() && getControllingPassenger() instanceof Player p) {
-            p.displayClientMessage(Component.literal(Math.round(Math.abs(speed) * KMH) + " km/h  |  paliwo " + fuel() * 100 / tank() + "%" + (kind.air() ? "  |  wysokość " + (int) getY() : "") + (fuel() == 0 ? " §c- zatankuj!" : "")), true);
+            p.displayClientMessage(Component.literal(Math.round(Math.abs(speed) * KMH) + " km/h  |  paliwo " + fuel() * 100 / tank() + "%" + (kind.air() ? "  |  wysokość " + Math.max(0, (int) getY() - Pilot.top(level(), Mth.floor(getX()), Mth.floor(getZ()))) : "") + (fuel() == 0 ? " §c- zatankuj!" : "")), true);
         }
     }
 

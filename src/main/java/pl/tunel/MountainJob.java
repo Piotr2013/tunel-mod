@@ -83,6 +83,7 @@ final class MountainJob extends TunnelJob {
 
     private void survey() {
         boolean[] odd = new boolean[w * l];
+        for (int x = x0 >> 4; x <= x0 + w - 1 >> 4; x++) for (int z = z0 >> 4; z <= z0 + l - 1 >> 4; z++) level.getChunk(x, z); // niewczytany teren ma "wysokosc" na samym dnie swiata
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = 0; x < w; x++) for (int z = 0; z < l; z++) {
             int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0 + x, z0 + z) - 1;

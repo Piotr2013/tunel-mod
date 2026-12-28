@@ -253,12 +253,13 @@ public final class Fotki {
             server((l, p) -> { l.setDayTime(3000); p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -300, G + 30, -52, 0, 32); });
         }
         if (t == 60) server((l, p) -> LicenseHelp.airport(l, a));
+        if (t == 230) server((l, p) -> { p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(l, -300, G + 26, -46, 0, 34); });
         if (t == 260) shot("n1-lotnisko");
         if (t == 265) server((l, p) -> p.teleportTo(l, -293, G + 5, -9, 40, 10));
         if (t == 330) shot("n2-helikoptery");
         if (t == 335) server((l, p) -> p.teleportTo(l, -281, G + 4, -6.5, 38, 8));
         if (t == 390) shot("n3-samolot");
-        if (t == 395) server((l, p) -> p.teleportTo(l, -352, G + 5, -10, 0, 18));
+        if (t == 395) server((l, p) -> p.teleportTo(l, -355, G + 4.5, -2, -28, 18));
         if (t == 460) shot("n4-rampa");
         if (t == 465) server((l, p) -> LicenseHelp.board(l, p, new BlockPos(-300, G + 1, -30)));
         if (t == 490) Vehicle.climbKeys = q -> 1;
